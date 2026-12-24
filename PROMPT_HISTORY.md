@@ -4,9 +4,13 @@ Project root: `D:\MavenGenAcademy\Week-3\change-impact-investigator`
 Coding tool: Cursor (Agent mode)
 Model used by the agent: `openai/gpt-oss-120b` through OpenRouter
 
-**Starting point:** the test data, scoring script, fictional contract, design documents and the five stage prompts were prepared with Claude. All application code below was generated in Cursor from the prompts shown.
-
 ---
+
+## Stage 0: Starter kit (Claude, before any application code)
+
+The test data, scoring script, fictional contract, design documents and stage prompts were created in a conversation with Claude. The prompts, results and decisions are in `docs/STARTER_KIT.md`.
+
+All application code from Stage 1 onwards is generated in Cursor from the prompts below.
 
 ## Stage 1: Tools and investigator
 
