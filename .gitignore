@@ -1,0 +1,7 @@
+snapshots/
+healthchecks/
+.venv/
+__pycache__/
+.env
+*.sqlite*
+.cache/

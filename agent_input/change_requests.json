@@ -1,0 +1,104 @@
+[
+  {
+    "id": "P1",
+    "set": "practice",
+    "request": "If someone types an extremely long schedule expression, the preview and validation on the schedule screen still try to process it. Please reject anything unreasonably long.",
+    "base_commit": "930f239ca6559e79e1c0c79c881f39766dc519e4"
+  },
+  {
+    "id": "P2",
+    "set": "practice",
+    "request": "When a job recovers, the Telegram message only says it is up again. Our team wants the message to also say how long it was down.",
+    "base_commit": "1183258ec8641e3e62e9efc86c85855c6ffc6b0a"
+  },
+  {
+    "id": "P3",
+    "set": "practice",
+    "request": "Users can't find the time zone setting because it is hidden under email reports. Please move it to the main account settings page.",
+    "base_commit": "7c3b06ca28d007023bbc0f2b2fe48590f92fa2bf"
+  },
+  {
+    "id": "CR01",
+    "set": "scored",
+    "request": "Some users paste entire log files into a check's description. Please limit the description to 10,000 characters.",
+    "base_commit": "73701ff96cd6256efdfa24a2a2458925883c0565"
+  },
+  {
+    "id": "CR02",
+    "set": "scored",
+    "request": "We have decided to stop restricting how many people a customer can invite to their team. Please remove that limit on all plans.",
+    "base_commit": "07117ff8213472957a7c6e1cc99a3bd2afaef9c7"
+  },
+  {
+    "id": "CR03",
+    "set": "scored",
+    "request": "Our staff travel a lot, and the dates on screen change with whichever laptop they use. Please show dates and times in the time zone saved in the user's profile instead.",
+    "base_commit": "db525901d5e03c6dc1ad94ffbafad1f8519242bb"
+  },
+  {
+    "id": "CR04",
+    "set": "scored",
+    "request": "When we run out of our monthly SMS or WhatsApp allowance, only the account owner is told. Please tell everyone on the team, and include the alert that could not be sent.",
+    "base_commit": "96343b09b1ac6889b11bef31784ed81257ab04fd"
+  },
+  {
+    "id": "CR05",
+    "set": "scored",
+    "request": "Some of our jobs report in by email. When one of those triggers an alert, please attach the original email to the alert instead of pasting its raw text into the message.",
+    "base_commit": "013118d0da5e2724654ce08f54efbd0c454b3811"
+  },
+  {
+    "id": "CR06",
+    "set": "scored",
+    "request": "Managers don't read the full weekly and monthly report emails. Please put one sentence at the top saying how many checks had downtime.",
+    "base_commit": "6f06d177041406a02fdc58677fb9955ada2b3419"
+  },
+  {
+    "id": "CR07",
+    "set": "scored",
+    "request": "Our security audit asks for stronger protection against someone reusing a one-time login code from an authenticator app. Please make sure a code can never be used twice.",
+    "base_commit": "52488698da966af658bdcbb2d737934799fa79cc"
+  },
+  {
+    "id": "CR08",
+    "set": "scored",
+    "request": "Today, to change the settings of a Pushover integration, we have to delete it and add it again. Please let us edit an existing one.",
+    "base_commit": "d46613e150f06e635f23f4a210f0facd50739df9"
+  },
+  {
+    "id": "CR09",
+    "set": "scored",
+    "request": "For Gotify notifications, we want to choose how urgent the message is, separately for when a check goes down and when it comes back up.",
+    "base_commit": "924ad4685559f7e8794617039685c218cd7da301"
+  },
+  {
+    "id": "CR10",
+    "set": "scored",
+    "request": "I shortened a check's schedule, which immediately put it in the down state. I have hourly reminders switched on, but I never received any for it. Please fix this.",
+    "base_commit": "44592a7d28cf5682115cadea2e1dc6aeef9087b4"
+  },
+  {
+    "id": "CR11",
+    "set": "scored",
+    "request": "Ping addresses that contain capital letters in the check's name part are accepted, although they are not valid. Please reject them with a clear error.",
+    "base_commit": "fbedcc65e8ca8e5dcc5b23861156534275947ffc"
+  },
+  {
+    "id": "CR12",
+    "set": "scored",
+    "request": "Our auditors found that API keys are stored in readable form in the database. Please store them so that a database leak does not expose them.",
+    "base_commit": "f37aa3eac866b48c888bad2b9f9ab832350858b2"
+  },
+  {
+    "id": "S1",
+    "set": "scope_only",
+    "request": "The alerts are confusing for our night team. Can you improve them?",
+    "base_commit": "d46613e150f06e635f23f4a210f0facd50739df9"
+  },
+  {
+    "id": "S2",
+    "set": "scope_only",
+    "request": "How long does the system keep the history of when a check went up or down?",
+    "base_commit": "d46613e150f06e635f23f4a210f0facd50739df9"
+  }
+]
