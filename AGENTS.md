@@ -9,3 +9,4 @@
 - The user is a delivery manager. Explain choices in plain language and keep code simple, typed and short.
 - Must work on Windows and Mac: use `pathlib`, `encoding="utf-8"`, no shell commands.
 - Run Python with `uv run --no-project python ...`.
+- After completing each user prompt, append an entry to PROMPT_HISTORY.md in the format shown there: the user's prompt word for word, what changed, errors and fixes, and the verification command with its real result. Never invent results, and never include keys.
