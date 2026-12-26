@@ -1,0 +1,992 @@
+{
+  "id": "P1",
+  "run_id": "P1-20261226-220813",
+  "thread_id": "P1-20261226-220813",
+  "status": "paused",
+  "pause": {
+    "kind": "approve",
+    "draft": {
+      "title": "Change Request — Reject Oversized Schedule Expressions",
+      "asked": "Reject unreasonably long schedule expressions so the schedule screen’s preview and validation do not process them.",
+      "coverage": "The supplied scope assessment says the change is in scope under clauses 3.1 and 2.4. Clause 3.1 covers the existing schedule-expression field when requested; clause 2.4 also supports the limited application changes and no database change described. Existing forms already impose a 100-character limit, but a shared-validator / direct-preview guard may still be needed so endpoint processing consistently rejects oversized values.",
+      "affects": "Evidence identifies hc/front/validators.py (CronValidator, line 37) as the shared validation path used by the validation endpoint and forms, and hc/front/views.py (oncalendar_preview, line 696) as directly constructing the OnCalendar parser. Regression tests are identified in hc/front/tests/test_validate_schedule.py and hc/front/tests/test_oncalendar_preview.py; Cron preview coverage should also be confirmed. Existing 100-character limits are evidenced in hc/front/forms.py (line 102) and maxlength attributes in templates/front/update_timeout_modal.html (line 81) and templates/front/add_check_modal.html (line 125).",
+      "assumptions": "No broken assumptions are identified in the supplied assessment. However, keep the change consistent with the existing 100-character form and browser limits. Assumption A2 may be implicated if the shared validator changes public API behavior; the available evidence does not establish whether the public API uses it.",
+      "unknown": "The request does not specify a numeric threshold; 100 is the existing form-side limit, not a confirmed contractual choice. It remains unverified whether Cron preview needs an explicit server-side guard beyond its form limit, whether frontend JavaScript preview handling needs changes, and whether the public API uses the shared validator. Confirm these before finalizing the implementation.",
+      "body": "Asked: Reject unreasonably long schedule expressions so the schedule screen’s preview and validation do not process them.\n\nCoverage: The supplied scope assessment says the change is in scope under clauses 3.1 and 2.4. Clause 3.1 covers the existing schedule-expression field when requested; clause 2.4 also supports the limited application changes and no database change described. Existing forms already impose a 100-character limit, but a shared-validator / direct-preview guard may still be needed so endpoint processing consistently rejects oversized values.\n\nAffects: Evidence identifies hc/front/validators.py (CronValidator, line 37) as the shared validation path used by the validation endpoint and forms, and hc/front/views.py (oncalendar_preview, line 696) as directly constructing the OnCalendar parser. Regression tests are identified in hc/front/tests/test_validate_schedule.py and hc/front/tests/test_oncalendar_preview.py; Cron preview coverage should also be confirmed. Existing 100-character limits are evidenced in hc/front/forms.py (line 102) and maxlength attributes in templates/front/update_timeout_modal.html (line 81) and templates/front/add_check_modal.html (line 125).\n\nAssumptions: No broken assumptions are identified in the supplied assessment. However, keep the change consistent with the existing 100-character form and browser limits. Assumption A2 may be implicated if the shared validator changes public API behavior; the available evidence does not establish whether the public API uses it.\n\nUnknown: The request does not specify a numeric threshold; 100 is the existing form-side limit, not a confirmed contractual choice. It remains unverified whether Cron preview needs an explicit server-side guard beyond its form limit, whether frontend JavaScript preview handling needs changes, and whether the public API uses the shared validator. Confirm these before finalizing the implementation.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "3.1",
+        "2.4"
+      ],
+      "broken_assumptions": [],
+      "reason": "The request is to add a sensible length limit to an existing schedule-expression field, which section 3.1 expressly includes when the Customer asks. The two application files and no-database-change details also satisfy 2.4 if any part is treated as new work.",
+      "unknown": "Confirm that the shared schedule validator will not cause the public API to reject inputs it accepts in the Baseline; if it would, that would conflict with A2. The described impacts establish use by the schedule validation endpoint and forms, but do not establish whether the public API uses it.",
+      "close_call": "true",
+      "application_file_count": "2"
+    },
+    "pause_reason": ""
+  },
+  "state": {
+    "request_id": "P1",
+    "run_id": "P1-20261226-220813",
+    "request": "If someone types an extremely long schedule expression, the preview and validation on the schedule screen still try to process it. Please reject anything unreasonably long.",
+    "project_dir": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\snapshots\\P1",
+    "use_memory": "true",
+    "memory_db": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\runs\\memory.sqlite",
+    "triage_kind": "defect_or_change",
+    "clarify_question": "",
+    "clarify_count": "0",
+    "assumed": "Add a reasonable maximum length check for schedule expressions so preview and validation reject oversized input.",
+    "impacts": [
+      {
+        "file": "hc/front/validators.py",
+        "area": "Shared schedule validation",
+        "reason": "Add the authoritative maximum-length rejection before handing cron or OnCalendar expressions to their parsers. The validator is used by the schedule validation endpoint and existing schedule forms.",
+        "quote": "class CronValidator:\n    message = \"Not a valid cron expression.\"\n\n    def __call__(self, value: str) -> None:",
+        "line": 37,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "OnCalendar preview and validation endpoint",
+        "reason": "OnCalendar preview constructs its parser directly, so it needs a length guard before processing. The validation endpoint calls the shared validators and should return false for oversized expressions through that same rule.",
+        "quote": "def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n    schedule = request.POST.get(\"schedule\", \"\")",
+        "line": 696,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "area": "Validation endpoint regression coverage",
+        "reason": "Add oversized cron and OnCalendar cases and assert the endpoint reports invalid input.",
+        "quote": "def test_it_rejects_bad_schedules(self) -> None:",
+        "line": 27,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_oncalendar_preview.py",
+        "area": "OnCalendar preview regression coverage",
+        "reason": "Add an oversized-input case to ensure the preview rejects it rather than attempting to calculate dates.",
+        "quote": "class OnCalendarPreviewTestCase(BaseTestCase):",
+        "line": 9,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "area": "Cron preview regression coverage",
+        "reason": "Confirm oversized cron expressions are rejected by preview. The existing form already has max_length, but this test guards the requested behavior at the endpoint.",
+        "quote": "def test_it_rejects_invalid_cron_expression(self) -> None:",
+        "line": 23,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/forms.py",
+        "area": "Existing form-side schedule length limits",
+        "reason": "The cron preview, cron edit, OnCalendar edit, and add-check forms already declare max_length=100; verify the shared maximum remains consistent with these limits.",
+        "quote": "class CronPreviewForm(forms.Form):\n    schedule = forms.CharField(max_length=100, validators=[CronValidator()])",
+        "line": 102,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "templates/front/update_timeout_modal.html",
+        "area": "Edit-screen input limits",
+        "reason": "The cron input and OnCalendar textarea already advertise maxlength=100; check consistency with the server-side limit, but no edit appears necessary.",
+        "quote": "                                    maxlength=\"100\">",
+        "line": 81,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "templates/front/add_check_modal.html",
+        "area": "Add-check input limits",
+        "reason": "The cron input and OnCalendar textarea already advertise maxlength=100; check consistency with the server-side limit, but no edit appears necessary.",
+        "quote": "                                maxlength=\"100\"",
+        "line": 125,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "area": "Add-check schedule validation coverage",
+        "reason": "Related schedule validation path, but the add-check form already enforces a maximum length. Existing tests verify malformed cron and OnCalendar expressions; no edit is needed for the screen preview/validation request.",
+        "quote": "    def test_it_validates_cron_expression(self) -> None:\n        self.client.login(username=\"alice@example.org\", password=\"password\")\n        for expr in [\"* * *\", \"* * * * * *\"]:",
+        "line": 94,
+        "change_needed": "check_only"
+      }
+    ],
+    "first_impacts": [
+      {
+        "file": "hc/front/validators.py",
+        "area": "Shared schedule validation",
+        "reason": "Add the authoritative maximum-length rejection before handing cron or OnCalendar expressions to their parsers. The validator is used by the schedule validation endpoint and existing schedule forms.",
+        "quote": "class CronValidator:\n    message = \"Not a valid cron expression.\"\n\n    def __call__(self, value: str) -> None:",
+        "line": 37,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "OnCalendar preview and validation endpoint",
+        "reason": "OnCalendar preview constructs its parser directly, so it needs a length guard before processing. The validation endpoint calls the shared validators and should return false for oversized expressions through that same rule.",
+        "quote": "def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n    schedule = request.POST.get(\"schedule\", \"\")",
+        "line": 696,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "area": "Validation endpoint regression coverage",
+        "reason": "Add oversized cron and OnCalendar cases and assert the endpoint reports invalid input.",
+        "quote": "def test_it_rejects_bad_schedules(self) -> None:",
+        "line": 27,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_oncalendar_preview.py",
+        "area": "OnCalendar preview regression coverage",
+        "reason": "Add an oversized-input case to ensure the preview rejects it rather than attempting to calculate dates.",
+        "quote": "class OnCalendarPreviewTestCase(BaseTestCase):",
+        "line": 9,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "area": "Cron preview regression coverage",
+        "reason": "Confirm oversized cron expressions are rejected by preview. The existing form already has max_length, but this test guards the requested behavior at the endpoint.",
+        "quote": "def test_it_rejects_invalid_cron_expression(self) -> None:",
+        "line": 23,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/front/forms.py",
+        "area": "Existing form-side schedule length limits",
+        "reason": "The cron preview, cron edit, OnCalendar edit, and add-check forms already declare max_length=100; verify the shared maximum remains consistent with these limits.",
+        "quote": "class CronPreviewForm(forms.Form):\n    schedule = forms.CharField(max_length=100, validators=[CronValidator()])",
+        "line": 102,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "templates/front/update_timeout_modal.html",
+        "area": "Edit-screen input limits",
+        "reason": "The cron input and OnCalendar textarea already advertise maxlength=100; check consistency with the server-side limit, but no edit appears necessary.",
+        "quote": "                                    maxlength=\"100\">",
+        "line": 81,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "templates/front/add_check_modal.html",
+        "area": "Add-check input limits",
+        "reason": "The cron input and OnCalendar textarea already advertise maxlength=100; check consistency with the server-side limit, but no edit appears necessary.",
+        "quote": "                                maxlength=\"100\"",
+        "line": 125,
+        "change_needed": "check_only"
+      }
+    ],
+    "not_verified": [
+      "Whether the Cron preview endpoint needs an explicit guard in addition to its form max_length=100; its regression test file was not evidenced in the available se",
+      "The actual numeric maximum is not specified by the request; 100 is the existing form-side limit.",
+      "Frontend JavaScript preview handling was located, but not reread during this pass.",
+      "hc/front/tests/test_copy.py",
+      "hc/front/tests/test_details.py",
+      "hc/front/tests/test_filtering_rules.py",
+      "hc/front/tests/test_get_events.py",
+      "hc/front/tests/test_hc_extras.py"
+    ],
+    "summary": "Use a shared maximum-length rule before parser work, and add regression coverage for validation and the direct OnCalendar preview. Existing forms cap schedule input at 100 characters. The add-check flow is related but already has form-side length validation.",
+    "database_change": "no",
+    "database_change_reason": "The existing Check.schedule field has max_length=100 according to the search result; no database change is needed for rejecting oversized input before validation or preview processing.",
+    "opened_files": [
+      "hc/front/forms.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_cron_preview.py",
+      "hc/front/tests/test_validate_schedule.py",
+      "hc/front/validators.py",
+      "static/js/add-check-modal.js",
+      "hc/front/urls.py",
+      "hc/front/tests/test_oncalendar_preview.py",
+      "static/js/update-timeout-modal.js",
+      "templates/front/update_timeout_modal.html",
+      "templates/front/add_check_modal.html",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_asciitable_tag.py",
+      "hc/front/tests/test_badges.py",
+      "hc/front/tests/test_basics.py",
+      "hc/front/tests/test_channels.py",
+      "hc/front/tests/test_channel_checks.py",
+      "hc/front/tests/test_clear_events.py",
+      "hc/front/tests/test_contact_vcf.py"
+    ],
+    "read_ranges": [
+      "hc/front/forms.py:1",
+      "hc/front/views.py:650",
+      "hc/front/tests/test_cron_preview.py:1",
+      "hc/front/tests/test_validate_schedule.py:1",
+      "hc/front/validators.py:1",
+      "static/js/add-check-modal.js:1",
+      "hc/front/urls.py:45",
+      "hc/front/tests/test_oncalendar_preview.py:1",
+      "static/js/update-timeout-modal.js:220",
+      "hc/front/views.py:590",
+      "templates/front/update_timeout_modal.html:65",
+      "templates/front/add_check_modal.html:110",
+      "hc/front/tests/test_cron_preview.py:8",
+      "hc/front/views.py:694",
+      "hc/front/tests/test_add_check.py:1",
+      "hc/front/tests/test_asciitable_tag.py:1",
+      "hc/front/tests/test_badges.py:1",
+      "hc/front/tests/test_basics.py:1",
+      "hc/front/tests/test_channels.py:1",
+      "hc/front/tests/test_channel_checks.py:1",
+      "hc/front/tests/test_clear_events.py:1",
+      "hc/front/tests/test_contact_vcf.py:1"
+    ],
+    "tool_log": [
+      {
+        "id": "call_7a4f46ecb03a474080d91e85497eeb09",
+        "name": "search_code",
+        "args": {
+          "text": "schedule expression",
+          "file_pattern": "**/*"
+        },
+        "result": "No matches for 'schedule expression' in '**/*'."
+      },
+      {
+        "id": "call_40f8ac52ad7e40b19b30730ecb2b75e6",
+        "name": "search_code",
+        "args": {
+          "text": "preview",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/front/forms.py:102: class CronPreviewForm(forms.Form):\nhc/front/tests/test_badges.py:41:     def test_it_previews_master_svg(self) -> None:\nhc/front/tests/test_badges.py:48:     def test_it_previews_tag_svg(self) -> None:\nhc/front/tests/test_badges.py:57:     def test_it_previews_check_svg(self) -> None:\nhc/front/tests/test_badges.py:75:     def test_it_previews_json(self) -> None:\nhc/front/tests/test_badges.py:84:     def test_it_previews_shields(self) -> None:\nhc/front/tests/test_cron_preview.py:8: class CronPreviewTestCase(BaseTestCase):\nhc/front/tests/test_cron_preview.py:9:     url = \"/checks/cron_preview/\"\nhc/front/tests/test_cron_preview.py:14:         self.assertContains(r, \"cron-preview-title\", status_code=200)\nhc/front/tests/test_cron_preview.py:53:         # This schedule will hit the ambiguous date. Cron preview must\nhc/front/tests/test_oncalendar_preview.py:9: class OnCalendarPreviewTestCase(BaseTestCase):\nhc/front/tests/test_oncalendar_preview.py:10:     url = \"/checks/oncalendar_preview/\"\nhc/front/tests/test_oncalendar_preview.py:16:         self.assertContains(r, \"oncalendar-preview-title\", status_code=200)\nhc/front/tests/test_oncalendar_preview.py:23:         self.assertContains(r, \"oncalendar-preview-title\", status_code=200)\nhc/front/urls.py:54:     path(\"checks/cron_preview/\", views.cron_preview),\nhc/front/urls.py:55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\nhc/front/views.py:678: def cron_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:679:     form = forms.CronPreviewForm(request.POST)\nhc/front/views.py:681:         return render(request, \"front/cron_preview.html\", {\"form\": form})\nhc/front/views.py:691:     return render(request, \"front/cron_preview.html\", ctx)\nhc/front/views.py:696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:703:         return render(request, \"front/oncalendar_preview.html\", ctx)\nhc/front/views.py:716:     return render(request, \"front/oncalendar_preview.html\", ctx)\nhc/front/views.py:910:     body_raw_preview: bytes | memoryview[int]\nhc/front/views.py:933:     # as \"body_raw_preview\". This reduces both network I/O to database, and disk I/O\nhc/front/views.py:937:         body_raw_preview=Substr(\"body_raw\", 1, 151, output_field=BinaryField())\nhc/front/views.py:1183:         return render(request, \"front/badges_preview.html\", ctx)\nstatic/css/badges.css:8: #status-badges #preview img,\nstatic/css/badges.css:9: #status-badges #preview pre,\nstatic/css/badges.css:10: #status-badges #preview input {\nstatic/css/docs_cron.css:68: .page-docs-cron #cron-preview {\nstatic/css/update_timeout_modal.css:105: #cron-preview {\nstatic/css/update_timeout_modal.css:110: #cron-preview p {\nstatic/css/update_timeout_modal.css:115: #cron-preview th {\nstatic/css/update_timeout_modal.css:121: #cron-preview-table {\nstatic/css/update_timeout_modal.css:125: #cron-preview-table tr td:nth-child(1) {\nstatic/css/update_timeout_modal.css:129: #cron-preview-table tr td:nth-child(2) {\nstatic/css/update_timeout_modal.css:133: #cron-preview-table tr td:nth-child(3) {\nstatic/css/update_timeout_modal.css:155: #oncalendar-preview {\nstatic/css/update_timeout_modal.css:164: #oncalendar-preview table.table {\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_b6cbc637aec94e969128e56db4146caa",
+        "name": "list_files",
+        "args": {
+          "pattern": "**/*schedule*"
+        },
+        "result": "hc/accounts/management/commands/senddeletionscheduled.py\nhc/accounts/migrations/0046_profile_deletion_scheduled_date.py\nhc/accounts/tests/test_senddeletionscheduled.py\nhc/front/tests/test_validate_schedule.py\ntemplates/emails/deletion-scheduled-body-html.html\ntemplates/emails/deletion-scheduled-body-text.html\ntemplates/emails/deletion-scheduled-subject.html"
+      },
+      {
+        "id": "call_caf7136127ab48fe8fc0615f67d68c66",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/forms.py",
+          "start_line": 1
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: import re\n5: from datetime import datetime, timezone\n6: from datetime import timedelta as td\n7: \n8: from django import forms\n9: \n10: from hc.front.validators import (\n11:     CronValidator,\n12:     OnCalendarValidator,\n13:     TimezoneValidator,\n14:     WebhookValidator,\n15: )\n16: \n17: \n18: def _choices(csv: str) -> list[tuple[str, str]]:\n19:     return [(v, v) for v in csv.split(\",\")]\n20: \n21: \n22: class LaxURLField(forms.URLField):\n23:     \"\"\"Subclass of URLField which additionally accepts URLs without a tld.\n24: \n25:     For example, unlike URLField, it accepts \"http://home_server\"\n26: \n27:     \"\"\"\n28: \n29:     default_validators = [WebhookValidator()]\n30: \n31: \n32: class NameTagsForm(forms.Form):\n33:     name = forms.CharField(max_length=100, required=False)\n34:     slug = forms.SlugField(max_length=100, required=False)\n35:     tags = forms.CharField(max_length=500, required=False)\n36:     desc = forms.CharField(max_length=10000, required=False)\n37: \n38:     def clean_tags(self) -> str:\n39:         result = []\n40: \n41:         for part in self.cleaned_data[\"tags\"].split(\" \"):\n42:             part = part.strip()\n43:             if part != \"\":\n44:                 result.append(part)\n45: \n46:         return \" \".join(result)\n47: \n48: \n49: class AddCheckForm(NameTagsForm):\n50:     kind = forms.ChoiceField(choices=_choices(\"simple,cron,oncalendar\"))\n51:     timeout = forms.IntegerField(min_value=60, max_value=31536000)\n52:     schedule = forms.CharField(required=False, max_length=100)\n53:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\n54:     grace = forms.IntegerField(min_value=60, max_value=31536000)\n55: \n56:     def clean_timeout(self) -> td:\n57:         return td(seconds=self.cleaned_data[\"timeout\"])\n58: \n59:     def clean_grace(self) -> td:\n60:         return td(seconds=self.cleaned_data[\"grace\"])\n61: \n62:     def clean_schedule(self) -> str:\n63:         kind = self.cleaned_data.get(\"kind\")\n64:         if kind == \"cron\":\n65:             cron_validator = CronValidator()\n66:             cron_validator(self.cleaned_data[\"schedule\"])\n67:         elif kind == \"oncalendar\":\n68:             oncalendar_validator = OnCalendarValidator()\n69:             oncalendar_validator(self.cleaned_data[\"schedule\"])\n70:         else:\n71:             # If kind is not cron or oncalendar, ignore the passed in value\n72:             # and use \"* * * * *\" instead.\n73:             return \"* * * * *\"\n74: \n75:         assert isinstance(self.cleaned_data[\"schedule\"], str)\n76:         return self.cleaned_data[\"schedule\"]\n77: \n78: \n79: class FilteringRulesForm(forms.Form):\n80:     filter_subject = forms.BooleanField(required=False)\n81:     filter_body = forms.BooleanField(required=False)\n82:     filter_http_body = forms.BooleanField(required=False)\n83:     filter_default_fail = forms.BooleanField(required=False)\n84:     start_kw = forms.CharField(required=False, max_length=200)\n85:     success_kw = forms.CharField(required=False, max_length=200)\n86:     failure_kw = forms.CharField(required=False, max_length=200)\n87:     methods = forms.ChoiceField(required=False, choices=((\"\", \"Any\"), (\"POST\", \"POST\")))\n88:     manual_resume = forms.BooleanField(required=False)\n89: \n90: \n91: class TimeoutForm(forms.Form):\n92:     timeout = forms.IntegerField(min_value=60, max_value=31536000)\n93:     grace = forms.IntegerField(min_value=60, max_value=31536000)\n94: \n95:     def clean_timeout(self) -> td:\n96:         return td(seconds=self.cleaned_data[\"timeout\"])\n97: \n98:     def clean_grace(self) -> td:\n99:         return td(seconds=self.cleaned_data[\"grace\"])\n100: \n101: \n102: class CronPreviewForm(forms.Form):\n103:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\n104:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\n105: \n106: \n107: class CronForm(forms.Form):\n108:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\n109:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\n110:     grace = forms.IntegerField(min_value=60, max_value=31536000)\n111: \n112:     def clean_grace(self) -> td:\n113:         return td(seconds=self.cleaned_data[\"grace\"])\n114: \n115: \n116: class OnCalendarForm(forms.Form):\n117:     schedule = forms.CharField(max_length=100, validators=[OnCalendarValidator()])\n118:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\n119:     grace = forms.IntegerField(min_value=60, max_value=31536000)\n120: \n121:     def clean_grace(self) -> td:\n122:         return td(seconds=self.cleaned_data[\"grace\"])\n123: \n124: \n125: class AddUrlForm(forms.Form):\n126:     error_css_class = \"has-error\"\n127:     value = LaxURLField(max_length=1000, assume_scheme=\"https\")\n128: \n129: \n130: class PhoneNumberForm(forms.Form):\n131:     error_css_class = \"has-error\"\n132:     label = forms.CharField(max_length=100, required=False)\n133:     phone = forms.CharField()\n134: \n135:     def clean_phone(self) -> str:\n136:         v = self.cleaned_data[\"phone\"]\n137:         assert isinstance(v, str)\n138: \n139:         stripped = v.encode(\"ascii\", \"ignore\").decode(\"ascii\")\n140:         stripped = stripped.replace(\" \", \"\").replace(\"-\", \"\")\n141:         if not re.match(r\"^\\+\\d{5,15}$\", stripped):\n142:             raise forms.ValidationError(\"Invalid phone number format.\")\n143: \n144:         return stripped\n145: \n146:     def get_json(self) -> str:\n147:         return json.dumps({\"value\": self.cleaned_data[\"phone\"]})\n148: \n149: \n150: class PhoneUpDownForm(PhoneNumberForm):\n151:     up = forms.BooleanField(required=False, initial=True)\n152:     down = forms.BooleanField(required=False, initial=True)\n153: \n154:     def clean(self) -> None:\n155:         super().clean()\n156: \n157:         down = self.cleaned_data.get(\"down\")\n158:         up = self.cleaned_data.get(\"up\")\n159: \n160:         if not down and not up:\n161:             self.add_error(\"down\", \"Please select at least one.\")\n162: \n163:     def get_json(self) -> str:\n164:         return json.dumps(\n165:             {\n166:                 \"value\": self.cleaned_data[\"phone\"],\n167:                 \"up\": self.cleaned_data[\"up\"],\n168:                 \"down\": self.cleaned_data[\"down\"],\n169:             }\n170:         )\n171: \n172: \n173: class ChannelNameForm(forms.Form):\n174:     name = forms.CharField(max_length=100, required=False)\n175: \n176: \n177: class SearchForm(forms.Form):\n178:     q = forms.RegexField(regex=r\"^[0-9a-zA-Z\\s]{3,100}$\")\n179: \n180: \n181: class LogFiltersForm(forms.Form):\n182:     # min_value is 2010-01-01, max_value is 2030-01-01\n183:     u = forms.FloatField(min_value=1262296800, max_value=1893448800, required=False)\n184:     end = forms.FloatField(min_value=1262296800, max_value=1893448800, required=False)\n185:     success = forms.BooleanField(required=False)\n186:     fail = forms.BooleanField(required=False)\n187:     start = forms.BooleanField(required=False)\n188:     log = forms.BooleanField(required=False)\n189:     ign = forms.BooleanField(required=False)\n190:     notification = forms.BooleanField(required=False)\n191:     flip = forms.BooleanField(required=False)\n192: \n193:     def clean_u(self) -> datetime | None:\n194:         if self.cleaned_data[\"u\"]:\n195:             return datetime.fromtimestamp(self.cleaned_data[\"u\"], tz=timezone.utc)\n196:         return None\n197: \n198:     def clean_end(self) -> datetime | None:\n199:         if self.cleaned_data[\"end\"]:\n200:             return datetime.fromtimestamp(self.cleaned_data[\"end\"], tz=timezone.utc)\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_5ccd807b97da4b7d9d8690b6acfc0b6b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/views.py",
+          "start_line": 650
+        },
+        "result": "650:             #\n651:             # We need to create the Flip object because otherwise the calculation\n652:             # in Check.downtimes() will come out wrong (when this check later comes up,\n653:             # we will have no record of when it went down).\n654:             check.create_flip(\"down\", mark_as_processed=True)\n655: \n656:             check.alert_after = None\n657:             check.status = \"down\"\n658: \n659:             # Kick off nags. This would normally happen in the sendalerts management\n660:             # command while processing a flip, but we have already marked the flip\n661:             # as processed\n662:             check.save(update_fields=fields + (\"status\",))\n663:             check_saved = True\n664:             check.project.update_next_nag_dates()\n665: \n666:     if not check_saved:\n667:         check.save(update_fields=fields)\n668: \n669:     if \"/details/\" in request.headers.get(\"Referer\", \"\"):\n670:         return redirect(\"hc-details\", code)\n671: \n672:     url = reverse(\"hc-checks\", args=[check.project.code])\n673:     url += _get_referer_qs(request)  # Preserve selected tags and search\n674:     return redirect(url)\n675: \n676: \n677: @require_POST\n678: def cron_preview(request: HttpRequest) -> HttpResponse:\n679:     form = forms.CronPreviewForm(request.POST)\n680:     if not form.is_valid():\n681:         return render(request, \"front/cron_preview.html\", {\"form\": form})\n682: \n683:     tz = form.cleaned_data[\"tz\"]\n684:     now_local = now().astimezone(ZoneInfo(tz))\n685:     it = CronSim(form.cleaned_data[\"schedule\"], now_local)\n686:     ctx = {\n687:         \"tz\": tz,\n688:         \"dates\": list(islice(it, 0, 6)),\n689:         \"desc\": it.explain(),\n690:     }\n691:     return render(request, \"front/cron_preview.html\", ctx)\n692: \n693: \n694: @require_POST\n695: @login_required\n696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n697:     schedule = request.POST.get(\"schedule\", \"\")\n698:     tz = request.POST.get(\"tz\")\n699:     ctx: dict[str, object] = {\"tz\": tz, \"dates\": []}\n700: \n701:     if tz not in all_timezones:\n702:         ctx[\"bad_tz\"] = True\n703:         return render(request, \"front/oncalendar_preview.html\", ctx)\n704: \n705:     now_local = now().astimezone(ZoneInfo(tz))\n706:     try:\n707:         it = OnCalendar(schedule, now_local)\n708:         iterations = 6 if tz == \"UTC\" else 4\n709:         ctx[\"dates\"] = list(islice(it, 0, iterations))\n710:     except OnCalendarError:\n711:         ctx[\"bad_schedule\"] = True\n712: \n713:     if not ctx[\"dates\"]:\n714:         ctx[\"bad_schedule\"] = True\n715: \n716:     return render(request, \"front/oncalendar_preview.html\", ctx)\n717: \n718: \n719: def validate_schedule(request: HttpRequest) -> HttpResponse:\n720:     kind = request.GET.get(\"kind\", \"\")\n721: \n722:     validator: CronValidator | OnCalendarValidator\n723:     if kind == \"cron\":\n724:         validator = CronValidator()\n725:     elif kind == \"oncalendar\":\n726:         validator = OnCalendarValidator()\n727:     else:\n728:         return HttpResponseBadRequest()\n729: \n730:     schedule = request.GET.get(\"schedule\", \"\")\n731:     try:\n732:         validator(schedule)\n733:         return JsonResponse({\"result\": True})\n734:     except ValidationError:\n735:         return JsonResponse({\"result\": False})\n736: \n737: \n738: @login_required\n739: def ping_details(\n740:     request: AuthenticatedHttpRequest, code: UUID, n: int | None = None\n741: ) -> HttpResponse:\n742:     # This view makes two non-obvious SQL queries:\n743:     # * it calls ping.get_body(), which reads self.owner.code, triggering a query\n744:     # * the template calls ping.duration() which queries past \"/start\" events\n745: \n746:     check, _rw = _get_check_for_user(request, code)\n747:     q = Ping.objects.filter(owner=check)\n748:     if n:\n749:         q = q.filter(n=n)\n750:     else:\n751:         # When n is not specified, look up the most recent success or failure,\n752:         # ignoring \"start\", \"log\", \"ign\" events\n753:         q = q.exclude(kind__in=(\"start\", \"log\", \"ign\"))\n754: \n755:     try:\n756:         ping = q.latest(\"created\")\n757:     except Ping.DoesNotExist:\n758:         return render(request, \"front/ping_details_not_found.html\")\n759: \n760:     try:\n761:         body_bytes = ping.get_body_bytes()\n762:     except Ping.GetBodyError:\n763:         body_bytes = None\n764: \n765:     ctx = {\n766:         \"check\": check,\n767:         \"ping\": ping,\n768:         \"body\": body_bytes.decode(errors=\"replace\") if body_bytes else None,\n769:         \"plain\": None,\n770:         \"html\": None,\n771:         \"active\": None,\n772:         \"tz_switches\": _tz_switches(request.profile, check),\n773:     }\n774: \n775:     if ping.scheme == \"email\" and body_bytes:\n776:         # Don't use message_from_string here, it seems to mangle\n777:         # UTF8 in message body.\n778:         parsed = email.message_from_bytes(body_bytes, policy=email.policy.SMTP)\n779:         ctx[\"subject\"] = parsed.get(\"subject\", \"\")\n780: \n781:         # The \"active\" tab is set to show the value that's successfully parsed last.\n782:         # Per the current implementation, this means that if both plain text and HTML\n783:         # content are present, the ping details dialog will initially display the HTML\n784:         # content, otherwise - only one content type exists, and we default to that\n785:         # (either plain text or HTML, at least one of them should exist in a\n786:         # valid email).\n787:         #\n788:         # NOTE: If both plain text and html have not been parsed successfully the\n789:         # \"active\" tab is not set at all, but currently this is not an issue since in\n790:         # this case the \"ping details\" template does not render any tabs.\n791: \n792:         plain_mime_part = parsed.get_body((\"plain\",))\n793:         if plain_mime_part:\n794:             ctx[\"plain\"] = plain_mime_part.get_content()\n795:             ctx[\"active\"] = \"plain\"\n796: \n797:         html_mime_part = parsed.get_body((\"html\",))\n798:         if html_mime_part:\n799:             ctx[\"html\"] = html_mime_part.get_content()\n800:             ctx[\"active\"] = \"html\"\n801: \n802:     return render(request, \"front/ping_details.html\", ctx)\n803: \n804: \n805: @login_required\n806: def ping_body(request: AuthenticatedHttpRequest, code: UUID, n: int) -> HttpResponse:\n807:     check, _rw = _get_check_for_user(request, code)\n808:     ping = get_object_or_404(Ping, owner=check, n=n)\n809: \n810:     try:\n811:         body = ping.get_body_bytes()\n812:     except Ping.GetBodyError:\n813:         return HttpResponse(status=503)\n814: \n815:     if not body:\n816:         raise Http404(\"not found\")\n817: \n818:     response = HttpResponse(body, content_type=\"application/octet-stream\")\n819:     filename = f\"{check.code}-{ping.n}\"\n820:     response[\"Content-Disposition\"] = f'attachment; filename=\"{filename}.txt\"'\n821:     return response\n822: \n823: \n824: @require_POST\n825: @login_required\n826: def pause(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n827:     check = _get_rw_check_for_user(request, code)\n828: \n829:     # Return early, without creating a flip object, if the check is already paused\n830:     if check.status == \"paused\":\n831:         return redirect(\"hc-details\", code)\n832: \n833:     # Track the status change for correct downtime calculation in Check.downtimes()\n834:     check.create_flip(\"paused\", mark_as_processed=True)\n835: \n836:     check.status = \"paused\"\n837:     check.last_start = None\n838:     check.alert_after = None\n839:     check.save(update_fields=(\"status\", \"last_start\", \"alert_after\"))\n840: \n841:     # After pausing a check we must check if all checks are up,\n842:     # and Profile.next_nag_date needs to be cleared out:\n843:     check.project.update_next_nag_dates()\n844: \n845:     # Don't redirect after an AJAX request:\n846:     if request.headers.get(\"X-Requested-With\") == \"XMLHttpRequest\":\n847:         return HttpResponse()\n848: \n849:     return redirect(\"hc-details\", code)\nStopped after 200 lines. Call again with start_line=850 to continue."
+      },
+      {
+        "id": "call_10132414b4a945bdb681c3e9dab7f130",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_cron_preview.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import time_machine\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class CronPreviewTestCase(BaseTestCase):\n9:     url = \"/checks/cron_preview/\"\n10: \n11:     def test_it_works(self) -> None:\n12:         payload = {\"schedule\": \"* * * * *\", \"tz\": \"UTC\"}\n13:         r = self.client.post(self.url, payload)\n14:         self.assertContains(r, \"cron-preview-title\", status_code=200)\n15:         self.assertContains(r, \"“Every minute”\")\n16: \n17:     def test_it_accepts_sunday_7(self) -> None:\n18:         payload = {\"schedule\": \"* * * * 7\", \"tz\": \"UTC\"}\n19:         r = self.client.post(self.url, payload)\n20:         self.assertContains(r, \"Expected Ping Dates\", status_code=200)\n21:         self.assertNotContains(r, \"Invalid cron expression\", status_code=200)\n22: \n23:     def test_it_rejects_invalid_cron_expression(self) -> None:\n24:         samples = [\"\", \"*\", \"100 100 100 100 100\", \"* * * * * *\"]\n25: \n26:         for schedule in samples:\n27:             payload = {\"schedule\": schedule, \"tz\": \"UTC\"}\n28:             r = self.client.post(self.url, payload)\n29:             self.assertContains(r, \"Invalid cron expression\", status_code=200)\n30: \n31:     def test_it_handles_invalid_timezone(self) -> None:\n32:         for tz in [\"\", \"not-a-timezone\"]:\n33:             payload = {\"schedule\": \"* * * * *\", \"tz\": tz}\n34:             r = self.client.post(self.url, payload)\n35:             self.assertContains(r, \"Invalid timezone\", status_code=200)\n36: \n37:     def test_it_handles_missing_arguments(self) -> None:\n38:         r = self.client.post(self.url, {})\n39:         self.assertContains(r, \"Invalid cron expression\", status_code=200)\n40: \n41:     def test_it_rejects_get(self) -> None:\n42:         r = self.client.get(self.url, {})\n43:         self.assertEqual(r.status_code, 405)\n44: \n45:     @time_machine.travel(\"2018-10-26 00:00+00:00\")\n46:     def test_it_handles_dst_transition(self) -> None:\n47:         # Consider year 2018, Riga, Latvia:\n48:         # The daylight-saving-time ends at 4AM on October 28.\n49:         # At that time, the clock is turned back one hour.\n50:         # So, on that date,  3AM happens *twice* and saying\n51:         # \"3AM on October 28\" is ambiguous.\n52: \n53:         # This schedule will hit the ambiguous date. Cron preview must\n54:         # be able to handle this:\n55:         payload = {\"schedule\": \"0 3 * * *\", \"tz\": \"Europe/Riga\"}\n56:         r = self.client.post(self.url, payload)\n57:         self.assertNotContains(r, \"Invalid cron expression\", status_code=200)\n58: \n59:     def test_it_handles_feb_29(self) -> None:\n60:         payload = {\"schedule\": \"0 0 29 2 *\", \"tz\": \"UTC\"}\n61:         r = self.client.post(self.url, payload)\n62:         self.assertContains(r, \"Feb 29\")\n63: \n64:     def test_it_handles_no_matches(self) -> None:\n65:         payload = {\"schedule\": \"0 0 */100 * MON#2\", \"tz\": \"UTC\"}\n66:         r = self.client.post(self.url, payload)\n67:         self.assertContains(r, \"Invalid cron expression\", status_code=200)"
+      },
+      {
+        "id": "call_b50c42655b6e40c2a8d7c99397d9a096",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_validate_schedule.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from urllib.parse import urlencode\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class ValidateScheduleTestCase(BaseTestCase):\n9:     def setUp(self) -> None:\n10:         super().setUp()\n11:         self.url = \"/checks/validate_schedule/\"\n12: \n13:     def _url(self, schedule: str, kind: str) -> str:\n14:         params = {\"schedule\": schedule, \"kind\": kind}\n15:         return \"/checks/validate_schedule/?\" + urlencode(params)\n16: \n17:     def test_it_validates_cron_schedule(self) -> None:\n18:         r = self.client.get(self._url(\"* * * * *\", \"cron\"))\n19:         self.assertEqual(r.status_code, 200)\n20:         self.assertTrue(r.json()[\"result\"])\n21: \n22:     def test_it_validates_oncalendar_schedule(self) -> None:\n23:         r = self.client.get(self._url(\"12:34\", \"oncalendar\"))\n24:         self.assertEqual(r.status_code, 200)\n25:         self.assertTrue(r.json()[\"result\"])\n26: \n27:     def test_it_rejects_bad_schedules(self) -> None:\n28:         # Bad cron schedules\n29:         for v in [\"a\", \"* * * *\", \"1-1000 * * * *\", \"0 0 */100 * MON#2\", \"* * * * * *\"]:\n30:             r = self.client.get(self._url(v, \"cron\"))\n31:             self.assertEqual(r.status_code, 200)\n32:             self.assertFalse(r.json()[\"result\"])\n33:         # Bad oncalendar schedules\n34:         for v in [\"12:345\"]:\n35:             r = self.client.get(self._url(v, \"oncalendar\"))\n36:             self.assertEqual(r.status_code, 200)\n37:             self.assertFalse(r.json()[\"result\"])"
+      },
+      {
+        "id": "call_30e1d0e78dd147749cd0320245fcbc7c",
+        "name": "search_code",
+        "args": {
+          "text": "validate_schedule",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/front/tests/test_validate_schedule.py:11:         self.url = \"/checks/validate_schedule/\"\nhc/front/tests/test_validate_schedule.py:15:         return \"/checks/validate_schedule/?\" + urlencode(params)\nhc/front/urls.py:56:     path(\"checks/validate_schedule/\", views.validate_schedule),\nhc/front/views.py:719: def validate_schedule(request: HttpRequest) -> HttpResponse:\nstatic/js/add-check-modal.js:86:         $.getJSON(base + \"/checks/validate_schedule/\", payload, function(data) {"
+      },
+      {
+        "id": "call_9d3029c8a60d4abeadc4520aa8ca9ece",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/validators.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import datetime, timezone\n4: from urllib.parse import urlsplit, urlunsplit\n5: \n6: from cronsim import CronSim, CronSimError\n7: from django.core.exceptions import ValidationError\n8: from django.core.validators import URLValidator\n9: from oncalendar import OnCalendar, OnCalendarError\n10: \n11: from hc.lib.tz import all_timezones\n12: \n13: \n14: class WebhookValidator(URLValidator):\n15:     schemes = (\"http\", \"https\")\n16: \n17:     def add_tld(self, value: str) -> str:\n18:         try:\n19:             fields = list(urlsplit(value))\n20:         except ValueError:\n21:             # Doesn't look like an URL. Don't touch and return as-is\n22:             return value\n23: \n24:         hostport = fields[1].rsplit(\":\", maxsplit=1)\n25:         if \".\" not in hostport[0].rstrip(\".\"):\n26:             # If netloc has no TLD, URLValidator will reject it.\n27:             # So, add a dummy TLD.\n28:             hostport[0] = hostport[0].rstrip(\".\") + \".dummytld\"\n29:             fields[1] = \":\".join(hostport)\n30:             value = urlunsplit(fields)\n31:         return value\n32: \n33:     def __call__(self, value: str) -> None:\n34:         super().__call__(self.add_tld(value))\n35: \n36: \n37: class CronValidator:\n38:     message = \"Not a valid cron expression.\"\n39: \n40:     def __call__(self, value: str) -> None:\n41:         # Expect 5 components-\n42:         if len(value.split()) != 5:\n43:             raise ValidationError(message=self.message)\n44: \n45:         try:\n46:             # Does cronsim accept the schedule?\n47:             it = CronSim(value, datetime(2000, 1, 1))\n48:             # Can it calculate the next datetime?\n49:             next(it)\n50:         except (CronSimError, StopIteration):\n51:             raise ValidationError(message=self.message)\n52: \n53: \n54: class OnCalendarValidator:\n55:     message = \"Not a valid OnCalendar expression.\"\n56: \n57:     def __call__(self, value: str) -> None:\n58:         # Expect 1 - 4 components\n59:         for expr in value.strip().split(\"\\n\"):\n60:             if len(expr.split()) > 4:\n61:                 raise ValidationError(message=self.message)\n62: \n63:         try:\n64:             # Does oncalendar accept the schedule?\n65:             it = OnCalendar(value, datetime(2000, 1, 1, tzinfo=timezone.utc))\n66:             # Can it calculate the next datetime?\n67:             next(it)\n68:         except (OnCalendarError, StopIteration):\n69:             raise ValidationError(message=self.message)\n70: \n71: \n72: class TimezoneValidator:\n73:     message = \"Not a valid time zone.\"\n74: \n75:     def __call__(self, value: str) -> None:\n76:         if value not in all_timezones:\n77:             raise ValidationError(message=self.message)"
+      },
+      {
+        "id": "call_f31d6abd8d774c788266e00b4f982a4c",
+        "name": "read_file",
+        "args": {
+          "path": "static/js/add-check-modal.js",
+          "start_line": 1
+        },
+        "result": "1: $(function () {\n2:     var base = document.getElementById(\"base-url\").getAttribute(\"href\").slice(0, -1);\n3:     var modal = $(\"#add-check-modal\");\n4:     var period = document.getElementById(\"add-check-period\");\n5:     var periodUnit = document.getElementById(\"add-check-period-unit\");\n6:     var cronField = document.getElementById(\"add-check-schedule\");\n7:     var onCalendarField = document.getElementById(\"add-check-schedule-oncalendar\");\n8:     var grace = document.getElementById(\"add-check-grace\");\n9:     var graceUnit = document.getElementById(\"add-check-grace-unit\");\n10: \n11:     function divToOption() {\n12:         return {value: this.textContent};\n13:     }\n14: \n15:     new TomSelect(\"#add-check-tags\", {\n16:         create: true,\n17:         createOnBlur: true,\n18:         delimiter: \" \",\n19:         diacritics: false,\n20:         hideSelected: true,\n21:         highlight: false,\n22:         labelField: \"value\",\n23:         options: $(\"#my-checks-tags div\").map(divToOption).get(),\n24:         refreshThrottle: 0,\n25:         render: {no_results:(data, escape) => \"\"},\n26:         searchField: [\"value\"],\n27:     });\n28: \n29:     function updateScheduleExtras() {\n30:         var kind = $('#add-check-modal input[name=kind]:checked').val();\n31:         modal.removeClass(\"simple\").removeClass(\"cron\").removeClass(\"oncalendar\").addClass(kind);\n32:         // Include cron schedule in POST data only if kind = \"cron\"\n33:         cronField.disabled = kind != \"cron\";\n34:         // Include OnCalendar schedule in POST data only if kind = \"oncalendar\"\n35:         onCalendarField.disabled = kind != \"oncalendar\";\n36:     }\n37: \n38:     // Show and hide fields when user clicks simple/cron/oncalendar radio buttons\n39:     $(\"#add-check-modal input[type=radio][name=kind]\").change(updateScheduleExtras);\n40: \n41:     modal.on(\"shown.bs.modal\", function() {\n42:         updateScheduleExtras();\n43:         validateSchedule();\n44:         $(\"#add-check-tz\")[0].tomselect.setValue(\"UTC\", true);\n45:         $(\"#add-check-name\").focus();\n46: \n47:         // Pre-select the currently active tags\n48:         var selectedTags = $(\"#my-checks-tags .checked\").map(function() { return this.textContent }).get();\n49:         $(\"#add-check-tags\")[0].tomselect.setValue(selectedTags);\n50:     });\n51: \n52:     // Update the hidden field when user changes period inputs\n53:     $(\"#add-check-modal .period-input\").on(\"keyup change\", function() {\n54:         var secs = Math.round(period.value * periodUnit.value);\n55:         period.setCustomValidity(secs <= 31536000 ? \"\" : \"Must not exceed 365 days\");\n56: \n57:         if (secs >= 60) {\n58:             $(\"#add-check-modal input[name=timeout]\").val(secs);\n59:         }\n60:     })\n61: \n62:     // Update the hidden field when user changes grace inputs\n63:     $(\"#add-check-modal .grace-input\").on(\"keyup change\", function() {\n64:         var secs = Math.round(grace.value * graceUnit.value);\n65:         grace.setCustomValidity(secs <= 31536000 ? \"\" : \"Must not exceed 365 days\");\n66: \n67:         if (secs >= 60) {\n68:             $(\"#add-check-modal input[name=grace]\").val(secs);\n69:         }\n70:     });\n71: \n72:     var currentSchedule = \"\";\n73:     function validateSchedule() {\n74:         var kind = $('#add-check-modal input[name=kind]:checked').val();\n75:         if (kind == \"simple\") return;\n76: \n77:         var field = kind == \"cron\" ? cronField : onCalendarField;\n78: \n79:         // Return early if the schedule has not changed\n80:         if (field.value == currentSchedule)\n81:             return;\n82: \n83:         currentSchedule = field.value;\n84:         var token = $('input[name=csrfmiddlewaretoken]').val();\n85:         var payload = {kind: kind, schedule: field.value};\n86:         $.getJSON(base + \"/checks/validate_schedule/\", payload, function(data) {\n87:             if (field.value != currentSchedule)\n88:                 return;  // ignore stale results\n89: \n90:             field.setCustomValidity(data.result ? \"\" : \"Please enter a valid expression\");\n91:         });\n92:     }\n93: \n94:     $(\"#add-check-schedule\").on(\"keyup change\", validateSchedule);\n95:     $(\"#add-check-schedule-oncalendar\").on(\"keyup change\", validateSchedule);\n96: });"
+      },
+      {
+        "id": "call_e321ed4ee8914082b9df26a2424aee03",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/urls.py",
+          "start_line": 45
+        },
+        "result": "45:     path(\"checks/add/\", views.add_check, name=\"hc-add-check\"),\n46:     path(\"checks/status/\", views.status, name=\"hc-status\"),\n47:     path(\"integrations/\", views.channels, name=\"hc-channels\"),\n48: ]\n49: \n50: # /\n51: urlpatterns = [\n52:     path(\"\", views.index, name=\"hc-index\"),\n53:     path(\"tv/\", views.dashboard, name=\"hc-dashboard\"),\n54:     path(\"checks/cron_preview/\", views.cron_preview),\n55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\n56:     path(\"checks/validate_schedule/\", views.validate_schedule),\n57:     path(\"checks/<uuid:code>/\", include(check_urls)),\n58:     path(\"cloaked/<sha1:unique_key>/\", views.uncloak, name=\"hc-uncloak\"),\n59:     path(\"integrations/\", include(channel_urls)),\n60:     path(\"projects/menu/\", views.projects_menu, name=\"hc-projects-menu\"),\n61:     path(\"projects/<uuid:code>/\", include(project_urls)),\n62:     path(\"docs/\", views.serve_doc, name=\"hc-docs\"),\n63:     path(\"docs/cron/\", views.docs_cron, name=\"hc-docs-cron\"),\n64:     path(\"docs/search/\", views.docs_search, name=\"hc-docs-search\"),\n65:     path(\"docs/<slug:doc>/\", views.serve_doc, name=\"hc-serve-doc\"),\n66:     path(\"contact.vcf\", views.contact_vcf, name=\"hc-contact-vcf\"),\n67: ]"
+      },
+      {
+        "id": "call_b274e7aab78f4786ae6b6a52f97ca515",
+        "name": "search_code",
+        "args": {
+          "text": "oncalendar_preview",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/front/tests/test_oncalendar_preview.py:10:     url = \"/checks/oncalendar_preview/\"\nhc/front/urls.py:55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\nhc/front/views.py:696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:703:         return render(request, \"front/oncalendar_preview.html\", ctx)\nhc/front/views.py:716:     return render(request, \"front/oncalendar_preview.html\", ctx)\nstatic/js/update-timeout-modal.js:248:             url: base + \"/checks/oncalendar_preview/\","
+      },
+      {
+        "id": "call_df6aa519ea0c4674a0b9bc036dcdad29",
+        "name": "search_code",
+        "args": {
+          "text": "CronForm",
+          "file_pattern": "hc/front/**"
+        },
+        "result": "hc/front/forms.py:107: class CronForm(forms.Form):\nhc/front/views.py:622:         cron_form = forms.CronForm(request.POST)"
+      },
+      {
+        "id": "call_20a33aafb25f45c897ae44a6c9e87ef1",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_oncalendar_preview.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import time_machine\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: @time_machine.travel(\"2020-01-01 00:00+00:00\")\n9: class OnCalendarPreviewTestCase(BaseTestCase):\n10:     url = \"/checks/oncalendar_preview/\"\n11: \n12:     def test_it_works(self) -> None:\n13:         payload = {\"schedule\": \"*:*\", \"tz\": \"UTC\"}\n14:         self.client.login(username=\"alice@example.org\", password=\"password\")\n15:         r = self.client.post(self.url, payload)\n16:         self.assertContains(r, \"oncalendar-preview-title\", status_code=200)\n17:         self.assertContains(r, \"2020-01-01 00:01:00 UTC\")\n18: \n19:     def test_it_handles_single_result(self) -> None:\n20:         payload = {\"schedule\": \"2020-02-01\", \"tz\": \"UTC\"}\n21:         self.client.login(username=\"alice@example.org\", password=\"password\")\n22:         r = self.client.post(self.url, payload)\n23:         self.assertContains(r, \"oncalendar-preview-title\", status_code=200)\n24:         self.assertContains(r, \"2020-02-01 00:00:00 UTC\")"
+      },
+      {
+        "id": "call_2349c6c49b3344f8982f3b9175967706",
+        "name": "read_file",
+        "args": {
+          "path": "static/js/update-timeout-modal.js",
+          "start_line": 220
+        },
+        "result": "220:             success: function(data) {\n221:                 if (hash != cronPreviewHash) {\n222:                     return;  // ignore stale results\n223:                 }\n224: \n225:                 $(\"#cron-preview\" ).html(data);\n226:                 var haveError = $(\"#invalid-arguments\").length > 0;\n227:                 $(\"#update-cron-submit\").prop(\"disabled\", haveError);\n228:             }\n229:         });\n230:     }\n231: \n232:     var onCalendarPreviewHash = \"\";\n233:     function updateOnCalendarPreview() {\n234:         var schedule = $(\"#schedule-oncalendar\").val();\n235:         var tz = $(\"#tz-oncalendar\").val();\n236:         var hash = schedule + tz;\n237: \n238:         // Don't try preview with empty values, or if values have not changed\n239:         if (!schedule || !tz || hash == onCalendarPreviewHash)\n240:             return;\n241: \n242:         // OK, we're good\n243:         onCalendarPreviewHash = hash;\n244:         $(\"#oncalendar-preview-title\").text(\"Updating...\");\n245: \n246:         var token = $('input[name=csrfmiddlewaretoken]').val();\n247:         $.ajax({\n248:             url: base + \"/checks/oncalendar_preview/\",\n249:             type: \"post\",\n250:             headers: {\"X-CSRFToken\": token},\n251:             data: {schedule: schedule, tz: tz},\n252:             success: function(data) {\n253:                 if (hash != onCalendarPreviewHash) {\n254:                     return;  // ignore stale results\n255:                 }\n256: \n257:                 $(\"#oncalendar-preview\" ).html(data);\n258:                 var haveError = $(\"#invalid-oncalendar-arguments\").length > 0;\n259:                 $(\"#update-oncalendar-submit\").prop(\"disabled\", haveError);\n260:             }\n261:         });\n262:     }\n263: \n264:     $(\"#update-timeout-modal .update-timeout-grace-cron-input\").on(\"keyup change\", function() {\n265:         var secs = Math.round(graceCron.value * graceCronUnit.value);\n266:         graceCron.setCustomValidity(secs <= 31536000 ? \"\" : \"Must not exceed 365 days\");\n267: \n268:         if (secs >= 60) {\n269:             $(\"#update-cron-grace\").val(secs);\n270:         }\n271:     });\n272: \n273:     $(\"#update-timeout-modal .update-timeout-grace-oncalendar-input\").on(\"keyup change\", function() {\n274:         var secs = Math.round(graceOncalendar.value * graceOncalendarUnit.value);\n275:         graceOncalendar.setCustomValidity(secs <= 31536000 ? \"\" : \"Must not exceed 365 days\");\n276: \n277:         if (secs >= 60) {\n278:             $(\"#update-oncalendar-grace\").val(secs);\n279:         }\n280:     });\n281: \n282:     // Wire up events for Timeout/Cron forms\n283:     $(\".kind-simple\").click(() => showPanel(\"simple\"));\n284:     $(\".kind-cron\").click(() => showPanel(\"cron\"));\n285:     $(\".kind-oncalendar\").click(() => showPanel(\"oncalendar\"));\n286: \n287:     $(\"#schedule\").on(\"keyup\", updateCronPreview);\n288:     $(\"#schedule-oncalendar\").on(\"keyup\", updateOnCalendarPreview);\n289:     $(\"#tz\").on(\"change\", updateCronPreview);\n290:     $(\"#tz-oncalendar\").on(\"change\", updateOnCalendarPreview);\n291: \n292: });"
+      },
+      {
+        "id": "call_895a90acdd6742d9ae05cde490131817",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/views.py",
+          "start_line": 590
+        },
+        "result": "590:             \"filter_body\",\n591:             \"filter_http_body\",\n592:             \"filter_default_fail\",\n593:             \"start_kw\",\n594:             \"success_kw\",\n595:             \"failure_kw\",\n596:             \"methods\",\n597:             \"manual_resume\",\n598:         )\n599:         for field in update_fields:\n600:             setattr(check, field, form.cleaned_data[field])\n601:         check.save(update_fields=update_fields)\n602: \n603:     return redirect(\"hc-details\", code)\n604: \n605: \n606: @require_POST\n607: @login_required\n608: def update_timeout(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n609:     check = _get_rw_check_for_user(request, code)\n610:     fields = (\"kind\", \"timeout\", \"grace\", \"schedule\", \"tz\", \"alert_after\")\n611: \n612:     kind = request.POST.get(\"kind\")\n613:     if kind == \"simple\":\n614:         simple_form = forms.TimeoutForm(request.POST)\n615:         if not simple_form.is_valid():\n616:             return HttpResponseBadRequest()\n617: \n618:         check.kind = \"simple\"\n619:         check.timeout = simple_form.cleaned_data[\"timeout\"]\n620:         check.grace = simple_form.cleaned_data[\"grace\"]\n621:     elif kind == \"cron\":\n622:         cron_form = forms.CronForm(request.POST)\n623:         if not cron_form.is_valid():\n624:             return HttpResponseBadRequest()\n625: \n626:         check.kind = \"cron\"\n627:         check.schedule = cron_form.cleaned_data[\"schedule\"]\n628:         check.tz = cron_form.cleaned_data[\"tz\"]\n629:         check.grace = cron_form.cleaned_data[\"grace\"]\n630:     elif kind == \"oncalendar\":\n631:         oncalendar_form = forms.OnCalendarForm(request.POST)\n632:         if not oncalendar_form.is_valid():\n633:             return HttpResponseBadRequest()\n634: \n635:         check.kind = \"oncalendar\"\n636:         check.schedule = oncalendar_form.cleaned_data[\"schedule\"]\n637:         check.tz = oncalendar_form.cleaned_data[\"tz\"]\n638:         check.grace = oncalendar_form.cleaned_data[\"grace\"]\n639: \n640:     check.alert_after = check.going_down_after()\n641:     check_saved = False\n642:     if check.status == \"up\":\n643:         assert check.alert_after\n644:         if check.alert_after < now():\n645:             # Checks can flip from \"up\" to \"down\" state as a result of changing check's\n646:             # schedule.  We don't want to send notifications when changing schedule\n647:             # interactively in the web UI. So we update the `alert_after` and `status`\n648:             # fields, and create a Flip object here the same way as `sendalerts` would\n649:             # do, but without sending an actual alert.\n650:             #\n651:             # We need to create the Flip object because otherwise the calculation\n652:             # in Check.downtimes() will come out wrong (when this check later comes up,\n653:             # we will have no record of when it went down).\n654:             check.create_flip(\"down\", mark_as_processed=True)\n655: \n656:             check.alert_after = None\n657:             check.status = \"down\"\n658: \n659:             # Kick off nags. This would normally happen in the sendalerts management\n660:             # command while processing a flip, but we have already marked the flip\n661:             # as processed\n662:             check.save(update_fields=fields + (\"status\",))\n663:             check_saved = True\n664:             check.project.update_next_nag_dates()\n665: \n666:     if not check_saved:\n667:         check.save(update_fields=fields)\n668: \n669:     if \"/details/\" in request.headers.get(\"Referer\", \"\"):\n670:         return redirect(\"hc-details\", code)\n671: \n672:     url = reverse(\"hc-checks\", args=[check.project.code])\n673:     url += _get_referer_qs(request)  # Preserve selected tags and search\n674:     return redirect(url)\n675: \n676: \n677: @require_POST\n678: def cron_preview(request: HttpRequest) -> HttpResponse:\n679:     form = forms.CronPreviewForm(request.POST)\n680:     if not form.is_valid():\n681:         return render(request, \"front/cron_preview.html\", {\"form\": form})\n682: \n683:     tz = form.cleaned_data[\"tz\"]\n684:     now_local = now().astimezone(ZoneInfo(tz))\n685:     it = CronSim(form.cleaned_data[\"schedule\"], now_local)\n686:     ctx = {\n687:         \"tz\": tz,\n688:         \"dates\": list(islice(it, 0, 6)),\n689:         \"desc\": it.explain(),\n690:     }\n691:     return render(request, \"front/cron_preview.html\", ctx)\n692: \n693: \n694: @require_POST\n695: @login_required\n696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n697:     schedule = request.POST.get(\"schedule\", \"\")\n698:     tz = request.POST.get(\"tz\")\n699:     ctx: dict[str, object] = {\"tz\": tz, \"dates\": []}\n700: \n701:     if tz not in all_timezones:\n702:         ctx[\"bad_tz\"] = True\n703:         return render(request, \"front/oncalendar_preview.html\", ctx)\n704: \n705:     now_local = now().astimezone(ZoneInfo(tz))\n706:     try:\n707:         it = OnCalendar(schedule, now_local)\n708:         iterations = 6 if tz == \"UTC\" else 4\n709:         ctx[\"dates\"] = list(islice(it, 0, iterations))\n710:     except OnCalendarError:\n711:         ctx[\"bad_schedule\"] = True\n712: \n713:     if not ctx[\"dates\"]:\n714:         ctx[\"bad_schedule\"] = True\n715: \n716:     return render(request, \"front/oncalendar_preview.html\", ctx)\n717: \n718: \n719: def validate_schedule(request: HttpRequest) -> HttpResponse:\n720:     kind = request.GET.get(\"kind\", \"\")\n721: \n722:     validator: CronValidator | OnCalendarValidator\n723:     if kind == \"cron\":\n724:         validator = CronValidator()\n725:     elif kind == \"oncalendar\":\n726:         validator = OnCalendarValidator()\n727:     else:\n728:         return HttpResponseBadRequest()\n729: \n730:     schedule = request.GET.get(\"schedule\", \"\")\n731:     try:\n732:         validator(schedule)\n733:         return JsonResponse({\"result\": True})\n734:     except ValidationError:\n735:         return JsonResponse({\"result\": False})\n736: \n737: \n738: @login_required\n739: def ping_details(\n740:     request: AuthenticatedHttpRequest, code: UUID, n: int | None = None\n741: ) -> HttpResponse:\n742:     # This view makes two non-obvious SQL queries:\n743:     # * it calls ping.get_body(), which reads self.owner.code, triggering a query\n744:     # * the template calls ping.duration() which queries past \"/start\" events\n745: \n746:     check, _rw = _get_check_for_user(request, code)\n747:     q = Ping.objects.filter(owner=check)\n748:     if n:\n749:         q = q.filter(n=n)\n750:     else:\n751:         # When n is not specified, look up the most recent success or failure,\n752:         # ignoring \"start\", \"log\", \"ign\" events\n753:         q = q.exclude(kind__in=(\"start\", \"log\", \"ign\"))\n754: \n755:     try:\n756:         ping = q.latest(\"created\")\n757:     except Ping.DoesNotExist:\n758:         return render(request, \"front/ping_details_not_found.html\")\n759: \n760:     try:\n761:         body_bytes = ping.get_body_bytes()\n762:     except Ping.GetBodyError:\n763:         body_bytes = None\n764: \n765:     ctx = {\n766:         \"check\": check,\n767:         \"ping\": ping,\n768:         \"body\": body_bytes.decode(errors=\"replace\") if body_bytes else None,\n769:         \"plain\": None,\n770:         \"html\": None,\n771:         \"active\": None,\n772:         \"tz_switches\": _tz_switches(request.profile, check),\n773:     }\n774: \n775:     if ping.scheme == \"email\" and body_bytes:\n776:         # Don't use message_from_string here, it seems to mangle\n777:         # UTF8 in message body.\n778:         parsed = email.message_from_bytes(body_bytes, policy=email.policy.SMTP)\n779:         ctx[\"subject\"] = parsed.get(\"subject\", \"\")\n780: \n781:         # The \"active\" tab is set to show the value that's successfully parsed last.\n782:         # Per the current implementation, this means that if both plain text and HTML\n783:         # content are present, the ping details dialog will initially display the HTML\n784:         # content, otherwise - only one content type exists, and we default to that\n785:         # (either plain text or HTML, at least one of them should exist in a\n786:         # valid email).\n787:         #\n788:         # NOTE: If both plain text and html have not been parsed successfully the\n789:         # \"active\" tab is not set at all, but currently this is not an issue since in\nStopped after 200 lines. Call again with start_line=790 to continue."
+      },
+      {
+        "id": "call_67907c8d3e3840ac90c6ee2843d2fbc9",
+        "name": "search_code",
+        "args": {
+          "text": "CronValidator",
+          "file_pattern": "hc/front/tests/**"
+        },
+        "result": "No matches for 'CronValidator' in 'hc/front/tests/**'."
+      },
+      {
+        "id": "call_b99edbf9850d49428b20b4861a2e3f3a",
+        "name": "search_code",
+        "args": {
+          "text": "OnCalendarValidator",
+          "file_pattern": "hc/front/tests/**"
+        },
+        "result": "No matches for 'OnCalendarValidator' in 'hc/front/tests/**'."
+      },
+      {
+        "id": "call_2b645d1219e5407ba146bd4b1ac941f2",
+        "name": "search_code",
+        "args": {
+          "text": "schedule-oncalendar",
+          "file_pattern": "templates/**"
+        },
+        "result": "templates/front/add_check_modal.html:135:                         <label for=\"add-check-schedule-oncalendar\" class=\"col-sm-3 control-label\">\ntemplates/front/add_check_modal.html:140:                                 id=\"add-check-schedule-oncalendar\"\ntemplates/front/update_timeout_modal.html:144:                                 <label for=\"schedule-oncalendar\">OnCalendar Expression(s)</label>\ntemplates/front/update_timeout_modal.html:146:                                     id=\"schedule-oncalendar\""
+      },
+      {
+        "id": "call_854bd20ff55044d796d4f231f084f183",
+        "name": "search_code",
+        "args": {
+          "text": "schedule\"",
+          "file_pattern": "templates/front/**"
+        },
+        "result": "templates/front/add_check_modal.html:117:                         <label for=\"add-check-schedule\" class=\"col-sm-3 control-label\">\ntemplates/front/add_check_modal.html:122:                                 id=\"add-check-schedule\"\ntemplates/front/add_check_modal.html:123:                                 name=\"schedule\"\ntemplates/front/add_check_modal.html:141:                                 name=\"schedule\"\ntemplates/front/details.html:172:             <table id=\"details-schedule\">\ntemplates/front/docs_cron.html:479:         id=\"schedule\"\ntemplates/front/update_timeout_modal.html:74:                                 <label for=\"schedule\">Cron Expression</label>\ntemplates/front/update_timeout_modal.html:78:                                     id=\"schedule\"\ntemplates/front/update_timeout_modal.html:79:                                     name=\"schedule\"\ntemplates/front/update_timeout_modal.html:147:                                     name=\"schedule\""
+      },
+      {
+        "id": "call_41c742bbe9c14867b4ab407b177094ef",
+        "name": "list_files",
+        "args": {
+          "pattern": "hc/front/tests/*schedule*"
+        },
+        "result": "hc/front/tests/test_validate_schedule.py"
+      },
+      {
+        "id": "call_95939570558940189c459698037cc04b",
+        "name": "read_file",
+        "args": {
+          "path": "templates/front/update_timeout_modal.html",
+          "start_line": 65
+        },
+        "result": "65: \n66:             <form id=\"update-cron-form\" method=\"post\">\n67:                 {% csrf_token %}\n68:                 <input type=\"hidden\" name=\"kind\" value=\"cron\" />\n69:                 <input type=\"hidden\" name=\"grace\" id=\"update-cron-grace\"/>\n70:                 <div class=\"modal-body\">\n71:                     <div class=\"row\">\n72:                         <div class=\"col-md-4\">\n73:                             <div class=\"form-group\">\n74:                                 <label for=\"schedule\">Cron Expression</label>\n75:                                 <input\n76:                                     type=\"text\"\n77:                                     class=\"form-control\"\n78:                                     id=\"schedule\"\n79:                                     name=\"schedule\"\n80:                                     placeholder=\"* * * * *\"\n81:                                     maxlength=\"100\">\n82:                                 <div class=\"schedule-hint\">\n83:                                     m h dom mon dow\n84:                                     <a href=\"{% url 'hc-docs-cron' %}\" target=\"_blank\">(cheatsheet)</a>\n85:                                 </div>\n86:                             </div>\n87:                         </div>\n88:                         <div class=\"col-md-4\">\n89:                             <div class=\"form-group\">\n90:                                 <label for=\"tz\">Server's Time Zone</label>\n91:                                 <br />\n92:                                 <select id=\"tz\" name=\"tz\" class=\"form-control\"></select>\n93:                             </div>\n94:                         </div>\n95:                         <div class=\"col-md-4\">\n96:                             <div class=\"form-group\">\n97:                                 <label for=\"update-timeout-grace-cron\">Grace Time</label>   \n98:                                 <div class=\"input-group select-group\">\n99:                                     <input\n100:                                         type=\"number\"\n101:                                         min=\"1\"\n102:                                         class=\"form-control update-timeout-grace-cron-input\"\n103:                                         id=\"update-timeout-grace-cron\"\n104:                                         >\n105: \n106:                                         <select id=\"update-timeout-grace-cron-unit\" class=\"form-control update-timeout-grace-cron-input\">\n107:                                             <option value=\"60\">minutes</option>\n108:                                             <option value=\"3600\">hours</option>\n109:                                             <option value=\"86400\">days</option>\n110:                                         </select>\n111:                                 </div>\n112:                             </div>     \n113:                         </div>\n114:                     </div>\n115:                     <div class=\"row\">\n116:                         <div class=\"col-sm-12\">\n117:                             <div id=\"cron-preview\"></div>\n118:                         </div>\n119:                     </div>\n120:                 </div>\n121: \n122:                 <div class=\"modal-footer\">\n123:                     <div class=\"btn-group pull-left\">\n124:                         <label class=\"btn btn-default kind-simple\">Simple</label>\n125:                         <label class=\"btn btn-default active kind-cron\">Cron</label>\n126:                         <label class=\"btn btn-default kind-oncalendar\">OnCalendar</label>\n127:                     </div>\n128: \n129:                     <button type=\"button\" class=\"btn btn-default\" data-dismiss=\"modal\">Cancel</button>\n130:                     <button id=\"update-cron-submit\" type=\"submit\" class=\"btn btn-primary\" {% if not rw %}disabled{% endif %}>\n131:                         Save\n132:                     </button>\n133:                 </div>\n134:             </form>\n135: \n136:             <form id=\"update-oncalendar-form\" method=\"post\">\n137:                 {% csrf_token %}\n138:                 <input type=\"hidden\" name=\"kind\" value=\"oncalendar\" />\n139:                 <input type=\"hidden\" name=\"grace\" id=\"update-oncalendar-grace\"/>\n140:                 <div class=\"modal-body\">\n141:                     <div class=\"row\">\n142:                         <div id=\"oncalendar-controls\" class=\"col-md-6\">\n143:                             <div class=\"form-group\">\n144:                                 <label for=\"schedule-oncalendar\">OnCalendar Expression(s)</label>\n145:                                 <textarea\n146:                                     id=\"schedule-oncalendar\"\n147:                                     name=\"schedule\"\n148:                                     class=\"form-control\"\n149:                                     rows=\"5\"\n150:                                     placeholder=\"*-*-* *:*:*\"\n151:                                     maxlength=\"100\"></textarea>\n152:                                 <div class=\"schedule-hint\">\n153:                                     <a href=\"https://www.man7.org/linux/man-pages/man7/systemd.time.7.html#CALENDAR_EVENTS\" target=\"_blank\">syntax reference</a>\n154:                                 </div>\n155: \n156:                             </div>\n157:                             <div class=\"form-group\">\n158:                                 <label for=\"tz-oncalendar\">Server's Time Zone</label>\n159:                                 <br />\n160:                                 <select id=\"tz-oncalendar\" name=\"tz\" class=\"form-control\"></select>\n161:                             </div>\n162:                             <div class=\"form-group\">\n163:                                 <label for=\"update-timeout-grace-oncalendar\">Grace Time</label>\n164:                                 <div class=\"input-group select-group\">\n165:                                     <input\n166:                                         type=\"number\"\n167:                                         min=\"1\"\n168:                                         class=\"form-control update-timeout-grace-oncalendar-input\"\n169:                                         id=\"update-timeout-grace-oncalendar\"\n170:                                         >\n171:                                         <select id=\"update-timeout-grace-oncalendar-unit\" class=\"form-control update-timeout-grace-oncalendar-input\">\n172:                                             <option value=\"60\">minutes</option>\n173:                                             <option value=\"3600\">hours</option>\n174:                                             <option value=\"86400\">days</option>\n175:                                         </select>\n176:                                     </div>\n177:                             </div>\n178:                         </div>\n179:                         <div id=\"oncalendar-preview\" class=\"col-md-6\"></div>\n180:                     </div>\n181:                 </div>\n182: \n183:                 <div class=\"modal-footer\">\n184:                     <div class=\"btn-group pull-left\">\n185:                         <label class=\"btn btn-default kind-simple\">Simple</label>\n186:                         <label class=\"btn btn-default kind-cron\">Cron</label>\n187:                         <label class=\"btn btn-default active kind-oncalendar\">OnCalendar</label>\n188:                     </div>\n189: \n190:                     <button type=\"button\" class=\"btn btn-default\" data-dismiss=\"modal\">Cancel</button>\n191:                     <button id=\"update-oncalendar-submit\" type=\"submit\" class=\"btn btn-primary\" {% if not rw %}disabled{% endif %}>\n192:                         Save\n193:                     </button>\n194:                 </div>\n195:             </form>\n196:         </div>\n197:     </div>\n198: </div>"
+      },
+      {
+        "id": "call_b6dd9682387743d7bc1bf95ca7347a18",
+        "name": "read_file",
+        "args": {
+          "path": "templates/front/add_check_modal.html",
+          "start_line": 110
+        },
+        "result": "110:                             <span class=\"help-block\">\n111:                                 The expected time between pings.\n112:                             </span>\n113:                         </div>\n114:                     </div>\n115: \n116:                     <div class=\"form-group create-cron-extra\">\n117:                         <label for=\"add-check-schedule\" class=\"col-sm-3 control-label\">\n118:                             Cron Expression\n119:                         </label>\n120:                         <div class=\"col-sm-9\">\n121:                             <input\n122:                                 id=\"add-check-schedule\"\n123:                                 name=\"schedule\"\n124:                                 type=\"text\"\n125:                                 maxlength=\"100\"\n126:                                 value=\"* * * * *\"\n127:                                 class=\"form-control\" />\n128:                             <span class=\"help-block\">\n129:                                 <code>m h dom mon dow</code>\n130:                             </span>\n131:                         </div>\n132:                     </div>\n133: \n134:                     <div class=\"form-group create-oncalendar-extra\">\n135:                         <label for=\"add-check-schedule-oncalendar\" class=\"col-sm-3 control-label\">\n136:                             OnCalendar Expression(s)\n137:                         </label>\n138:                         <div class=\"col-sm-9\">\n139:                             <textarea\n140:                                 id=\"add-check-schedule-oncalendar\"\n141:                                 name=\"schedule\"\n142:                                 class=\"form-control\"\n143:                                 rows=\"3\"\n144:                                 maxlength=\"100\">*-*-* *:*:*</textarea>\n145:                         </div>\n146:                     </div>\n147: \n148:                     <div class=\"form-group create-cron-extra create-oncalendar-extra\">\n149:                         <label for=\"add-check-tz\" class=\"col-sm-3 control-label\">\n150:                             Time Zone\n151:                         </label>\n152:                         <div class=\"col-sm-9\">\n153:                             <select id=\"add-check-tz\" name=\"tz\" class=\"form-control\"></select>\n154:                         </div>\n155:                     </div>\n156: \n157:                     <div class=\"form-group\">\n158:                         <label for=\"add-check-grace\" class=\"col-sm-3 control-label\">\n159:                             Grace Time\n160:                         </label>\n161:                         <div class=\"col-sm-9\">\n162:                             <input\n163:                                 id=\"add-check-grace\"\n164:                                 type=\"number\"\n165:                                 min=\"1\"\n166:                                 class=\"form-control grace-input\"\n167:                                 value=\"1\" />\n168:                             <select id=\"add-check-grace-unit\" class=\"form-control grace-input\">\n169:                                 <option value=\"60\">minutes</option>\n170:                                 <option value=\"3600\" selected>hours</option>\n171:                                 <option value=\"86400\">days</option>\n172:                             </select>\n173:                             <span class=\"help-block\">\n174:                                 When a check is late, or has received a \"start\" signal, how long to wait to send an alert.\n175:                             </span>\n176:                         </div>\n177:                     </div>\n178:                 </div> <!-- modal-body -->\n179: \n180:                 <div class=\"modal-footer\">\n181:                     <button type=\"button\" class=\"btn btn-default\" data-dismiss=\"modal\">Cancel</button>\n182:                     <button id=\"add-check-submit\" type=\"submit\" class=\"btn btn-primary\">Save</button>\n183:                 </div>\n184:             </div>\n185:         </form>\n186:     </div>\n187: </div>"
+      },
+      {
+        "id": "call_1c605fec7a4449dfb19f2177987f56b0",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_validate_schedule.py"
+        },
+        "result": "You already read this part of the file. Open a different file or a later start_line."
+      },
+      {
+        "id": "call_54955c4103e54f88ada07640c301549b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_cron_preview.py",
+          "start_line": 8
+        },
+        "result": "8: class CronPreviewTestCase(BaseTestCase):\n9:     url = \"/checks/cron_preview/\"\n10: \n11:     def test_it_works(self) -> None:\n12:         payload = {\"schedule\": \"* * * * *\", \"tz\": \"UTC\"}\n13:         r = self.client.post(self.url, payload)\n14:         self.assertContains(r, \"cron-preview-title\", status_code=200)\n15:         self.assertContains(r, \"“Every minute”\")\n16: \n17:     def test_it_accepts_sunday_7(self) -> None:\n18:         payload = {\"schedule\": \"* * * * 7\", \"tz\": \"UTC\"}\n19:         r = self.client.post(self.url, payload)\n20:         self.assertContains(r, \"Expected Ping Dates\", status_code=200)\n21:         self.assertNotContains(r, \"Invalid cron expression\", status_code=200)\n22: \n23:     def test_it_rejects_invalid_cron_expression(self) -> None:\n24:         samples = [\"\", \"*\", \"100 100 100 100 100\", \"* * * * * *\"]\n25: \n26:         for schedule in samples:\n27:             payload = {\"schedule\": schedule, \"tz\": \"UTC\"}\n28:             r = self.client.post(self.url, payload)\n29:             self.assertContains(r, \"Invalid cron expression\", status_code=200)\n30: \n31:     def test_it_handles_invalid_timezone(self) -> None:\n32:         for tz in [\"\", \"not-a-timezone\"]:\n33:             payload = {\"schedule\": \"* * * * *\", \"tz\": tz}\n34:             r = self.client.post(self.url, payload)\n35:             self.assertContains(r, \"Invalid timezone\", status_code=200)\n36: \n37:     def test_it_handles_missing_arguments(self) -> None:\n38:         r = self.client.post(self.url, {})\n39:         self.assertContains(r, \"Invalid cron expression\", status_code=200)\n40: \n41:     def test_it_rejects_get(self) -> None:\n42:         r = self.client.get(self.url, {})\n43:         self.assertEqual(r.status_code, 405)\n44: \n45:     @time_machine.travel(\"2018-10-26 00:00+00:00\")\n46:     def test_it_handles_dst_transition(self) -> None:\n47:         # Consider year 2018, Riga, Latvia:\n48:         # The daylight-saving-time ends at 4AM on October 28.\n49:         # At that time, the clock is turned back one hour.\n50:         # So, on that date,  3AM happens *twice* and saying\n51:         # \"3AM on October 28\" is ambiguous.\n52: \n53:         # This schedule will hit the ambiguous date. Cron preview must\n54:         # be able to handle this:\n55:         payload = {\"schedule\": \"0 3 * * *\", \"tz\": \"Europe/Riga\"}\n56:         r = self.client.post(self.url, payload)\n57:         self.assertNotContains(r, \"Invalid cron expression\", status_code=200)\n58: \n59:     def test_it_handles_feb_29(self) -> None:\n60:         payload = {\"schedule\": \"0 0 29 2 *\", \"tz\": \"UTC\"}\n61:         r = self.client.post(self.url, payload)\n62:         self.assertContains(r, \"Feb 29\")\n63: \n64:     def test_it_handles_no_matches(self) -> None:\n65:         payload = {\"schedule\": \"0 0 */100 * MON#2\", \"tz\": \"UTC\"}\n66:         r = self.client.post(self.url, payload)\n67:         self.assertContains(r, \"Invalid cron expression\", status_code=200)"
+      },
+      {
+        "id": "call_e7680f32d3c64d01b7b8e25b181e9d6d",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/views.py",
+          "start_line": 694
+        },
+        "result": "694: @require_POST\n695: @login_required\n696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n697:     schedule = request.POST.get(\"schedule\", \"\")\n698:     tz = request.POST.get(\"tz\")\n699:     ctx: dict[str, object] = {\"tz\": tz, \"dates\": []}\n700: \n701:     if tz not in all_timezones:\n702:         ctx[\"bad_tz\"] = True\n703:         return render(request, \"front/oncalendar_preview.html\", ctx)\n704: \n705:     now_local = now().astimezone(ZoneInfo(tz))\n706:     try:\n707:         it = OnCalendar(schedule, now_local)\n708:         iterations = 6 if tz == \"UTC\" else 4\n709:         ctx[\"dates\"] = list(islice(it, 0, iterations))\n710:     except OnCalendarError:\n711:         ctx[\"bad_schedule\"] = True\n712: \n713:     if not ctx[\"dates\"]:\n714:         ctx[\"bad_schedule\"] = True\n715: \n716:     return render(request, \"front/oncalendar_preview.html\", ctx)\n717: \n718: \n719: def validate_schedule(request: HttpRequest) -> HttpResponse:\n720:     kind = request.GET.get(\"kind\", \"\")\n721: \n722:     validator: CronValidator | OnCalendarValidator\n723:     if kind == \"cron\":\n724:         validator = CronValidator()\n725:     elif kind == \"oncalendar\":\n726:         validator = OnCalendarValidator()\n727:     else:\n728:         return HttpResponseBadRequest()\n729: \n730:     schedule = request.GET.get(\"schedule\", \"\")\n731:     try:\n732:         validator(schedule)\n733:         return JsonResponse({\"result\": True})\n734:     except ValidationError:\n735:         return JsonResponse({\"result\": False})\n736: \n737: \n738: @login_required\n739: def ping_details(\n740:     request: AuthenticatedHttpRequest, code: UUID, n: int | None = None\n741: ) -> HttpResponse:\n742:     # This view makes two non-obvious SQL queries:\n743:     # * it calls ping.get_body(), which reads self.owner.code, triggering a query\n744:     # * the template calls ping.duration() which queries past \"/start\" events\n745: \n746:     check, _rw = _get_check_for_user(request, code)\n747:     q = Ping.objects.filter(owner=check)\n748:     if n:\n749:         q = q.filter(n=n)\n750:     else:\n751:         # When n is not specified, look up the most recent success or failure,\n752:         # ignoring \"start\", \"log\", \"ign\" events\n753:         q = q.exclude(kind__in=(\"start\", \"log\", \"ign\"))\n754: \n755:     try:\n756:         ping = q.latest(\"created\")\n757:     except Ping.DoesNotExist:\n758:         return render(request, \"front/ping_details_not_found.html\")\n759: \n760:     try:\n761:         body_bytes = ping.get_body_bytes()\n762:     except Ping.GetBodyError:\n763:         body_bytes = None\n764: \n765:     ctx = {\n766:         \"check\": check,\n767:         \"ping\": ping,\n768:         \"body\": body_bytes.decode(errors=\"replace\") if body_bytes else None,\n769:         \"plain\": None,\n770:         \"html\": None,\n771:         \"active\": None,\n772:         \"tz_switches\": _tz_switches(request.profile, check),\n773:     }\n774: \n775:     if ping.scheme == \"email\" and body_bytes:\n776:         # Don't use message_from_string here, it seems to mangle\n777:         # UTF8 in message body.\n778:         parsed = email.message_from_bytes(body_bytes, policy=email.policy.SMTP)\n779:         ctx[\"subject\"] = parsed.get(\"subject\", \"\")\n780: \n781:         # The \"active\" tab is set to show the value that's successfully parsed last.\n782:         # Per the current implementation, this means that if both plain text and HTML\n783:         # content are present, the ping details dialog will initially display the HTML\n784:         # content, otherwise - only one content type exists, and we default to that\n785:         # (either plain text or HTML, at least one of them should exist in a\n786:         # valid email).\n787:         #\n788:         # NOTE: If both plain text and html have not been parsed successfully the\n789:         # \"active\" tab is not set at all, but currently this is not an issue since in\n790:         # this case the \"ping details\" template does not render any tabs.\n791: \n792:         plain_mime_part = parsed.get_body((\"plain\",))\n793:         if plain_mime_part:\n794:             ctx[\"plain\"] = plain_mime_part.get_content()\n795:             ctx[\"active\"] = \"plain\"\n796: \n797:         html_mime_part = parsed.get_body((\"html\",))\n798:         if html_mime_part:\n799:             ctx[\"html\"] = html_mime_part.get_content()\n800:             ctx[\"active\"] = \"html\"\n801: \n802:     return render(request, \"front/ping_details.html\", ctx)\n803: \n804: \n805: @login_required\n806: def ping_body(request: AuthenticatedHttpRequest, code: UUID, n: int) -> HttpResponse:\n807:     check, _rw = _get_check_for_user(request, code)\n808:     ping = get_object_or_404(Ping, owner=check, n=n)\n809: \n810:     try:\n811:         body = ping.get_body_bytes()\n812:     except Ping.GetBodyError:\n813:         return HttpResponse(status=503)\n814: \n815:     if not body:\n816:         raise Http404(\"not found\")\n817: \n818:     response = HttpResponse(body, content_type=\"application/octet-stream\")\n819:     filename = f\"{check.code}-{ping.n}\"\n820:     response[\"Content-Disposition\"] = f'attachment; filename=\"{filename}.txt\"'\n821:     return response\n822: \n823: \n824: @require_POST\n825: @login_required\n826: def pause(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n827:     check = _get_rw_check_for_user(request, code)\n828: \n829:     # Return early, without creating a flip object, if the check is already paused\n830:     if check.status == \"paused\":\n831:         return redirect(\"hc-details\", code)\n832: \n833:     # Track the status change for correct downtime calculation in Check.downtimes()\n834:     check.create_flip(\"paused\", mark_as_processed=True)\n835: \n836:     check.status = \"paused\"\n837:     check.last_start = None\n838:     check.alert_after = None\n839:     check.save(update_fields=(\"status\", \"last_start\", \"alert_after\"))\n840: \n841:     # After pausing a check we must check if all checks are up,\n842:     # and Profile.next_nag_date needs to be cleared out:\n843:     check.project.update_next_nag_dates()\n844: \n845:     # Don't redirect after an AJAX request:\n846:     if request.headers.get(\"X-Requested-With\") == \"XMLHttpRequest\":\n847:         return HttpResponse()\n848: \n849:     return redirect(\"hc-details\", code)\n850: \n851: \n852: @require_POST\n853: @login_required\n854: def resume(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n855:     check = _get_rw_check_for_user(request, code)\n856:     if check.status != \"paused\":\n857:         return HttpResponseBadRequest()\n858: \n859:     check.create_flip(\"new\", mark_as_processed=True)\n860: \n861:     check.status = \"new\"\n862:     check.last_start = None\n863:     check.last_ping = None\n864:     check.alert_after = None\n865:     check.save(update_fields=(\"status\", \"last_start\", \"last_ping\", \"alert_after\"))\n866: \n867:     return redirect(\"hc-details\", code)\n868: \n869: \n870: @require_POST\n871: @login_required\n872: def remove_check(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n873:     check = _get_rw_check_for_user(request, code)\n874: \n875:     project = check.project\n876:     check.rename_and_delete()\n877:     return redirect(\"hc-checks\", project.code)\n878: \n879: \n880: @require_POST\n881: @login_required\n882: def clear_events(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n883:     check = _get_rw_check_for_user(request, code)\n884: \n885:     check.status = \"new\"\n886:     check.last_ping = None\n887:     check.last_start = None\n888:     check.last_duration = None\n889:     check.has_confirmation_link = False\n890:     check.alert_after = None\n891:     check.save(\n892:         update_fields=(\n893:             \"status\",\nStopped after 200 lines. Call again with start_line=894 to continue."
+      },
+      {
+        "id": "call_3ff67c3de4df483895a17bfc8a0b4a75",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_add_check.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.api.models import Check\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AddCheckTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10: \n11:         self.url = f\"/projects/{self.project.code}/checks/add/\"\n12:         self.redirect_url = f\"/projects/{self.project.code}/checks/\"\n13: \n14:     def _payload(self, **kwargs: str) -> dict[str, str]:\n15:         payload = {\n16:             \"name\": \"Test\",\n17:             \"slug\": \"custom-slug\",\n18:             \"tags\": \"foo bar\",\n19:             \"kind\": \"simple\",\n20:             \"timeout\": \"120\",\n21:             \"grace\": \"60\",\n22:             \"tz\": \"Europe/Riga\",\n23:         }\n24:         payload.update(kwargs)\n25:         return payload\n26: \n27:     def test_it_works(self) -> None:\n28:         self.client.login(username=\"alice@example.org\", password=\"password\")\n29:         r = self.client.post(self.url, self._payload())\n30: \n31:         check = Check.objects.get()\n32:         self.assertEqual(check.project, self.project)\n33:         self.assertEqual(check.name, \"Test\")\n34:         self.assertEqual(check.slug, \"custom-slug\")\n35:         self.assertEqual(check.tags, \"foo bar\")\n36:         self.assertEqual(check.kind, \"simple\")\n37:         self.assertEqual(check.timeout.total_seconds(), 120)\n38:         self.assertEqual(check.grace.total_seconds(), 60)\n39:         self.assertEqual(check.schedule, \"* * * * *\")\n40:         self.assertEqual(check.tz, \"Europe/Riga\")\n41: \n42:         self.assertRedirects(r, self.redirect_url)\n43: \n44:     def test_redirect_preserves_querystring(self) -> None:\n45:         referer = self.redirect_url + \"?tag=foo\"\n46:         self.client.login(username=\"alice@example.org\", password=\"password\")\n47:         r = self.client.post(self.url, self._payload(), HTTP_REFERER=referer)\n48:         self.assertRedirects(r, referer)\n49: \n50:     def test_it_saves_cron_schedule(self) -> None:\n51:         self.client.login(username=\"alice@example.org\", password=\"password\")\n52:         r = self.client.post(self.url, self._payload(kind=\"cron\", schedule=\"0 0 * * *\"))\n53: \n54:         check = Check.objects.get()\n55:         self.assertEqual(check.project, self.project)\n56:         self.assertEqual(check.kind, \"cron\")\n57:         self.assertEqual(check.schedule, \"0 0 * * *\")\n58: \n59:         self.assertRedirects(r, self.redirect_url)\n60: \n61:     def test_it_saves_oncalendar_schedule(self) -> None:\n62:         self.client.login(username=\"alice@example.org\", password=\"password\")\n63:         payload = self._payload(kind=\"oncalendar\", schedule=\"12:34\")\n64:         r = self.client.post(self.url, payload)\n65: \n66:         check = Check.objects.get()\n67:         self.assertEqual(check.project, self.project)\n68:         self.assertEqual(check.kind, \"oncalendar\")\n69:         self.assertEqual(check.schedule, \"12:34\")\n70: \n71:         self.assertRedirects(r, self.redirect_url)\n72: \n73:     def test_it_sanitizes_tags(self) -> None:\n74:         self.client.login(username=\"alice@example.org\", password=\"password\")\n75:         r = self.client.post(self.url, self._payload(tags=\"   foo  bar \"))\n76: \n77:         check = Check.objects.get()\n78:         self.assertEqual(check.project, self.project)\n79:         self.assertEqual(check.tags, \"foo bar\")\n80: \n81:         self.assertRedirects(r, self.redirect_url)\n82: \n83:     def test_it_validates_kind(self) -> None:\n84:         self.client.login(username=\"alice@example.org\", password=\"password\")\n85:         r = self.client.post(self.url, self._payload(kind=\"surprise\"))\n86:         self.assertEqual(r.status_code, 400)\n87: \n88:     def test_it_validates_timeout(self) -> None:\n89:         self.client.login(username=\"alice@example.org\", password=\"password\")\n90:         for timeout in [\"1\", \"31536001\", \"a\"]:\n91:             r = self.client.post(self.url, self._payload(timeout=timeout))\n92:             self.assertEqual(r.status_code, 400)\n93: \n94:     def test_it_validates_cron_expression(self) -> None:\n95:         self.client.login(username=\"alice@example.org\", password=\"password\")\n96:         for expr in [\"* * *\", \"* * * * * *\"]:\n97:             r = self.client.post(self.url, self._payload(kind=\"cron\", schedule=expr))\n98:             self.assertEqual(r.status_code, 400)\n99: \n100:     def test_it_validates_cron_expression_with_no_matches(self) -> None:\n101:         self.client.login(username=\"alice@example.org\", password=\"password\")\n102:         r = self.client.post(\n103:             self.url, self._payload(kind=\"cron\", schedule=\"* * */100 * MON#2\")\n104:         )\n105:         self.assertEqual(r.status_code, 400)\n106: \n107:     def test_it_validates_oncalendar_expression(self) -> None:\n108:         self.client.login(username=\"alice@example.org\", password=\"password\")\n109:         r = self.client.post(\n110:             self.url, self._payload(kind=\"oncalendar\", schedule=\"12:345\")\n111:         )\n112:         self.assertEqual(r.status_code, 400)\n113: \n114:     def test_it_validates_tz(self) -> None:\n115:         self.client.login(username=\"alice@example.org\", password=\"password\")\n116:         r = self.client.post(self.url, self._payload(tz=\"Etc/Surprise\"))\n117:         self.assertEqual(r.status_code, 400)\n118: \n119:     def test_team_access_works(self) -> None:\n120:         self.client.login(username=\"bob@example.org\", password=\"password\")\n121:         self.client.post(self.url, self._payload())\n122: \n123:         check = Check.objects.get()\n124:         # Added by bob, but should belong to alice (bob has team access)\n125:         self.assertEqual(check.project, self.project)\n126: \n127:     def test_it_rejects_get(self) -> None:\n128:         self.client.login(username=\"alice@example.org\", password=\"password\")\n129:         r = self.client.get(self.url)\n130:         self.assertEqual(r.status_code, 405)\n131: \n132:     def test_it_requires_rw_access(self) -> None:\n133:         self.bobs_membership.role = \"r\"\n134:         self.bobs_membership.save()\n135: \n136:         self.client.login(username=\"bob@example.org\", password=\"password\")\n137:         r = self.client.post(self.url, self._payload())\n138:         self.assertEqual(r.status_code, 403)\n139: \n140:     def test_it_obeys_check_limit(self) -> None:\n141:         self.profile.check_limit = 0\n142:         self.profile.save()\n143: \n144:         self.client.login(username=\"alice@example.org\", password=\"password\")\n145:         r = self.client.post(self.url, self._payload())\n146:         self.assertEqual(r.status_code, 400)\n147: \n148:     def test_it_rejects_long_tags(self) -> None:\n149:         self.client.login(username=\"alice@example.org\", password=\"password\")\n150:         r = self.client.post(self.url, self._payload(tags=\"x\" * 501))\n151:         self.assertEqual(r.status_code, 400)"
+      },
+      {
+        "id": "call_ad671bee79ed4820a2cebe8a69378504",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_asciitable_tag.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.template import Context, Template, TemplateSyntaxError\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class AsciiTableTestCase(BaseTestCase):\n9:     def test_it_works(self) -> None:\n10:         t = Template(\n11:             \"\"\"{% load asciitable %}{% table %}\n12:             {% row %}\n13:                 {% cell %}Header{% endcell %}\n14:             {% endrow %}\n15:             {% row %}\n16:                 {% cell %}Value{% endcell %}\n17:             {% endrow %}\n18:         {% endtable %}\"\"\"\n19:         )\n20: \n21:         expected = \"\"\"\n22: +--------+\n23: | Header |\n24: +========+\n25: | Value  |\n26: +--------+\n27: \"\"\".strip()\n28: \n29:         self.assertEqual(t.render(Context()), expected)\n30: \n31:     def test_it_handles_row_without_table(self) -> None:\n32:         t = Template(\"\"\"{% load asciitable %}{% row %}{% endrow %}\"\"\")\n33: \n34:         with self.assertRaises(TemplateSyntaxError):\n35:             t.render(Context())\n36: \n37:     def test_it_handles_cell_without_row(self) -> None:\n38:         t = Template(\n39:             \"\"\"{% load asciitable %}{% table %}{% cell %}Text{% endcell %}{% endtable %}\"\"\"\n40:         )\n41: \n42:         with self.assertRaises(TemplateSyntaxError):\n43:             t.render(Context())"
+      },
+      {
+        "id": "call_f1b56d841aab47889da04960cadbf9a9",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_badges.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.api.models import Check\n6: from hc.test import BaseTestCase\n7: \n8: \n9: @override_settings(SITE_ROOT=\"https://example.org\")\n10: class BadgesTestCase(BaseTestCase):\n11:     def setUp(self) -> None:\n12:         super().setUp()\n13: \n14:         self.project.badge_key = \"alices-badge-key\"\n15:         self.project.save()\n16: \n17:         self.check = Check.objects.create(project=self.project, tags=\"foo a-B_1  baz@\")\n18: \n19:         self.url = f\"/projects/{self.project.code}/badges/\"\n20: \n21:     def test_it_shows_form(self) -> None:\n22:         self.client.login(username=\"alice@example.org\", password=\"password\")\n23:         r = self.client.get(self.url)\n24:         self.assertContains(r, \"foo\")\n25:         self.assertContains(r, \"a-B_1\")\n26:         self.assertContains(r, self.project.badge_key)\n27: \n28:     def test_it_checks_ownership(self) -> None:\n29:         self.client.login(username=\"charlie@example.org\", password=\"password\")\n30:         r = self.client.get(self.url)\n31:         self.assertEqual(r.status_code, 404)\n32: \n33:     def test_team_access_works(self) -> None:\n34:         # Logging in as bob, not alice. Bob has team access so this\n35:         # should work.\n36:         self.client.login(username=\"bob@example.org\", password=\"password\")\n37:         r = self.client.get(self.url)\n38:         self.assertEqual(r.status_code, 200)\n39: \n40:     @override_settings(MASTER_BADGE_LABEL=\"Overall Status\")\n41:     def test_it_previews_master_svg(self) -> None:\n42:         self.client.login(username=\"alice@example.org\", password=\"password\")\n43:         payload = {\"target\": \"all\", \"fmt\": \"svg\", \"states\": \"2\"}\n44:         r = self.client.post(self.url, payload)\n45: \n46:         self.assertContains(r, \"![Overall Status]\")\n47: \n48:     def test_it_previews_tag_svg(self) -> None:\n49:         self.client.login(username=\"alice@example.org\", password=\"password\")\n50:         payload = {\"target\": \"tag\", \"tag\": \"foo\", \"fmt\": \"svg\", \"states\": \"2\"}\n51:         r = self.client.post(self.url, payload)\n52: \n53:         self.assertContains(r, \"https://example.org/badge/alices-badge-key/\")\n54:         self.assertContains(r, \"foo.svg\")\n55:         self.assertContains(r, \"![foo]\")\n56: \n57:     def test_it_previews_check_svg(self) -> None:\n58:         self.client.login(username=\"alice@example.org\", password=\"password\")\n59:         payload = {\n60:             \"target\": \"check\",\n61:             \"check\": self.check.code,\n62:             \"fmt\": \"svg\",\n63:             \"states\": \"2\",\n64:         }\n65:         r = self.client.post(self.url, payload)\n66:         self.assertContains(r, f\"https://example.org/b/2/{self.check.badge_key}.svg\")\n67: \n68:     def test_it_handles_special_characters_in_tags(self) -> None:\n69:         self.client.login(username=\"alice@example.org\", password=\"password\")\n70:         payload = {\"target\": \"tag\", \"tag\": \"db@dc1\", \"fmt\": \"svg\", \"states\": \"2\"}\n71:         r = self.client.post(self.url, payload)\n72:         self.assertContains(r, \"db%2540dc1.svg\")\n73:         self.assertContains(r, \"![db@dc1]\")\n74: \n75:     def test_it_previews_json(self) -> None:\n76:         self.client.login(username=\"alice@example.org\", password=\"password\")\n77:         payload = {\"target\": \"tag\", \"tag\": \"foo\", \"fmt\": \"json\", \"states\": \"2\"}\n78:         r = self.client.post(self.url, payload)\n79: \n80:         self.assertContains(r, \"fetch-json\")\n81:         self.assertContains(r, \"foo.json\")\n82:         self.assertNotContains(r, \"![foo]\")\n83: \n84:     def test_it_previews_shields(self) -> None:\n85:         self.client.login(username=\"alice@example.org\", password=\"password\")\n86:         payload = {\"target\": \"tag\", \"tag\": \"foo\", \"fmt\": \"shields\", \"states\": \"2\"}\n87:         r = self.client.post(self.url, payload)\n88: \n89:         self.assertContains(r, \"https://img.shields.io/endpoint\")\n90:         self.assertContains(r, \"%3A%2F%2F\")  # url-encoded \"://\"\n91:         self.assertContains(r, \"foo.shields\")\n92:         self.assertContains(r, \"![foo]\")"
+      },
+      {
+        "id": "call_6473467e4668416aa9918b2e3d5106e4",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_basics.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test import TestCase\n4: from django.test.utils import override_settings\n5: \n6: \n7: class BasicsTestCase(TestCase):\n8:     @override_settings(DEBUG=False, SECRET_KEY=\"abc\")\n9:     def test_it_redirects_to_login(self) -> None:\n10:         r = self.client.get(\"/\")\n11:         self.assertRedirects(r, \"/accounts/login/\")\n12: \n13:     @override_settings(DEBUG=False, SECRET_KEY=\"abc\")\n14:     def test_it_shows_no_warning(self) -> None:\n15:         r = self.client.get(\"/accounts/login/\")\n16:         self.assertContains(r, \"Log In to\", status_code=200)\n17:         self.assertNotContains(r, \"do not use in production\")\n18: \n19:     @override_settings(DEBUG=True, SECRET_KEY=\"abc\")\n20:     def test_it_shows_debug_warning(self) -> None:\n21:         r = self.client.get(\"/accounts/login/\")\n22:         self.assertContains(r, \"Running in debug mode\")\n23: \n24:     @override_settings(DEBUG=False, SECRET_KEY=\"---\")\n25:     def test_it_shows_secret_key_warning(self) -> None:\n26:         r = self.client.get(\"/accounts/login/\")\n27:         self.assertContains(r, \"Log In to\", status_code=200)\n28:         self.assertContains(r, \"Running with an insecure SECRET_KEY value\")\n29: \n30:     @override_settings(REGISTRATION_OPEN=False)\n31:     def test_it_obeys_registration_open(self) -> None:\n32:         r = self.client.get(\"/accounts/login/\")\n33: \n34:         self.assertNotContains(r, \"Sign Up\")"
+      },
+      {
+        "id": "call_4aea9588ae9b4d24a09458b1b5351354",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_channels.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: \n5: from hc.api.models import Channel\n6: from hc.test import BaseTestCase\n7: \n8: \n9: class ChannelsTestCase(BaseTestCase):\n10:     def test_it_formats_complex_slack_value(self) -> None:\n11:         ch = Channel(kind=\"slack\", project=self.project)\n12:         ch.value = json.dumps(\n13:             {\n14:                 \"ok\": True,\n15:                 \"team_name\": \"foo-team\",\n16:                 \"incoming_webhook\": {\"url\": \"http://example.org\", \"channel\": \"#bar\"},\n17:             }\n18:         )\n19:         ch.save()\n20: \n21:         self.client.login(username=\"alice@example.org\", password=\"password\")\n22:         r = self.client.get(self.channels_url)\n23:         self.assertContains(r, \"foo-team\", status_code=200)\n24:         self.assertContains(r, \"#bar\")\n25: \n26:     def test_it_shows_webhook_post_data(self) -> None:\n27:         ch = Channel(kind=\"webhook\", project=self.project)\n28:         ch.value = json.dumps(\n29:             {\n30:                 \"method_down\": \"POST\",\n31:                 \"url_down\": \"http://down.example.com\",\n32:                 \"body_down\": \"foobar\",\n33:                 \"headers_down\": {},\n34:                 \"method_up\": \"GET\",\n35:                 \"url_up\": \"http://up.example.com\",\n36:                 \"body_up\": \"\",\n37:                 \"headers_up\": {},\n38:             }\n39:         )\n40:         ch.save()\n41: \n42:         self.client.login(username=\"alice@example.org\", password=\"password\")\n43:         r = self.client.get(self.channels_url)\n44: \n45:         self.assertEqual(r.status_code, 200)\n46:         # These are inside a modal:\n47:         self.assertContains(r, \"http://down.example.com\")\n48:         self.assertContains(r, \"http://up.example.com\")\n49:         self.assertContains(r, \"foobar\")\n50: \n51:     def test_it_shows_pushover_details(self) -> None:\n52:         ch = Channel(kind=\"po\", project=self.project)\n53:         ch.value = \"fake-key|0\"\n54:         ch.save()\n55: \n56:         self.client.login(username=\"alice@example.org\", password=\"password\")\n57:         r = self.client.get(self.channels_url)\n58: \n59:         self.assertEqual(r.status_code, 200)\n60:         self.assertContains(r, \"(normal priority)\")\n61: \n62:     def test_it_shows_unconfirmed_email(self) -> None:\n63:         channel = Channel(project=self.project, kind=\"email\")\n64:         channel.value = \"alice@example.org\"\n65:         channel.save()\n66: \n67:         self.client.login(username=\"alice@example.org\", password=\"password\")\n68:         r = self.client.get(self.channels_url)\n69:         self.assertEqual(r.status_code, 200)\n70:         self.assertContains(r, \"Unconfirmed\")\n71: \n72:     def test_it_shows_down_only_note_for_email(self) -> None:\n73:         channel = Channel(project=self.project, kind=\"email\")\n74:         channel.value = json.dumps(\n75:             {\"value\": \"alice@example.org\", \"up\": False, \"down\": True}\n76:         )\n77:         channel.save()\n78: \n79:         self.client.login(username=\"alice@example.org\", password=\"password\")\n80:         r = self.client.get(self.channels_url)\n81:         self.assertEqual(r.status_code, 200)\n82:         self.assertContains(r, \"(down only)\")\n83: \n84:     def test_it_shows_up_only_note_for_email(self) -> None:\n85:         channel = Channel(project=self.project, kind=\"email\")\n86:         channel.value = json.dumps(\n87:             {\"value\": \"alice@example.org\", \"up\": True, \"down\": False}\n88:         )\n89:         channel.save()\n90: \n91:         self.client.login(username=\"alice@example.org\", password=\"password\")\n92:         r = self.client.get(self.channels_url)\n93:         self.assertEqual(r.status_code, 200)\n94:         self.assertContains(r, \"(up only)\")\n95: \n96:     def test_it_shows_sms_number(self) -> None:\n97:         ch = Channel(kind=\"sms\", project=self.project)\n98:         ch.value = json.dumps({\"value\": \"+123\"})\n99:         ch.save()\n100: \n101:         self.client.login(username=\"alice@example.org\", password=\"password\")\n102:         r = self.client.get(self.channels_url)\n103: \n104:         self.assertEqual(r.status_code, 200)\n105:         self.assertContains(r, \"SMS to +123\")\n106: \n107:     def test_it_shows_channel_issues_indicator(self) -> None:\n108:         Channel.objects.create(\n109:             kind=\"sms\",\n110:             project=self.project,\n111:             last_error=\"x\",\n112:             value=json.dumps({\"value\": \"+123\"}),\n113:         )\n114: \n115:         self.client.login(username=\"alice@example.org\", password=\"password\")\n116:         r = self.client.get(self.channels_url)\n117:         self.assertContains(r, \"broken-channels\", status_code=200)\n118: \n119:     def test_it_hides_actions_from_readonly_users(self) -> None:\n120:         self.bobs_membership.role = \"r\"\n121:         self.bobs_membership.save()\n122: \n123:         Channel.objects.create(project=self.project, kind=\"webhook\", value=\"{}\")\n124: \n125:         self.client.login(username=\"bob@example.org\", password=\"password\")\n126:         r = self.client.get(self.channels_url)\n127: \n128:         self.assertNotContains(r, \"Add Integration\", status_code=200)\n129:         self.assertNotContains(r, \"ic-delete\")\n130:         self.assertNotContains(r, \"edit_webhook\")\n131: \n132:     def test_it_shows_down_only_note_for_sms(self) -> None:\n133:         channel = Channel(project=self.project, kind=\"sms\")\n134:         channel.value = json.dumps({\"value\": \"+123123123\", \"up\": False, \"down\": True})\n135:         channel.save()\n136: \n137:         self.client.login(username=\"alice@example.org\", password=\"password\")\n138:         r = self.client.get(self.channels_url)\n139:         self.assertEqual(r.status_code, 200)\n140:         self.assertContains(r, \"(down only)\")\n141: \n142:     def test_it_shows_up_only_note_for_sms(self) -> None:\n143:         channel = Channel(project=self.project, kind=\"sms\")\n144:         channel.value = json.dumps({\"value\": \"+123123123\", \"up\": True, \"down\": False})\n145:         channel.save()\n146: \n147:         self.client.login(username=\"alice@example.org\", password=\"password\")\n148:         r = self.client.get(self.channels_url)\n149:         self.assertEqual(r.status_code, 200)\n150:         self.assertContains(r, \"(up only)\")\n151: \n152:     def test_it_shows_disabled_note(self) -> None:\n153:         ch = Channel(kind=\"slack\", project=self.project)\n154:         ch.value = \"https://example.org\"\n155:         ch.disabled = True\n156:         ch.save()\n157: \n158:         self.client.login(username=\"alice@example.org\", password=\"password\")\n159:         r = self.client.get(self.channels_url)\n160:         self.assertContains(r, \"label-danger\", status_code=200)\n161: \n162:     def test_it_shows_fix_button_for_disabled_email(self) -> None:\n163:         ch = Channel(kind=\"email\", project=self.project)\n164:         ch.value = \"bob@example.org\"\n165:         ch.disabled = True\n166:         ch.save()\n167: \n168:         self.client.login(username=\"alice@example.org\", password=\"password\")\n169:         r = self.client.get(self.channels_url)\n170:         self.assertContains(r, \"Fix&hellip;\", status_code=200)\n171: \n172:     def test_it_shows_gotify_details(self) -> None:\n173:         ch = Channel(kind=\"gotify\", project=self.project)\n174:         ch.value = json.dumps(\n175:             {\"url\": \"https://example.org\", \"token\": \"abc\", \"priority\": 5}\n176:         )\n177:         ch.save()\n178: \n179:         self.client.login(username=\"alice@example.org\", password=\"password\")\n180:         r = self.client.get(self.channels_url)\n181: \n182:         self.assertContains(r, \"down: normal priority\")"
+      },
+      {
+        "id": "call_943cd9d4add64584bd3b6f65afa0daf5",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_channel_checks.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.api.models import Channel, Check\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class ChannelChecksTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10:         self.channel = Channel(project=self.project, kind=\"email\")\n11:         self.channel.value = \"alice@example.org\"\n12:         self.channel.save()\n13: \n14:         self.check = Check.objects.create(project=self.project, name=\"Database Backups\")\n15: \n16:     def test_it_works(self) -> None:\n17:         url = f\"/integrations/{self.channel.code}/checks/\"\n18: \n19:         self.client.login(username=\"alice@example.org\", password=\"password\")\n20:         r = self.client.get(url)\n21:         self.assertContains(r, \"Database Backups\")\n22:         self.assertContains(r, \"Assign Checks to Integration\", status_code=200)\n23: \n24:     def test_team_access_works(self) -> None:\n25:         url = f\"/integrations/{self.channel.code}/checks/\"\n26: \n27:         # Logging in as bob, not alice. Bob has team access so this\n28:         # should work.\n29:         self.client.login(username=\"bob@example.org\", password=\"password\")\n30:         r = self.client.get(url)\n31:         self.assertContains(r, \"Assign Checks to Integration\", status_code=200)\n32: \n33:     def test_it_checks_owner(self) -> None:\n34:         # channel does not belong to mallory so this should come back\n35:         # with 403 Forbidden:\n36:         url = f\"/integrations/{self.channel.code}/checks/\"\n37:         self.client.login(username=\"charlie@example.org\", password=\"password\")\n38:         r = self.client.get(url)\n39:         self.assertEqual(r.status_code, 404)\n40: \n41:     def test_missing_channel(self) -> None:\n42:         # Valid UUID but there is no channel for it:\n43:         url = \"/integrations/6837d6ec-fc08-4da5-a67f-08a9ed1ccf62/checks/\"\n44: \n45:         self.client.login(username=\"alice@example.org\", password=\"password\")\n46:         r = self.client.get(url)\n47:         self.assertEqual(r.status_code, 404)\n48: \n49:     def test_it_handles_no_checks(self) -> None:\n50:         self.check.delete()\n51: \n52:         url = f\"/integrations/{self.channel.code}/checks/\"\n53: \n54:         self.client.login(username=\"alice@example.org\", password=\"password\")\n55:         r = self.client.get(url)\n56:         self.assertContains(r, \"there are currently no checks\", status_code=200)"
+      },
+      {
+        "id": "call_02991764945b439fa0737651bc5d9882",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_clear_events.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import datetime, timedelta, timezone\n4: \n5: from hc.api.models import Check, Ping\n6: from hc.test import BaseTestCase\n7: \n8: \n9: class ClearEventsTestCase(BaseTestCase):\n10:     def setUp(self) -> None:\n11:         super().setUp()\n12:         self.check = Check.objects.create(project=self.project)\n13:         self.check.status = \"up\"\n14:         self.check.last_start = datetime(2020, 1, 1, tzinfo=timezone.utc)\n15:         self.check.last_ping = datetime(2020, 1, 1, tzinfo=timezone.utc)\n16:         self.check.alert_after = datetime(2020, 1, 1, 1, tzinfo=timezone.utc)\n17:         self.check.last_duration = timedelta(minutes=1)\n18:         self.check.has_confirmation_link = True\n19:         self.check.n_pings = 1\n20:         self.check.save()\n21: \n22:         Ping.objects.create(owner=self.check, n=1)\n23: \n24:         self.clear_url = f\"/checks/{self.check.code}/clear_events/\"\n25:         self.redirect_url = f\"/checks/{self.check.code}/details/\"\n26: \n27:     def test_it_works(self) -> None:\n28:         self.client.login(username=\"alice@example.org\", password=\"password\")\n29:         r = self.client.post(self.clear_url)\n30:         self.assertRedirects(r, self.redirect_url)\n31: \n32:         self.check.refresh_from_db()\n33:         self.assertEqual(self.check.status, \"new\")\n34:         self.assertIsNone(self.check.last_start)\n35:         self.assertIsNone(self.check.last_ping)\n36:         self.assertIsNone(self.check.last_duration)\n37:         self.assertIsNone(self.check.alert_after)\n38:         self.assertFalse(self.check.has_confirmation_link)\n39:         self.assertFalse(self.check.ping_set.exists())\n40: \n41:     def test_team_access_works(self) -> None:\n42:         # Logging in as bob, not alice. Bob has team access so this\n43:         # should work.\n44:         self.client.login(username=\"bob@example.org\", password=\"password\")\n45:         r = self.client.post(self.clear_url)\n46:         self.assertRedirects(r, self.redirect_url)\n47: \n48:         self.check.refresh_from_db()\n49:         self.assertIsNone(self.check.last_ping)\n50: \n51:     def test_it_handles_bad_uuid(self) -> None:\n52:         self.client.login(username=\"alice@example.org\", password=\"password\")\n53:         r = self.client.post(\"/checks/not-uuid/clear_events/\")\n54:         self.assertEqual(r.status_code, 404)\n55: \n56:     def test_it_checks_owner(self) -> None:\n57:         self.client.login(username=\"charlie@example.org\", password=\"password\")\n58:         r = self.client.post(self.clear_url)\n59:         self.assertEqual(r.status_code, 404)\n60: \n61:     def test_it_handles_missing_uuid(self) -> None:\n62:         # Valid UUID but there is no check for it:\n63:         url = \"/checks/6837d6ec-fc08-4da5-a67f-08a9ed1ccf62/clear_events/\"\n64: \n65:         self.client.login(username=\"alice@example.org\", password=\"password\")\n66:         r = self.client.post(url)\n67:         self.assertEqual(r.status_code, 404)\n68: \n69:     def test_it_rejects_get(self) -> None:\n70:         self.client.login(username=\"alice@example.org\", password=\"password\")\n71:         r = self.client.get(self.clear_url)\n72:         self.assertEqual(r.status_code, 405)\n73: \n74:     def test_it_requires_rw_access(self) -> None:\n75:         self.bobs_membership.role = \"r\"\n76:         self.bobs_membership.save()\n77: \n78:         self.client.login(username=\"bob@example.org\", password=\"password\")\n79:         r = self.client.post(self.clear_url)\n80:         self.assertEqual(r.status_code, 403)"
+      },
+      {
+        "id": "call_9167a322ac944bada430350cd9032a46",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/tests/test_contact_vcf.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class ContactVcfTestCase(BaseTestCase):\n9:     @override_settings(SITE_NAME=\"MyChecks\")\n10:     def test_it_works(self) -> None:\n11:         r = self.client.get(\"/contact.vcf\")\n12:         self.assertEqual(r.headers[\"Content-Type\"], \"text/vcard\")\n13:         self.assertContains(r, \"MyChecks delivers voice and SMS\")"
+      },
+      {
+        "id": "call_70171193821441559e565df38a874c65",
+        "name": "search_code",
+        "args": {
+          "text": "CronValidator",
+          "file_pattern": "**/*.py"
+        },
+        "result": "hc/front/forms.py:11:     CronValidator,\nhc/front/forms.py:65:             cron_validator = CronValidator()\nhc/front/forms.py:103:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\nhc/front/forms.py:108:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\nhc/front/validators.py:37: class CronValidator:\nhc/front/views.py:62: from hc.front.validators import CronValidator, OnCalendarValidator\nhc/front/views.py:722:     validator: CronValidator | OnCalendarValidator\nhc/front/views.py:724:         validator = CronValidator()"
+      },
+      {
+        "id": "call_8f04e2c787d24db4a4d61a11135020ab",
+        "name": "search_code",
+        "args": {
+          "text": "oncalendar_preview",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/front/tests/test_oncalendar_preview.py:10:     url = \"/checks/oncalendar_preview/\"\nhc/front/urls.py:55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\nhc/front/views.py:696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:703:         return render(request, \"front/oncalendar_preview.html\", ctx)\nhc/front/views.py:716:     return render(request, \"front/oncalendar_preview.html\", ctx)\nstatic/js/update-timeout-modal.js:248:             url: base + \"/checks/oncalendar_preview/\","
+      },
+      {
+        "id": "call_002b969e4aad42dcbf250fba153d163a",
+        "name": "search_code",
+        "args": {
+          "text": "CronPreviewForm",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/front/forms.py:102: class CronPreviewForm(forms.Form):\nhc/front/views.py:679:     form = forms.CronPreviewForm(request.POST)"
+      },
+      {
+        "id": "call_0571a098f7e3421cbe21948cc2972cb3",
+        "name": "search_code",
+        "args": {
+          "text": "max_length=100",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/accounts/forms.py:162:     name = forms.CharField(max_length=100)\nhc/accounts/migrations/0034_credential.py:30:                 (\"name\", models.CharField(max_length=100)),\nhc/accounts/models.py:635:     name = models.CharField(max_length=100)\nhc/api/migrations/0003_auto_20150616_1249.py:13:             field=models.CharField(max_length=100, blank=True),\nhc/api/migrations/0007_ping.py:23:                 (\"ua\", models.CharField(max_length=100, blank=True)),\nhc/api/migrations/0027_auto_20161213_1059.py:22:             field=models.CharField(default=\"* * * * *\", max_length=100),\nhc/api/migrations/0030_check_last_ping_body.py:13:             field=models.CharField(blank=True, max_length=1000),\nhc/api/migrations/0031_auto_20170509_1320.py:13:             field=models.CharField(blank=True, max_length=10000),\nhc/api/migrations/0038_auto_20180318_1306.py:18:             field=models.CharField(blank=True, max_length=10000, null=True),\nhc/api/migrations/0043_channel_name.py:13:             field=models.CharField(blank=True, max_length=100),\nhc/api/migrations/0053_check_subject.py:13:             field=models.CharField(blank=True, max_length=100),\nhc/api/migrations/0073_auto_20200721_1000.py:15:             field=models.CharField(blank=True, max_length=100),\nhc/api/migrations/0079_auto_20210907_0918.py:15:             field=models.CharField(blank=True, max_length=100),\nhc/api/models.py:193:     name = models.CharField(max_length=100, blank=True)\nhc/api/models.py:194:     slug = models.CharField(max_length=100, blank=True)\nhc/api/models.py:203:     schedule = models.CharField(max_length=100, default=\"* * * * *\")\nhc/api/models.py:1019:     name = models.CharField(max_length=100, blank=True)\nhc/api/views.py:63:     desc: str | None = Field(None, max_length=10000)\nhc/api/views.py:72:     name: str | None = Field(None, max_length=100)\nhc/api/views.py:73:     schedule: str | None = Field(None, max_length=100)\nhc/api/views.py:74:     slug: str | None = Field(None, max_length=100, pattern=\"^[a-z0-9-_]*$\")\nhc/front/forms.py:33:     name = forms.CharField(max_length=100, required=False)\nhc/front/forms.py:34:     slug = forms.SlugField(max_length=100, required=False)\nhc/front/forms.py:36:     desc = forms.CharField(max_length=10000, required=False)\nhc/front/forms.py:52:     schedule = forms.CharField(required=False, max_length=100)\nhc/front/forms.py:103:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\nhc/front/forms.py:108:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\nhc/front/forms.py:117:     schedule = forms.CharField(max_length=100, validators=[OnCalendarValidator()])\nhc/front/forms.py:127:     value = LaxURLField(max_length=1000, assume_scheme=\"https\")\nhc/front/forms.py:132:     label = forms.CharField(max_length=100, required=False)\nhc/front/forms.py:174:     name = forms.CharField(max_length=100, required=False)\nhc/front/forms.py:214:     tag = forms.CharField(max_length=100, required=False)\nhc/integrations/email/forms.py:10:     value = forms.EmailField(max_length=100)\nhc/integrations/gotify/forms.py:20:     url = LaxURLField(max_length=1000, assume_scheme=\"https\")\nhc/integrations/group/forms.py:19:     label = forms.CharField(max_length=100, required=False)\nhc/integrations/matrix/forms.py:10:     alias = forms.CharField(max_length=100)\nhc/integrations/ntfy/forms.py:37:     url = LaxURLField(max_length=1000, assume_scheme=\"https\")\nhc/integrations/ntfy/forms.py:38:     token = forms.CharField(max_length=100, required=False)\nhc/integrations/shell/forms.py:11:     cmd_down = forms.CharField(max_length=1000, required=False)\nhc/integrations/shell/forms.py:12:     cmd_up = forms.CharField(max_length=1000, required=False)\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_d3a7bcdd99e64a87a1d7ec18dfab4610",
+        "name": "search_code",
+        "args": {
+          "text": "get_next_occurrences",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "No matches for 'get_next_occurrences' in 'hc/**/*.py'."
+      },
+      {
+        "id": "call_58ce38540dc646fb89d571851ec7afca",
+        "name": "list_files",
+        "args": {
+          "pattern": "hc/front/tests/*schedule*"
+        },
+        "result": "hc/front/tests/test_validate_schedule.py"
+      }
+    ],
+    "critic_loops": "1",
+    "second_pass_done": "yes",
+    "critic_gaps": [
+      "hc/front/tests/test_copy.py",
+      "hc/front/tests/test_details.py",
+      "hc/front/tests/test_filtering_rules.py",
+      "hc/front/tests/test_get_events.py",
+      "hc/front/tests/test_hc_extras.py",
+      "hc/front/tests/test_index.py",
+      "hc/front/tests/test_linemode_tag.py",
+      "hc/front/tests/test_log.py"
+    ],
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "3.1",
+        "2.4"
+      ],
+      "broken_assumptions": [],
+      "reason": "The request is to add a sensible length limit to an existing schedule-expression field, which section 3.1 expressly includes when the Customer asks. The two application files and no-database-change details also satisfy 2.4 if any part is treated as new work.",
+      "unknown": "Confirm that the shared schedule validator will not cause the public API to reject inputs it accepts in the Baseline; if it would, that would conflict with A2. The described impacts establish use by the schedule validation endpoint and forms, but do not establish whether the public API uses it.",
+      "close_call": "true",
+      "application_file_count": "2"
+    },
+    "application_file_count": "2",
+    "close_call": "true",
+    "tokens": {
+      "input_tokens": 97842,
+      "output_tokens": 6041,
+      "model_calls": 13
+    },
+    "draft": {
+      "title": "Change Request — Reject Oversized Schedule Expressions",
+      "asked": "Reject unreasonably long schedule expressions so the schedule screen’s preview and validation do not process them.",
+      "coverage": "The supplied scope assessment says the change is in scope under clauses 3.1 and 2.4. Clause 3.1 covers the existing schedule-expression field when requested; clause 2.4 also supports the limited application changes and no database change described. Existing forms already impose a 100-character limit, but a shared-validator / direct-preview guard may still be needed so endpoint processing consistently rejects oversized values.",
+      "affects": "Evidence identifies hc/front/validators.py (CronValidator, line 37) as the shared validation path used by the validation endpoint and forms, and hc/front/views.py (oncalendar_preview, line 696) as directly constructing the OnCalendar parser. Regression tests are identified in hc/front/tests/test_validate_schedule.py and hc/front/tests/test_oncalendar_preview.py; Cron preview coverage should also be confirmed. Existing 100-character limits are evidenced in hc/front/forms.py (line 102) and maxlength attributes in templates/front/update_timeout_modal.html (line 81) and templates/front/add_check_modal.html (line 125).",
+      "assumptions": "No broken assumptions are identified in the supplied assessment. However, keep the change consistent with the existing 100-character form and browser limits. Assumption A2 may be implicated if the shared validator changes public API behavior; the available evidence does not establish whether the public API uses it.",
+      "unknown": "The request does not specify a numeric threshold; 100 is the existing form-side limit, not a confirmed contractual choice. It remains unverified whether Cron preview needs an explicit server-side guard beyond its form limit, whether frontend JavaScript preview handling needs changes, and whether the public API uses the shared validator. Confirm these before finalizing the implementation.",
+      "body": "Asked: Reject unreasonably long schedule expressions so the schedule screen’s preview and validation do not process them.\n\nCoverage: The supplied scope assessment says the change is in scope under clauses 3.1 and 2.4. Clause 3.1 covers the existing schedule-expression field when requested; clause 2.4 also supports the limited application changes and no database change described. Existing forms already impose a 100-character limit, but a shared-validator / direct-preview guard may still be needed so endpoint processing consistently rejects oversized values.\n\nAffects: Evidence identifies hc/front/validators.py (CronValidator, line 37) as the shared validation path used by the validation endpoint and forms, and hc/front/views.py (oncalendar_preview, line 696) as directly constructing the OnCalendar parser. Regression tests are identified in hc/front/tests/test_validate_schedule.py and hc/front/tests/test_oncalendar_preview.py; Cron preview coverage should also be confirmed. Existing 100-character limits are evidenced in hc/front/forms.py (line 102) and maxlength attributes in templates/front/update_timeout_modal.html (line 81) and templates/front/add_check_modal.html (line 125).\n\nAssumptions: No broken assumptions are identified in the supplied assessment. However, keep the change consistent with the existing 100-character form and browser limits. Assumption A2 may be implicated if the shared validator changes public API behavior; the available evidence does not establish whether the public API uses it.\n\nUnknown: The request does not specify a numeric threshold; 100 is the existing form-side limit, not a confirmed contractual choice. It remains unverified whether Cron preview needs an explicit server-side guard beyond its form limit, whether frontend JavaScript preview handling needs changes, and whether the public API uses the shared validator. Confirm these before finalizing the implementation.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "pause_reason": "",
+    "trail": [
+      {
+        "time": "2026-12-26T16:38:15.704386+00:00",
+        "step": "triage",
+        "tool": "",
+        "input": "If someone types an extremely long schedule expression, the preview and validation on the schedule screen still try to process it. Please reject anything unreasonably long.",
+        "result": "defect_or_change: Add a reasonable maximum length check for schedule expressions so preview and validation reject oversized input."
+      },
+      {
+        "time": "2026-12-26T16:38:50.428031+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=25",
+        "result": "26 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428072+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"schedule expression\", \"file_pattern\": \"**/*\"}",
+        "result": "No matches for 'schedule expression' in '**/*'."
+      },
+      {
+        "time": "2026-12-26T16:38:50.428084+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"preview\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/front/forms.py:102: class CronPreviewForm(forms.Form):\nhc/front/tests/test_badges.py:41:     def test_it_previews_master_svg(self) -> None:\nhc/front/tests/test_badges.py:48:     def test_it_previews_tag_svg(self) -> None:\nhc/front/tests/test_badges.py:57:     def test_it_previews_check_svg(self) "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428094+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"**/*schedule*\"}",
+        "result": "hc/accounts/management/commands/senddeletionscheduled.py\nhc/accounts/migrations/0046_profile_deletion_scheduled_date.py\nhc/accounts/tests/test_senddeletionscheduled.py\nhc/front/tests/test_validate_schedule.py\ntemplates/emails/deletion-scheduled-body-html.html\ntemplates/emails/deletion-scheduled-body"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428103+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/forms.py\", \"start_line\": 1}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: import re\n5: from datetime import datetime, timezone\n6: from datetime import timedelta as td\n7: \n8: from django import forms\n9: \n10: from hc.front.validators import (\n11:     CronValidator,\n12:     OnCalendarValidator,\n13:     TimezoneValid"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428124+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/views.py\", \"start_line\": 650}",
+        "result": "650:             #\n651:             # We need to create the Flip object because otherwise the calculation\n652:             # in Check.downtimes() will come out wrong (when this check later comes up,\n653:             # we will have no record of when it went down).\n654:             check.create_flip(\""
+      },
+      {
+        "time": "2026-12-26T16:38:50.428209+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_cron_preview.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import time_machine\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class CronPreviewTestCase(BaseTestCase):\n9:     url = \"/checks/cron_preview/\"\n10: \n11:     def test_it_works(self) -> None:\n12:         payload = {\"schedule\": \"* * * * *\", \"tz\": \"UTC\"}"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428218+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_validate_schedule.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from urllib.parse import urlencode\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class ValidateScheduleTestCase(BaseTestCase):\n9:     def setUp(self) -> None:\n10:         super().setUp()\n11:         self.url = \"/checks/validate_schedule/\"\n12: \n13:   "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428236+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"validate_schedule\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/front/tests/test_validate_schedule.py:11:         self.url = \"/checks/validate_schedule/\"\nhc/front/tests/test_validate_schedule.py:15:         return \"/checks/validate_schedule/?\" + urlencode(params)\nhc/front/urls.py:56:     path(\"checks/validate_schedule/\", views.validate_schedule),\nhc/front/vie"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428244+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/validators.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import datetime, timezone\n4: from urllib.parse import urlsplit, urlunsplit\n5: \n6: from cronsim import CronSim, CronSimError\n7: from django.core.exceptions import ValidationError\n8: from django.core.validators import URLValidator\n9: from onca"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428252+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"static/js/add-check-modal.js\", \"start_line\": 1}",
+        "result": "1: $(function () {\n2:     var base = document.getElementById(\"base-url\").getAttribute(\"href\").slice(0, -1);\n3:     var modal = $(\"#add-check-modal\");\n4:     var period = document.getElementById(\"add-check-period\");\n5:     var periodUnit = document.getElementById(\"add-check-period-unit\");\n6:     var "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428259+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/urls.py\", \"start_line\": 45}",
+        "result": "45:     path(\"checks/add/\", views.add_check, name=\"hc-add-check\"),\n46:     path(\"checks/status/\", views.status, name=\"hc-status\"),\n47:     path(\"integrations/\", views.channels, name=\"hc-channels\"),\n48: ]\n49: \n50: # /\n51: urlpatterns = [\n52:     path(\"\", views.index, name=\"hc-index\"),\n53:     path(\"t"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428267+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"oncalendar_preview\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/front/tests/test_oncalendar_preview.py:10:     url = \"/checks/oncalendar_preview/\"\nhc/front/urls.py:55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\nhc/front/views.py:696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:703:         return rend"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428275+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"CronForm\", \"file_pattern\": \"hc/front/**\"}",
+        "result": "hc/front/forms.py:107: class CronForm(forms.Form):\nhc/front/views.py:622:         cron_form = forms.CronForm(request.POST)"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428282+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_oncalendar_preview.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import time_machine\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: @time_machine.travel(\"2020-01-01 00:00+00:00\")\n9: class OnCalendarPreviewTestCase(BaseTestCase):\n10:     url = \"/checks/oncalendar_preview/\"\n11: \n12:     def test_it_works(self) -> Non"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428289+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"static/js/update-timeout-modal.js\", \"start_line\": 220}",
+        "result": "220:             success: function(data) {\n221:                 if (hash != cronPreviewHash) {\n222:                     return;  // ignore stale results\n223:                 }\n224: \n225:                 $(\"#cron-preview\" ).html(data);\n226:                 var haveError = $(\"#invalid-arguments\").leng"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428296+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/views.py\", \"start_line\": 590}",
+        "result": "590:             \"filter_body\",\n591:             \"filter_http_body\",\n592:             \"filter_default_fail\",\n593:             \"start_kw\",\n594:             \"success_kw\",\n595:             \"failure_kw\",\n596:             \"methods\",\n597:             \"manual_resume\",\n598:         )\n599:         for field "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428303+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"CronValidator\", \"file_pattern\": \"hc/front/tests/**\"}",
+        "result": "No matches for 'CronValidator' in 'hc/front/tests/**'."
+      },
+      {
+        "time": "2026-12-26T16:38:50.428311+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"OnCalendarValidator\", \"file_pattern\": \"hc/front/tests/**\"}",
+        "result": "No matches for 'OnCalendarValidator' in 'hc/front/tests/**'."
+      },
+      {
+        "time": "2026-12-26T16:38:50.428318+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"schedule-oncalendar\", \"file_pattern\": \"templates/**\"}",
+        "result": "templates/front/add_check_modal.html:135:                         <label for=\"add-check-schedule-oncalendar\" class=\"col-sm-3 control-label\">\ntemplates/front/add_check_modal.html:140:                                 id=\"add-check-schedule-oncalendar\"\ntemplates/front/update_timeout_modal.html:144:    "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428326+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"schedule\\\"\", \"file_pattern\": \"templates/front/**\"}",
+        "result": "templates/front/add_check_modal.html:117:                         <label for=\"add-check-schedule\" class=\"col-sm-3 control-label\">\ntemplates/front/add_check_modal.html:122:                                 id=\"add-check-schedule\"\ntemplates/front/add_check_modal.html:123:                               "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428332+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"hc/front/tests/*schedule*\"}",
+        "result": "hc/front/tests/test_validate_schedule.py"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428575+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/front/update_timeout_modal.html\", \"start_line\": 65}",
+        "result": "65: \n66:             <form id=\"update-cron-form\" method=\"post\">\n67:                 {% csrf_token %}\n68:                 <input type=\"hidden\" name=\"kind\" value=\"cron\" />\n69:                 <input type=\"hidden\" name=\"grace\" id=\"update-cron-grace\"/>\n70:                 <div class=\"modal-body\">\n71:   "
+      },
+      {
+        "time": "2026-12-26T16:38:50.428587+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/front/add_check_modal.html\", \"start_line\": 110}",
+        "result": "110:                             <span class=\"help-block\">\n111:                                 The expected time between pings.\n112:                             </span>\n113:                         </div>\n114:                     </div>\n115: \n116:                     <div class=\"form-group create-c"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428594+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_validate_schedule.py\"}",
+        "result": "You already read this part of the file. Open a different file or a later start_line."
+      },
+      {
+        "time": "2026-12-26T16:38:50.428605+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_cron_preview.py\", \"start_line\": 8}",
+        "result": "8: class CronPreviewTestCase(BaseTestCase):\n9:     url = \"/checks/cron_preview/\"\n10: \n11:     def test_it_works(self) -> None:\n12:         payload = {\"schedule\": \"* * * * *\", \"tz\": \"UTC\"}\n13:         r = self.client.post(self.url, payload)\n14:         self.assertContains(r, \"cron-preview-title\", sta"
+      },
+      {
+        "time": "2026-12-26T16:38:50.428612+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/views.py\", \"start_line\": 694}",
+        "result": "694: @require_POST\n695: @login_required\n696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\n697:     schedule = request.POST.get(\"schedule\", \"\")\n698:     tz = request.POST.get(\"tz\")\n699:     ctx: dict[str, object] = {\"tz\": tz, \"dates\": []}\n700: \n701:     if tz not in all_timezones:\n70"
+      },
+      {
+        "time": "2026-12-26T16:38:53.260973+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 8, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:38:53.260987+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "hc/front/tests/test_add_check.py, hc/front/tests/test_asciitable_tag.py, hc/front/tests/test_badges.py, hc/front/tests/test_basics.py, hc/front/tests/test_channels.py, hc/front/tests/test_channel_checks.py, hc/front/tests/test_clear_events.py, hc/front/tests/test_contact_vcf.py"
+      },
+      {
+        "time": "2026-12-26T16:38:53.260991+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406087+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=12",
+        "result": "14 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406104+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_add_check.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.api.models import Check\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AddCheckTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10: \n11:         self.url = f\"/projects/{self.project.code}/checks/add/\"\n12:   "
+      },
+      {
+        "time": "2026-12-26T16:39:22.406109+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_asciitable_tag.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.template import Context, Template, TemplateSyntaxError\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class AsciiTableTestCase(BaseTestCase):\n9:     def test_it_works(self) -> None:\n10:         t = Template(\n11:             \"\"\"{% load asci"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406112+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_badges.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.api.models import Check\n6: from hc.test import BaseTestCase\n7: \n8: \n9: @override_settings(SITE_ROOT=\"https://example.org\")\n10: class BadgesTestCase(BaseTestCase):\n11:     def setUp(self) -> No"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406115+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_basics.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test import TestCase\n4: from django.test.utils import override_settings\n5: \n6: \n7: class BasicsTestCase(TestCase):\n8:     @override_settings(DEBUG=False, SECRET_KEY=\"abc\")\n9:     def test_it_redirects_to_login(self) -> None:\n10:         r = se"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406118+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_channels.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: \n5: from hc.api.models import Channel\n6: from hc.test import BaseTestCase\n7: \n8: \n9: class ChannelsTestCase(BaseTestCase):\n10:     def test_it_formats_complex_slack_value(self) -> None:\n11:         ch = Channel(kind=\"slack\", project=self.pr"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406121+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_channel_checks.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.api.models import Channel, Check\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class ChannelChecksTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10:         self.channel = Channel(project=self.project, kind=\"em"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406124+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_clear_events.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import datetime, timedelta, timezone\n4: \n5: from hc.api.models import Check, Ping\n6: from hc.test import BaseTestCase\n7: \n8: \n9: class ClearEventsTestCase(BaseTestCase):\n10:     def setUp(self) -> None:\n11:         super().setUp()\n12:       "
+      },
+      {
+        "time": "2026-12-26T16:39:22.406127+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/tests/test_contact_vcf.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class ContactVcfTestCase(BaseTestCase):\n9:     @override_settings(SITE_NAME=\"MyChecks\")\n10:     def test_it_works(self) -> None:\n11:         r = self.client"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406134+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"CronValidator\", \"file_pattern\": \"**/*.py\"}",
+        "result": "hc/front/forms.py:11:     CronValidator,\nhc/front/forms.py:65:             cron_validator = CronValidator()\nhc/front/forms.py:103:     schedule = forms.CharField(max_length=100, validators=[CronValidator()])\nhc/front/forms.py:108:     schedule = forms.CharField(max_length=100, validators=[CronValida"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406138+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"oncalendar_preview\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/front/tests/test_oncalendar_preview.py:10:     url = \"/checks/oncalendar_preview/\"\nhc/front/urls.py:55:     path(\"checks/oncalendar_preview/\", views.oncalendar_preview),\nhc/front/views.py:696: def oncalendar_preview(request: HttpRequest) -> HttpResponse:\nhc/front/views.py:703:         return rend"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406141+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"CronPreviewForm\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/front/forms.py:102: class CronPreviewForm(forms.Form):\nhc/front/views.py:679:     form = forms.CronPreviewForm(request.POST)"
+      },
+      {
+        "time": "2026-12-26T16:39:22.406144+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"max_length=100\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/accounts/forms.py:162:     name = forms.CharField(max_length=100)\nhc/accounts/migrations/0034_credential.py:30:                 (\"name\", models.CharField(max_length=100)),\nhc/accounts/models.py:635:     name = models.CharField(max_length=100)\nhc/api/migrations/0003_auto_20150616_1249.py:13:      "
+      },
+      {
+        "time": "2026-12-26T16:39:22.406148+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"get_next_occurrences\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "No matches for 'get_next_occurrences' in 'hc/**/*.py'."
+      },
+      {
+        "time": "2026-12-26T16:39:22.406151+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"hc/front/tests/*schedule*\"}",
+        "result": "hc/front/tests/test_validate_schedule.py"
+      },
+      {
+        "time": "2026-12-26T16:39:24.650281+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 9, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:39:24.650290+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "hc/front/tests/test_copy.py, hc/front/tests/test_details.py, hc/front/tests/test_filtering_rules.py, hc/front/tests/test_get_events.py, hc/front/tests/test_hc_extras.py, hc/front/tests/test_index.py, hc/front/tests/test_linemode_tag.py, hc/front/tests/test_log.py"
+      },
+      {
+        "time": "2026-12-26T16:39:24.650292+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:39:34.678884+00:00",
+        "step": "scope",
+        "tool": "",
+        "input": "count=2",
+        "result": "{\"verdict\": \"in_scope\", \"clauses\": [\"3.1\", \"2.4\"], \"broken_assumptions\": [], \"reason\": \"The request is to add a sensible length limit to an existing schedule-expression field, which section 3.1 expressly includes when the Customer asks. The two application files and no-database-change details also s"
+      },
+      {
+        "time": "2026-12-26T16:39:37.699814+00:00",
+        "step": "draft",
+        "tool": "",
+        "input": "",
+        "result": "Change Request — Reject Oversized Schedule Expressions"
+      }
+    ]
+  },
+  "seconds": 84.6,
+  "tool_calls": 40,
+  "input_tokens": 102295,
+  "output_tokens": 8015,
+  "model_calls": 16
+}

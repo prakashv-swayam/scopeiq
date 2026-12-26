@@ -2,7 +2,7 @@
 
 Project root: `D:\MavenGenAcademy\Week-3\change-impact-investigator`
 Coding tool: Cursor (Agent mode)
-Model used by the agent: `openai/gpt-oss-120b` through OpenRouter
+Model used by the agent: `openai/gpt-6-luna` through OpenRouter
 
 ---
 
@@ -197,6 +197,108 @@ Result: P2 25 tool calls, 5 files, refused 0, model errors 0, 99699 in, 41.96s, 
 **Screenshots:** none
 
 ## Stage 2: Full workflow
+
+#### Prompt 9: Stage 2 plan only (wait for approval)
+**Prompt text:** Read AGENTS.md, docs/ARCHITECTURE.md, contract/support_agreement.md and examples/verified_patterns.py. Stage 1 (the investigator) works. Now build Stage 2, the full workflow.
+
+1. investigator/graph.py: a LangGraph StateGraph with SqliteSaver. Steps: triage, clarify (interrupt), investigate, critic, scope, draft, approve (interrupt), create_issue, save_decision, and answer for plain questions.
+2. Impact schema: add change_needed with two values. "must_change" means this file has to be edited for the request. "check_only" means it is related but probably needs no edit. Explain both to the investigator.
+3. Critic: first plain code that removes impacts whose file does not exist or whose quote is not in that file. Then plain code that lists existing test files, shared helper files and page scripts related to the must_change files that the agent never opened. Then one LLM call that names the areas not checked. Go back to the investigator once at most, with the gaps and the findings so far, and a fresh budget of 12 tool calls. Merge the results. Keep these rules general: no special cases for any request ID or file name.
+4. Scope: give the LLM the whole contract and the confirmed must_change impacts. Output: verdict (defect, in_scope, new_work, needs_clarification, question), clause numbers, broken assumptions, reason. Plain code checks that the clause and assumption numbers exist, and counts application files as defined in clause 1.3. The LLM must not count.
+5. Draft: a change request following section 6 of the contract. No effort or price.
+6. Approve: approve, edit, or reject with a reason. Nothing is created before approval, and no side effects before interrupt() in the same step.
+7. create_issue: GitHub REST API using requests. Put the run ID in the issue and search for it before every create or retry. If there is no GitHub token, do a dry run and say so.
+8. search_docs(question) tool over templates/docs/*.md: BM25 plus fastembed BAAI/bge-small-en-v1.5, merged with reciprocal rank fusion. If the embedding model cannot be downloaded, use BM25 only and say so.
+9. investigator/memory.py: a SQLite table of decisions and a past_decisions(text) tool. use_memory=False switches both off.
+10. Record every step in a trail: time, step, tool, input, short result.
+11. investigator/run_graph.py: "python -m investigator.run_graph P2" runs until it finishes or needs a human, prints the question or draft, and saves runs/<id>-graph.json. "--resume approve", "--resume reject --reason ..." and "--resume answer --text ..." continue a paused run, even after closing the terminal.
+
+Tests with a fake model: an unclear request pauses and continues; reject creates nothing; reopening the database resumes a paused run; an invented quote is removed; the critic goes back only once; an issue timeout does not create a duplicate.
+
+Do not change the results in docs/results. Keep "python -m investigator.run_one" working. Update the model name in PROMPT_HISTORY.md to openai/gpt-6-luna.
+
+Show me only a 10-line plan now. Do not write code. Wait for my approval.
+**What changed:**
+- No application code written; Stage 2 files not created.
+- Appended this Stage 2 Prompt 9 entry to `PROMPT_HISTORY.md`.
+**Errors, retries, follow-ups:** none. (I will not write Stage 2 code until you approve.)
+**Verification:** `uv run --no-project python -c "from pathlib import Path; names=['investigator/graph.py','investigator/memory.py','investigator/run_graph.py','tests/test_graph.py']; print({n: Path(n).exists() for n in names})"`
+Result: `{'investigator/graph.py': False, 'investigator/memory.py': False, 'investigator/run_graph.py': False, 'tests/test_graph.py': False}` (exit code 0)
+**Screenshots:** none
+
+#### Prompt 10: build Stage 2 after approval
+**Prompt text:** Go. The plan is approved, with these additions:
+
+1. Count the application files in code first, then give that number to the LLM in the scope step. The LLM must not count.
+2. Ask for clarification at most twice. After that, continue and state what was assumed.
+3. The critic's second pass may add findings, but must not lose confirmed findings from the first pass.
+4. Every LLM call in the graph uses the same provider settings, retries and safe fallback as Stage 1. If scope or draft still fails, pause for the human instead of crashing.
+5. Store only plain dicts, lists and strings in the graph state, so a paused run can be reopened safely.
+
+Work through all the steps without stopping. Run all tests. When they pass, do three real runs: S2, then S1, then P2. Let each one stop where it needs a human. Do not resume or approve any of them.
+
+Then show me one small table with these columns: request, where it stopped, tool calls, number of must_change files, number of check_only files, time. Do not list the file names. Also show the test summary line. Then stop.
+**What changed:**
+- Added Stage 2 workflow: `graph.py`, `run_graph.py`, `memory.py`, `docs_search.py`, `critic.py`, `scope.py`, `issues.py`, `llm.py`.
+- Impact now has `change_needed` (`must_change` / `check_only`). Investigator tools can include `search_docs` and `past_decisions`.
+- Fake-model graph tests in `tests/test_graph.py`. `docs/results` was not changed. Model name in this file set to `openai/gpt-6-luna`.
+**Errors, retries, follow-ups:** First pytest run failed because graph tests created `tmp_path/proj/hc` before `proj` existed. Fixed by creating the project folder first. Then 33 tests passed. Real runs were not resumed.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `33 passed in 7.01s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_graph S2` then S1 then P2
+Result: S2 finished with an answer, 0 investigator tool calls, 0 must_change, 0 check_only, 30.82s. S1 paused for clarification, 0 tool calls, 0 must_change, 0 check_only, 3.21s. P2 paused for approval, 39 tool calls, 3 must_change, 3 check_only, 80.34s. Saved `runs/S2-graph.json`, `runs/S1-graph.json`, `runs/P2-graph.json`.
+**Screenshots:** none
+
+#### Prompt 11: Stage 2 quality improvements
+**Prompt text:** The workflow works. Now improve quality. First copy runs/S1-graph.json, runs/S2-graph.json and runs/P2-graph.json to docs/results/stage2_before/. Keep all rules general: no special cases for any request ID, file name or product feature.
+
+1. Critic gap list: at most 8 files, best first. Include (a) helper files that the must_change files import or load with a template {% load %} tag, and the helper files those import; (b) test files in the same folder or feature as a must_change file, and tests that directly test those helpers; (c) page scripts loaded by must_change templates. Leave out empty files, __init__.py, files already opened, and tests of other features that only share a common import or file name.
+2. Second pass: give the investigator the first findings and the list of files already read. It must open the gap files first and must not read the same part of a file again.
+3. Investigator instructions: if the request needs a value or behaviour that does not exist yet, find where it would be calculated, where it would be formatted and where it would be shown. Mark each of those files must_change if it needs an edit, and include the tests that cover them.
+4. Impact report: add database_change (yes, no or unsure) with a short reason based on the code.
+5. Scope: use needs_clarification only when the customer's request itself is unclear. A technical unknown is ours: choose the most likely verdict and list it under "unknown". If new work meets the small change allowance in clause 2.4, it is covered, so the verdict is in_scope and cites 2.4. Otherwise it is new_work.
+6. search_docs: split documents by heading, index the heading with its text, and return the 5 best sections with enough text to answer. For a question, first let the LLM write 3 other search phrases, including technical words the product might use, search all of them and merge the results. The answer must name the document and section it came from.
+7. Give every new run a unique run_id, such as P2-20261226-2115, so a rerun is never mistaken for a duplicate GitHub issue. --resume continues the latest paused run of that request.
+8. Limit "not verified" to 8 short, useful lines.
+
+Add tests for 1, 2, 5 and 7. Run all tests. Then do fresh runs of S2, S1, P1, P2 and P3. Do not resume or approve any.
+
+Show one small table: request, where it stopped, verdict, must_change files, check_only files, tool calls, time. Give counts only, no file names. Show the full answer for S2 and the test summary line. Then stop.
+**What changed:**
+- Copied the previous S1/S2/P2 graph runs to `docs/results/stage2_before/`.
+- Tightened critic gaps, second-pass reads, investigator instructions, `database_change`, scope rules for 2.4 and technical unknowns, heading-based docs search, unique run IDs, and an 8-line not-verified cap.
+- Added `tests/test_quality.py` for items 1, 2, 5 and 7.
+**Errors, retries, follow-ups:** none after the quality tests were written. Real runs were not resumed or approved.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `37 passed in 9.36s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_graph S2` then S1, P1, P2, P3
+Result: S2 finished with an answer, verdict question, 0 tool calls, 53.4s. S1 paused for clarification, 1.96s. P1 paused for approval, verdict in_scope, 5 must_change, 2 check_only, 38 tool calls, 85.13s. P2 paused for approval, verdict in_scope, 3 must_change, 3 check_only, 41 tool calls, 80.21s. P3 paused for approval, verdict new_work, 9 must_change, 2 check_only, 41 tool calls, 137.7s.
+**Screenshots:** none
+
+#### Prompt 12: last Stage 2 tuning round
+**Prompt text:** Good. This is the last tuning round. Keep all rules general.
+
+1. Critic gap list order: first page scripts loaded by must_change templates, then tests for the must_change files' own feature, then helper files. Include a helper only if a name imported from it is used in or near the quoted lines. Never list files from other features. If fewer than 8 files qualify, list fewer. If none qualify, skip the second pass.
+2. Second pass: it may also change check_only to must_change for an earlier finding, with a reason and a quote.
+3. Scope clauses: P1's reason cites section 3.1 but its clause list is empty. Find the cause and fix it, for example by accepting "3.1", "Section 3.1" and "clause 3.1". If the reason names a clause, the clause list must include it.
+4. Close call: plain code sets close_call=true when the verdict relies on clause 2.4 and either the count is exactly 2 or adding the check_only application files would take it above 2. The draft must then say: "Close call: at the small change limit. Confirm the file list before treating this as covered." Do not change the verdict.
+5. Save input tokens, output tokens and number of model calls for the whole run in runs/<id>-graph.json.
+
+Add tests for 1, 3 and 4. Run all tests, then do fresh runs of P1, P2 and P3. Do not resume or approve any. Show one small table: request, verdict, clauses, close_call, must_change files, check_only files, tool calls, input tokens, time. Show the test summary line, then stop.
+**What changed:**
+- Critic gaps now prefer page scripts, then same-feature tests, then helpers used near quotes; second pass is skipped when no gap files qualify.
+- Clause parsing now reads numbers from the contract headings and from the reason text, including "Section 3.1" and "clause 3.1". The empty P1 clause list was caused by matching only `**3.1**` while the contract writes `**3.1 Checks.**`.
+- Added `close_call`, the required draft sentence, and run token/model-call totals.
+- Added tests for the gap list, clause parsing and close_call.
+**Errors, retries, follow-ups:** First clause test failed because known clauses missed headings such as `**3.1 Checks.**`. After that fix, 39 tests passed. A first P1/P2/P3 set marked close_call on new_work when 2.4 was only mentioned as not applying; close_call now requires an in_scope verdict that relies on 2.4. Tests were re-run, then P1, P2 and P3 were run again. None were resumed or approved.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `39 passed in 5.41s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_graph P1` then P2 then P3
+Result: P1 paused, verdict in_scope, clauses 3.1 and 2.4, close_call true, 5 must_change, 4 check_only, 40 tool calls, 102295 input tokens, 84.6s. P2 paused, verdict in_scope, clauses 2.3, 2.4, 3.3, 4.1 and 1.3, close_call true, 3 must_change, 5 check_only, 38 tool calls, 84687 input tokens, 66.75s. P3 paused, verdict new_work, clauses 2.3, 4.2 and 2.4, close_call false, 7 must_change, 0 check_only, 39 tool calls, 92408 input tokens, 61.26s.
+**Screenshots:** none
 
 ## Stage 3: Three-version comparison
 

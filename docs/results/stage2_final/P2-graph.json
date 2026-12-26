@@ -1,0 +1,921 @@
+{
+  "id": "P2",
+  "run_id": "P2-20261226-220946",
+  "thread_id": "P2-20261226-220946",
+  "status": "paused",
+  "pause": {
+    "kind": "approve",
+    "draft": {
+      "title": "Change Request: Include Downtime in Telegram Recovery Messages",
+      "asked": "Update Telegram recovery notifications to include how long the job was down.",
+      "coverage": "The request is covered by the small change allowance in clause 2.4: it affects no more than two Application files and requires no database change. Although changing the content of an existing integration message is not otherwise included under clause 3.3 and is listed as excluded new work under clause 4.1, clause 2.4 applies. Clause 1.3 excludes test files from the Application-file count. Clause 2.3 is among the identified scope clauses; the supplied scope assessment does not specify a separate reason under that clause.",
+      "affects": "Two Application files must change: hc/integrations/telegram/transport.py (line 72: recovery context currently includes flip, check, and status, but no downtime duration; it must derive a duration from flip history and pass it to the template) and hc/integrations/telegram/templates/telegram_message.html (line 5: the recovery line currently says the check is now UP and must display the supplied duration). The regression test hc/integrations/telegram/tests/test_notify.py (line 63) should also be updated to verify the recovery message includes the duration, but it is not an Application file under clause 1.3. Existing Flip timestamps/status transitions and the shared duration formatter appear usable without edits to hc/api/models.py or hc/lib/date.py; the notification dispatch and line-rendering utilities are relevant but no change is indicated there.",
+      "assumptions": "No broken assumptions were identified in the supplied scope assessment. The two-Application-file limit and no-database-change condition of clause 2.4 are assumed to hold, consistent with the supplied file-impact assessment.",
+      "unknown": "Not yet verified: whether to show duration only for down-to-up recovery transitions; which prior flip query/order identifies the start of the current outage; how to handle a recovery with no matching down flip; and whether duration is measured from transition time or processing/delivery time.",
+      "body": "Asked: Update Telegram recovery notifications to include how long the job was down.\n\nCoverage: The request is covered by the small change allowance in clause 2.4: it affects no more than two Application files and requires no database change. Although changing the content of an existing integration message is not otherwise included under clause 3.3 and is listed as excluded new work under clause 4.1, clause 2.4 applies. Clause 1.3 excludes test files from the Application-file count. Clause 2.3 is among the identified scope clauses; the supplied scope assessment does not specify a separate reason under that clause.\n\nAffects: Two Application files must change: hc/integrations/telegram/transport.py (line 72: recovery context currently includes flip, check, and status, but no downtime duration; it must derive a duration from flip history and pass it to the template) and hc/integrations/telegram/templates/telegram_message.html (line 5: the recovery line currently says the check is now UP and must display the supplied duration). The regression test hc/integrations/telegram/tests/test_notify.py (line 63) should also be updated to verify the recovery message includes the duration, but it is not an Application file under clause 1.3. Existing Flip timestamps/status transitions and the shared duration formatter appear usable without edits to hc/api/models.py or hc/lib/date.py; the notification dispatch and line-rendering utilities are relevant but no change is indicated there.\n\nAssumptions: No broken assumptions were identified in the supplied scope assessment. The two-Application-file limit and no-database-change condition of clause 2.4 are assumed to hold, consistent with the supplied file-impact assessment.\n\nUnknown: Not yet verified: whether to show duration only for down-to-up recovery transitions; which prior flip query/order identifies the start of the current outage; how to handle a recovery with no matching down flip; and whether duration is measured from transition time or processing/delivery time.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.3",
+        "2.4",
+        "3.3",
+        "4.1",
+        "1.3"
+      ],
+      "broken_assumptions": [],
+      "reason": "Adding downtime duration changes the content of an existing integration's message, which is not otherwise included under 3.3 and is listed as excluded new work by 4.1. The request is nevertheless covered by the small change allowance in 2.4: it affects no more than 2 Application files and requires no database change. Affected Application files: hc/integrations/telegram/transport.py; hc/integrations/telegram/templates/telegram_message.html. The test file does not count as an Application file under 1.3.",
+      "unknown": "",
+      "close_call": "true",
+      "application_file_count": "2"
+    },
+    "pause_reason": ""
+  },
+  "state": {
+    "request_id": "P2",
+    "run_id": "P2-20261226-220946",
+    "request": "When a job recovers, the Telegram message only says it is up again. Our team wants the message to also say how long it was down.",
+    "project_dir": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\snapshots\\P2",
+    "use_memory": "true",
+    "memory_db": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\runs\\memory.sqlite",
+    "triage_kind": "defect_or_change",
+    "clarify_question": "",
+    "clarify_count": "0",
+    "assumed": "Add downtime duration to the Telegram recovery message.",
+    "impacts": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "area": "Recovery notification context / duration calculation",
+        "reason": "The Telegram transport builds the template context and currently passes status and flip but no downtime duration. It must calculate the recovery duration from the down/recovery flip history and pass a display-ready value to the template.",
+        "quote": "ctx = {\n            \"flip\": flip,\n            \"check\": flip.owner,\n            \"status\": flip.new_status,",
+        "line": 72,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/telegram/templates/telegram_message.html",
+        "area": "Telegram recovery message",
+        "reason": "This is where the recovery line is rendered; it must include the duration supplied by the transport.",
+        "quote": "{% line %}🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is now <b>UP</b>.{% endline %}",
+        "line": 5,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "area": "Telegram notification regression tests",
+        "reason": "Existing tests inspect the sent Telegram payload. Add coverage for an up/recovery flip that verifies the downtime value appears, including relevant duration formatting or missing-history behavior.",
+        "quote": "self.assertIn(\"<b>Last Ping:</b> Success, 10 minutes ago\", payload[\"text\"])",
+        "line": 63,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/api/models.py",
+        "area": "Flip history / persisted timestamps",
+        "reason": "The existing Flip data provides the status transitions and timestamps from which a recovery duration can be derived; likely no model edit is needed.",
+        "quote": "class Flip(models.Model):\n    owner = models.ForeignKey(Check, models.CASCADE)\n    created = models.DateTimeField()\n    processed = models.DateTimeField(null=True, blank=True)\n    old_status = models.CharField(max_length=8, choices=STATUSES)\n    new_status = models.CharField(max_length=8, choices=STATUSES)",
+        "line": 1355,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "area": "Asynchronous notification dispatch",
+        "reason": "The background command dispatches each Flip through its channel notification path. It is relevant to recovery notifications, but the message-specific change belongs in the Telegram transport and template.",
+        "quote": "channels = flip.select_channels()\n    if not channels:\n        return None",
+        "line": 35,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/lib/date.py",
+        "area": "Duration formatting utility",
+        "reason": "A shared duration formatter already exists and may be reusable by the Telegram transport; no edit is indicated if its existing output is suitable.",
+        "quote": "def format_duration(duration: timedelta) -> str:\n    remaining_seconds = int(duration.total_seconds())",
+        "line": 23,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/front/templatetags/hc_extras.py",
+        "area": "Duration formatting template filter",
+        "reason": "The existing hc_duration template filter delegates to the shared duration formatter and is available for use in the Telegram template; no filter edit appears necessary.",
+        "quote": "@register.filter\ndef hc_duration(d: timedelta) -> str:\n    return format_duration(d)",
+        "line": 26,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/front/templatetags/linemode.py",
+        "area": "Telegram template line rendering",
+        "reason": "The linemode tags collect rendered line blocks into newline-separated output. The recovery message can add a line using this existing behavior, so no tag implementation edit is indicated.",
+        "quote": "def render(self, context: Context) -> str:\n        context[\"__lines__\"] = []\n        self.nodelist.render(context)\n        return \"\\n\".join(context[\"__lines__\"])",
+        "line": 14,
+        "change_needed": "check_only"
+      }
+    ],
+    "first_impacts": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "area": "Recovery notification context / duration calculation",
+        "reason": "The Telegram transport builds the template context and currently passes status and flip but no downtime duration. It must calculate the recovery duration from the down/recovery flip history and pass a display-ready value to the template.",
+        "quote": "ctx = {\n            \"flip\": flip,\n            \"check\": flip.owner,\n            \"status\": flip.new_status,",
+        "line": 72,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/telegram/templates/telegram_message.html",
+        "area": "Telegram recovery message",
+        "reason": "This is where the recovery line is rendered; it must include the duration supplied by the transport.",
+        "quote": "{% line %}🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is now <b>UP</b>.{% endline %}",
+        "line": 5,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "area": "Telegram notification regression tests",
+        "reason": "Existing tests inspect the sent Telegram payload. Add coverage for an up/recovery flip that verifies the downtime value appears, including relevant duration formatting or missing-history behavior.",
+        "quote": "self.assertIn(\"<b>Last Ping:</b> Success, 10 minutes ago\", payload[\"text\"])",
+        "line": 63,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/api/models.py",
+        "area": "Flip history / persisted timestamps",
+        "reason": "The existing Flip data provides the status transitions and timestamps from which a recovery duration can be derived; likely no model edit is needed.",
+        "quote": "class Flip(models.Model):\n    owner = models.ForeignKey(Check, models.CASCADE)\n    created = models.DateTimeField()\n    processed = models.DateTimeField(null=True, blank=True)\n    old_status = models.CharField(max_length=8, choices=STATUSES)\n    new_status = models.CharField(max_length=8, choices=STATUSES)",
+        "line": 1355,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "area": "Asynchronous notification dispatch",
+        "reason": "The background command dispatches each Flip through its channel notification path. It is relevant to recovery notifications, but the message-specific change belongs in the Telegram transport and template.",
+        "quote": "channels = flip.select_channels()\n    if not channels:\n        return None",
+        "line": 35,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/lib/date.py",
+        "area": "Duration formatting utility",
+        "reason": "A shared duration formatter already exists and may be reusable by the Telegram transport; no edit is indicated if its existing output is suitable.",
+        "quote": "def format_duration(duration: timedelta) -> str:\n    remaining_seconds = int(duration.total_seconds())",
+        "line": 23,
+        "change_needed": "check_only"
+      }
+    ],
+    "not_verified": [
+      "Whether the duration should be shown only for a down-to-up recovery (not initial setup/resume transitions).",
+      "Which exact prior flip query/order will best identify the start of the current down period.",
+      "How to handle a recovery notification when no corresponding down flip is found.",
+      "Whether duration should represent the flip transition timestamp or processing/delivery time.",
+      "API",
+      "web form",
+      "templates",
+      "browser code"
+    ],
+    "summary": "Add recovery duration calculation to Telegram transport, display it in the recovery template, and cover the rendered payload in Telegram notification tests. Existing duration formatting and linemode helpers appear reusable. The requested change does not require altering the dispatch command or Flip schema.",
+    "database_change": "no",
+    "database_change_reason": "Flip already stores status transitions and timestamps; this request only derives and displays a duration and does not require a schema or persisted-data change.",
+    "opened_files": [
+      "hc/integrations/telegram/transport.py",
+      "hc/integrations/telegram/templates/telegram_message.html",
+      "hc/integrations/telegram/tests/test_notify.py",
+      "hc/api/models.py",
+      "hc/lib/date.py",
+      "hc/integrations/po/templates/pushover_message.html",
+      "hc/integrations/signal/templates/signal_message.html",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/integrations/telegram/tests/test_add.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/front/templatetags/linemode.py"
+    ],
+    "read_ranges": [
+      "hc/integrations/telegram/transport.py:1",
+      "hc/integrations/telegram/templates/telegram_message.html:1",
+      "hc/integrations/telegram/tests/test_notify.py:1",
+      "hc/api/models.py:480",
+      "hc/api/models.py:1000",
+      "hc/api/models.py:1340",
+      "hc/lib/date.py:1",
+      "hc/integrations/po/templates/pushover_message.html:1",
+      "hc/integrations/signal/templates/signal_message.html:1",
+      "hc/api/management/commands/sendalerts.py:1",
+      "hc/integrations/telegram/tests/test_notify.py:185",
+      "hc/integrations/telegram/tests/test_add.py:1",
+      "hc/front/templatetags/hc_extras.py:1",
+      "hc/front/templatetags/linemode.py:1"
+    ],
+    "tool_log": [
+      {
+        "id": "call_c0a2950799f0480da9a6c09ed9d02ebd",
+        "name": "list_files",
+        "args": {
+          "pattern": "**/*"
+        },
+        "result": "Too many files. Use a narrower pattern.\n.: 10\n.github: 2\n.github/workflows: 4\ndocker: 6\nhc: 6\nhc/accounts: 10\nhc/accounts/management: 1\nhc/accounts/management/commands: 6\nhc/accounts/migrations: 53\nhc/accounts/tests: 32\nhc/api: 9\nhc/api/management: 1\nhc/api/management/commands: 9\nhc/api/migrations: 124\nhc/api/tests: 35\nhc/front: 9\nhc/front/management: 1\nhc/front/management/commands: 4\nhc/front/migrations: 1\nhc/front/templatetags: 4\nhc/front/tests: 43\nhc/integrations: 1\nhc/integrations/apprise: 6\nhc/integrations/apprise/templates: 3\nhc/integrations/apprise/tests: 3\nhc/integrations/call: 4\nhc/integrations/call/templates: 2\nhc/integrations/call/tests: 3\nhc/integrations/discord: 4\nhc/integrations/discord/templates: 1\nhc/integrations/discord/tests: 4\nhc/integrations/email: 5\nhc/integrations/email/templates: 1\nhc/integrations/email/tests: 5\nhc/integrations/github: 6\nhc/integrations/github/templates: 4\nhc/integrations/github/tests: 5\nhc/integrations/googlechat: 4\nhc/integrations/googlechat/templates: 1\nhc/integrations/googlechat/tests: 3\nhc/integrations/gotify: 5\nhc/integrations/gotify/templates: 3\nhc/integrations/gotify/tests: 4\nhc/integrations/group: 5\nhc/integrations/group/templates: 1\nhc/integrations/group/tests: 4\nhc/integrations/matrix: 6\nhc/integrations/matrix/templates: 3\nhc/integrations/matrix/tests: 3\nhc/integrations/mattermost: 4\nhc/integrations/mattermost/templates: 1\nhc/integrations/mattermost/tests: 4\nhc/integrations/msteamsw: 4\nhc/integrations/msteamsw/templates: 2\nhc/integrations/msteamsw/tests: 3\nhc/integrations/ntfy: 5\nhc/integrations/ntfy/static/js: 1\nhc/integrations/ntfy/templates: 3\nhc/integrations/ntfy/tests: 4\nhc/integrations/opsgenie: 5\nhc/integrations/opsgenie/templates: 2\nhc/integrations/opsgenie/tests: 3\nhc/integrations/pagertree: 4\nhc/integrations/pagertree/templates: 3\nhc/integrations/pagertree/tests: 3\nhc/integrations/pd: 5\nhc/integrations/pd/templates: 3\nhc/integrations/pd/tests: 5\nhc/integrations/po: 5\nhc/integrations/po/static/js: 2\nhc/integrations/po/templates: 4\nhc/integrations/po/tests: 4\nhc/integrations/prometheus: 3\nhc/integrations/prometheus/templates: 1\nhc/integrations/prometheus/tests: 3\nhc/integrations/pushbullet: 4\nhc/integrations/pushbullet/templates: 2\nhc/integrations/pushbullet/tests: 4\nhc/integrations/rocketchat: 4\nhc/integrations/rocketchat/templates: 2\nhc/integrations/rocketchat/tests: 3\nhc/integrations/shell: 5\nhc/integrations/shell/templates: 1\nhc/integrations/shell/tests: 3\nhc/integrations/signal: 5\nhc/integrations/signal/static/js: 1\nhc/integrations/signal/templates: 3\nhc/integrations/signal/tests: 6\nhc/integrations/slack: 4\nhc/integrations/slack/templates: 2\nhc/integrations/slack/tests: 6\nhc/integrations/sms: 4\nhc/integrations/sms/templates: 2\nhc/integrations/sms/tests: 4\nhc/integrations/spike: 4\nhc/integrations/spike/templates: 3\nhc/integrations/spike/tests: 3\nhc/integrations/telegram: 5\nhc/integrations/telegram/templates: 3\nhc/integrations/telegram/tests: 3\nhc/integrations/trello: 5\nhc/integrations/trello/static/js: 1\nhc/integrations/trello/templates: 4\nhc/integrations/trello/tests: 4\nhc/integrations/victorops: 4\nhc/integrations/victorops/templates: 2\nhc/integrations/victorops/tests: 3\nhc/integrations/webhook: 5\nhc/integrations/webhook/static/js: 1\nhc/integrations/webhook/templates: 1\nhc/integrations/webhook/tests: 4\nhc/integrations/whatsapp: 5\nhc/integrations/whatsapp/templates: 1\nhc/integrations/whatsapp/tests: 4\nhc/integrations/zulip: 5\nhc/integrations/zulip/static/js: 1\nhc/integrations/zulip/templates: 3\nhc/integrations/zulip/tests: 3\nhc/lib: 14\nhc/lib/tests: 10\nhc/logs: 4\nhc/logs/management: 1\nhc/logs/management/commands: 2\nhc/logs/migrations: 3\nhc/payments: 5\nhc/payments/migrations: 10\nstatic/css: 39\nstatic/css/admin: 6\nstatic/img/docs: 2\nstatic/js: 27\nstuff: 2\nstuff/bootstrap: 41\nstuff/bootstrap/mixins: 30\nstuff/selectize: 2\ntemplates: 6\ntemplates/accounts: 22\ntemplates/admin: 3\ntemplates/admin/api/ping: 2\ntemplates/docs: 35\ntemplates/emails: 43\ntemplates/front: 40\ntemplates/front/snippets: 30"
+      },
+      {
+        "id": "call_c905d9daf2e043e09236d398ac49c0ba",
+        "name": "search_code",
+        "args": {
+          "text": "Telegram",
+          "file_pattern": "**/*"
+        },
+        "result": "README.md:465: ### Telegram\nREADME.md:467: * Create a Telegram bot by talking to the\nREADME.md:468: [BotFather](https://core.telegram.org/bots#6-botfather). Set the bot's name,\nREADME.md:473: in `TELEGRAM_BOT_NAME` and `TELEGRAM_TOKEN` environment variables.\nREADME.md:474: * Run `settelegramwebhook` management command. This command tells Telegram\nREADME.md:475: where to forward channel messages by invoking Telegram's\nREADME.md:476: [setWebhook](https://core.telegram.org/bots/api#setwebhook) API call:\nREADME.md:479:     ./manage.py settelegramwebhook\nREADME.md:480:     Done, Telegram's webhook set to: https://my-monitoring-project.com/integrations/telegram/bot/\ndocker/.env.example:67: TELEGRAM_BOT_NAME=ExampleBot\ndocker/.env.example:68: TELEGRAM_TOKEN=\ndocker/README.md:48:   `settelegramwebhook` – you need to run them **inside the container**, not on\nhc/accounts/views.py:53:     \"hc-add-telegram\",\nhc/api/management/commands/settelegramwebhook.py:10: SETWEBHOOK_TMPL = \"https://api.telegram.org/bot%s/setWebhook\"\nhc/api/management/commands/settelegramwebhook.py:14:     help = \"Set up telegram bot's webhook address\"\nhc/api/management/commands/settelegramwebhook.py:17:         if settings.TELEGRAM_TOKEN is None:\nhc/api/management/commands/settelegramwebhook.py:18:             return \"Abort: settings.TELEGRAM_TOKEN is not set\"\nhc/api/management/commands/settelegramwebhook.py:21:             \"url\": absolute_reverse(\"hc-telegram-webhook\"),\nhc/api/management/commands/settelegramwebhook.py:25:         url = SETWEBHOOK_TMPL % settings.TELEGRAM_TOKEN\nhc/api/management/commands/settelegramwebhook.py:31:         return \"Done, Telegram's webhook set to: %s\" % form[\"url\"]\nhc/api/migrations/0032_auto_20170608_1158.py:25:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0033_auto_20170714_1715.py:25:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0034_auto_20171227_1530.py:26:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0035_auto_20171229_2008.py:26:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0042_auto_20181029_1522.py:26:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0058_auto_20190312_1716.py:26:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0059_auto_20190314_1744.py:27:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0062_auto_20190720_1350.py:30:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0063_auto_20190903_0901.py:34:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0064_auto_20191119_1346.py:29:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0065_auto_20191127_1240.py:34:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0070_auto_20200411_1310.py:29:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0073_auto_20200721_1000.py:34:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0074_auto_20200803_1411.py:29:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0076_auto_20201128_0951.py:34:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0077_auto_20210506_0755.py:29:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:49:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0094_ping_rid_alter_channel_kind.py:43:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0096_check_start_kw_alter_channel_kind.py:44:                     (\"telegram\", \"Telegram\"),\nhc/api/migrations/0097_alter_channel_kind.py:40:                     (\"telegram\", \"Telegram\"),\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_aa61cd42fcde4028baa1c3e80b4bb7b2",
+        "name": "search_code",
+        "args": {
+          "text": "recovery",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/integrations/victorops/transport.py:28:         mtype = \"CRITICAL\" if flip.new_status == \"down\" else \"RECOVERY\""
+      },
+      {
+        "id": "call_0412bb615f404c64843082c830d2f7be",
+        "name": "list_files",
+        "args": {
+          "pattern": "hc/integrations/telegram/**/*"
+        },
+        "result": "hc/integrations/telegram/__init__.py\nhc/integrations/telegram/forms.py\nhc/integrations/telegram/templates/add_telegram.html\nhc/integrations/telegram/templates/telegram_invite.html\nhc/integrations/telegram/templates/telegram_message.html\nhc/integrations/telegram/tests/__init__.py\nhc/integrations/telegram/tests/test_add.py\nhc/integrations/telegram/tests/test_notify.py\nhc/integrations/telegram/transport.py\nhc/integrations/telegram/urls.py\nhc/integrations/telegram/views.py"
+      },
+      {
+        "id": "call_1557443bac86447e940959388ee90ad7",
+        "name": "search_code",
+        "args": {
+          "text": "new_status",
+          "file_pattern": "hc/integrations/telegram/**/*"
+        },
+        "result": "hc/integrations/telegram/tests/test_notify.py:20:         # Transport classes should use flip.new_status,\nhc/integrations/telegram/tests/test_notify.py:41:         self.flip.new_status = \"down\"\nhc/integrations/telegram/transport.py:75:             \"status\": flip.new_status,"
+      },
+      {
+        "id": "call_224052b3b8434fd1880b0c3bfe4c2f6d",
+        "name": "search_code",
+        "args": {
+          "text": "down",
+          "file_pattern": "hc/integrations/telegram/**/*"
+        },
+        "result": "hc/integrations/telegram/templates/add_telegram.html:18:             When a check goes <strong>up</strong> or <strong>down</strong>,\nhc/integrations/telegram/templates/telegram_message.html:2: {% if status == \"down\" %}\nhc/integrations/telegram/templates/telegram_message.html:3:     {% line %}🔴 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/telegram/templates/telegram_message.html:39: {% if down_checks is not None %}\nhc/integrations/telegram/templates/telegram_message.html:41:     {% if down_checks %}\nhc/integrations/telegram/templates/telegram_message.html:42:         {% if down_checks|length > 10 %}\nhc/integrations/telegram/templates/telegram_message.html:43:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\nhc/integrations/telegram/templates/telegram_message.html:45:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\nhc/integrations/telegram/templates/telegram_message.html:46:             {% for c in down_checks %}\nhc/integrations/telegram/tests/test_notify.py:41:         self.flip.new_status = \"down\"\nhc/integrations/telegram/tests/test_notify.py:201:     def test_it_lists_other_down_checks(self, mock_post: Mock) -> None:\nhc/integrations/telegram/tests/test_notify.py:206:         other.status = \"down\"\nhc/integrations/telegram/tests/test_notify.py:213:         self.assertIn(\"The following checks are also down\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:222:         Check.objects.create(project=self.project, status=\"down\")\nhc/integrations/telegram/tests/test_notify.py:236:             other.status = \"down\"\nhc/integrations/telegram/tests/test_notify.py:244:         self.assertIn(\"11 other checks are also down.\", payload[\"text\"])\nhc/integrations/telegram/transport.py:76:             \"down_checks\": self.down_checks(flip.owner),"
+      },
+      {
+        "id": "call_5a29989982a5442b802a56f7bdc0619e",
+        "name": "search_code",
+        "args": {
+          "text": "duration",
+          "file_pattern": "hc/api/**/*"
+        },
+        "result": "hc/api/admin.py:20: from hc.lib.date import format_duration\nhc/api/admin.py:76:             return format_duration(obj.timeout)\nhc/api/admin.py:145: class LastNotifyDurationFilter(admin.SimpleListFilter):\nhc/api/admin.py:146:     title = \"last notify duration\"\nhc/api/admin.py:148:     parameter_name = \"last_notify_duration\"\nhc/api/admin.py:161:             qs = qs.filter(last_notify_duration__gt=td(seconds=seconds))\nhc/api/admin.py:211:     list_filter = (\"kind\", LastNotifyDurationFilter, LastErrorFilter, \"disabled\")\nhc/api/admin.py:225:         if obj.last_notify_duration:\nhc/api/admin.py:226:             return \"%.1f\" % obj.last_notify_duration.total_seconds()\nhc/api/migrations/0002_auto_20150616_0732.py:29:             field=models.DurationField(\nhc/api/migrations/0003_auto_20150616_1249.py:22:             field=models.DurationField(default=td(1)),\nhc/api/migrations/0006_check_grace.py:12:             field=models.DurationField(default=td(0, 3600)),\nhc/api/migrations/0063_auto_20190903_0901.py:14:             name=\"last_duration\",\nhc/api/migrations/0063_auto_20190903_0901.py:15:             field=models.DurationField(blank=True, null=True),\nhc/api/migrations/0098_channel_last_notify_duration.py:14:             name=\"last_notify_duration\",\nhc/api/migrations/0098_channel_last_notify_duration.py:15:             field=models.DurationField(blank=True, null=True),\nhc/api/migrations/0099_alter_channel_disabled.py:8:         (\"api\", \"0098_channel_last_notify_duration\"),\nhc/api/models.py:43: MAX_DURATION = td(hours=72)\nhc/api/models.py:140:     last_duration: NotRequired[int]\nhc/api/models.py:157:     duration: td  # Total downtime in this time interval\nhc/api/models.py:164:         up_seconds = max_seconds - self.duration.total_seconds()\nhc/api/models.py:183:     def add(self, when: datetime, duration: td) -> None:\nhc/api/models.py:186:                 record.duration += duration\nhc/api/models.py:200:     timeout = models.DurationField(default=DEFAULT_TIMEOUT)\nhc/api/models.py:201:     grace = models.DurationField(default=DEFAULT_GRACE)\nhc/api/models.py:219:     last_duration = models.DurationField(null=True, blank=True)\nhc/api/models.py:294:     def clamped_last_duration(self) -> td | None:\nhc/api/models.py:295:         if self.last_duration and self.last_duration < MAX_DURATION:\nhc/api/models.py:296:             return self.last_duration\nhc/api/models.py:467:         if self.last_duration:\nhc/api/models.py:468:             result[\"last_duration\"] = int(self.last_duration.total_seconds())\nhc/api/models.py:526:                 self.last_duration = None\nhc/api/models.py:529:                         # rid matches: calculate last_duration, clear last_start\nhc/api/models.py:530:                         self.last_duration = self.last_ping - self.last_start\nhc/api/models.py:618:         \"\"\"Calculate downtime counts and durations for the given time intervals.\nhc/api/models.py:664:           analyzes the flips and calculates downtime counts and durations per\nhc/api/models.py:687:     duration: NotRequired[float]\nhc/api/models.py:732:         duration = self.duration\nhc/api/models.py:733:         if duration is not None:\nhc/api/models.py:736:             result[\"duration\"] = round(duration.total_seconds(), 2)\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_df740973171c45b3b4be2fc4e8b2db6e",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/telegram/transport.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from typing import NoReturn\n4: \n5: from django.conf import settings\n6: from hc.api.models import Flip, Notification\n7: from hc.api.transports import HttpTransport, TransportError, get_ping_body\n8: from hc.lib import curl\n9: from pydantic import BaseModel, ValidationError\n10: \n11: \n12: class MigrationRequiredError(TransportError):\n13:     def __init__(self, message: str, new_chat_id: int):\n14:         super().__init__(message, permanent=True)\n15:         self.new_chat_id = new_chat_id\n16: \n17: \n18: class Telegram(HttpTransport):\n19:     SM = f\"https://api.telegram.org/bot{settings.TELEGRAM_TOKEN}/sendMessage\"\n20: \n21:     class MigrationParameters(BaseModel):\n22:         migrate_to_chat_id: int\n23: \n24:     class ErrorModel(BaseModel):\n25:         description: str\n26:         parameters: Telegram.MigrationParameters | None = None\n27: \n28:     @classmethod\n29:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n30:         message = f\"Received status code {response.status_code}\"\n31:         try:\n32:             m = Telegram.ErrorModel.model_validate_json(response.content)\n33:         except ValidationError:\n34:             raise TransportError(message)\n35: \n36:         if m.parameters:\n37:             # If the error payload contains the migrate_to_chat_id field,\n38:             # raise MigrationRequiredError, with the new chat_id included\n39:             chat_id = m.parameters.migrate_to_chat_id\n40:             raise MigrationRequiredError(m.description, chat_id)\n41: \n42:         permanent = False\n43:         message += f' with a message: \"{m.description}\"'\n44:         if m.description == \"Forbidden: the group chat was deleted\":\n45:             permanent = True\n46:         elif m.description == \"Forbidden: bot was blocked by the user\":\n47:             permanent = True\n48:         elif m.description == \"Forbidden: user is deactivated\":\n49:             permanent = True\n50: \n51:         raise TransportError(message, permanent=permanent)\n52: \n53:     @classmethod\n54:     def send(cls, chat_id: int, thread_id: int | None, text: str) -> None:\n55:         # Telegram.send is a separate method because it is also used in\n56:         # hc.front.views.telegram_bot to send invite links.\n57:         payload = {\n58:             \"chat_id\": chat_id,\n59:             \"message_thread_id\": thread_id,\n60:             \"text\": text,\n61:             \"parse_mode\": \"html\",\n62:         }\n63:         cls.post(cls.SM, json=payload)\n64: \n65:     def notify(self, flip: Flip, notification: Notification) -> None:\n66:         from hc.api.models import TokenBucket\n67: \n68:         if not TokenBucket.authorize_telegram(self.channel.telegram.id):\n69:             raise TransportError(\"Rate limit exceeded\")\n70: \n71:         ping = self.last_ping(flip)\n72:         ctx = {\n73:             \"flip\": flip,\n74:             \"check\": flip.owner,\n75:             \"status\": flip.new_status,\n76:             \"down_checks\": self.down_checks(flip.owner),\n77:             \"ping\": ping,\n78:             # Telegram's message limit is 4096 chars, but clip body at 1000 for\n79:             # consistency\n80:             \"body\": get_ping_body(ping, maxlen=1000),\n81:         }\n82:         text = self.tmpl(\"telegram_message.html\", **ctx)\n83: \n84:         try:\n85:             self.send(self.channel.telegram.id, self.channel.telegram.thread_id, text)\n86:         except MigrationRequiredError as e:\n87:             # Save the new chat_id, then try sending again:\n88:             self.channel.update_telegram_id(e.new_chat_id)\n89:             self.send(self.channel.telegram.id, self.channel.telegram.thread_id, text)"
+      },
+      {
+        "id": "call_b421ffa7f41a4c599e01dd7b7ee80fa9",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/telegram/templates/telegram_message.html"
+        },
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}🔴 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is now <b>UP</b>.{% endline %}\n6: {% endif %}\n7: {% line %}{% endline %}\n8: \n9: {% if check.project.name %}\n10: {% line %}<b>Project:</b> {{ check.project.name }}{% endline %}\n11: {% endif %}\n12: \n13: {% if check.tags_list %}\n14: {% line %}<b>Tags:</b> {{ check.tags_list|join:\", \" }}{% endline %}\n15: {% endif %}\n16: \n17: {% if check.kind == \"simple\" %}\n18: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}\n19: {% endif %}\n20: \n21: {% if check.kind == \"cron\" or check.kind == \"oncalendar\" %}\n22: {% line %}<b>Schedule:</b> <code>{{ check.schedule }}</code>{% endline %}\n23: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\n24: {% endif %}\n25: \n26: {% line %}<b>Total Pings:</b> {% if ping %}{{ ping.n }}{% else %}0{% endif %}{% endline %}\n27: \n28: {% if ping is None %}\n29: {% line %}<b>Last Ping:</b> Never{% endline %}\n30: {% else %}\n31: {% line %}<b>Last Ping:</b> {{ ping.get_kind_display }}, {{ ping.created|naturaltime }}{% endline %}\n32: {% endif %}\n33: \n34: {% if body %}\n35: {% line %}<b>Last Ping Body:</b>{% endline %}\n36: {% line %}<pre>{{ body }}</pre>{% endline %}\n37: {% endif %}\n38: \n39: {% if down_checks is not None %}\n40:     {% line %}{% endline %}\n41:     {% if down_checks %}\n42:         {% if down_checks|length > 10 %}\n43:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\n44:         {% else %}\n45:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\n46:             {% for c in down_checks %}\n47:                 {% line %}- <a href=\"{{ c.cloaked_url }}\">{{ c.name_then_code }}</a> (last ping: {{ c.last_ping|naturaltime|default:\"never\" }}){% endline %}\n48:             {% endfor %}\n49:         {% endif %}\n50:     {% else %}\n51:         {% line %}All the other checks are up.{% endline %}\n52:     {% endif %}\n53: {% endif %}\n54: {% endlinemode %}"
+      },
+      {
+        "id": "call_a1765b1952824bd38f41652aaeef68f4",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/telegram/tests/test_notify.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: from datetime import timedelta as td\n5: from unittest.mock import Mock, patch\n6: \n7: from django.utils.timezone import now\n8: \n9: from hc.api.models import Channel, Check, Flip, Notification, Ping, TokenBucket\n10: from hc.test import BaseTestCase\n11: \n12: \n13: class NotifyTelegramTestCase(BaseTestCase):\n14:     def setUp(self) -> None:\n15:         super().setUp()\n16: \n17:         self.check = Check(project=self.project)\n18:         self.check.name = \"DB Backup\"\n19:         self.check.tags = \"foo bar baz\"\n20:         # Transport classes should use flip.new_status,\n21:         # so the status \"paused\" should not appear anywhere\n22:         self.check.status = \"paused\"\n23:         self.check.last_ping = now()\n24:         self.check.n_pings = 1\n25:         self.check.save()\n26: \n27:         self.ping = Ping(owner=self.check)\n28:         self.ping.created = now() - td(minutes=10)\n29:         self.ping.n = 112233\n30:         self.ping.save()\n31: \n32:         self.channel = Channel(project=self.project)\n33:         self.channel.kind = \"telegram\"\n34:         self.channel.value = json.dumps({\"id\": 123})\n35:         self.channel.save()\n36:         self.channel.checks.add(self.check)\n37: \n38:         self.flip = Flip(owner=self.check)\n39:         self.flip.created = now()\n40:         self.flip.old_status = \"new\"\n41:         self.flip.new_status = \"down\"\n42:         self.flip.reason = \"timeout\"\n43: \n44:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n45:     def test_it_works(self, mock_post: Mock) -> None:\n46:         mock_post.return_value.status_code = 200\n47: \n48:         self.channel.notify(self.flip)\n49:         assert Notification.objects.count() == 1\n50: \n51:         payload = mock_post.call_args.kwargs[\"json\"]\n52:         self.assertEqual(payload[\"chat_id\"], 123)\n53:         self.assertIsNone(payload[\"message_thread_id\"])\n54:         self.assertIn(\"The check\", payload[\"text\"])\n55:         self.assertIn(\">DB Backup</a>\", payload[\"text\"])\n56:         self.assertIn(self.check.cloaked_url(), payload[\"text\"])\n57:         self.assertIn(\"grace time passed\", payload[\"text\"])\n58: \n59:         self.assertIn(\"<b>Project:</b> Alices Project\\n\", payload[\"text\"])\n60:         self.assertIn(\"<b>Tags:</b> foo, bar, baz\\n\", payload[\"text\"])\n61:         self.assertIn(\"<b>Period:</b> 1 day\\n\", payload[\"text\"])\n62:         self.assertIn(\"<b>Total Pings:</b> 112233\\n\", payload[\"text\"])\n63:         self.assertIn(\"<b>Last Ping:</b> Success, 10 minutes ago\", payload[\"text\"])\n64: \n65:         # Only one check in the project, so there should be no note about\n66:         # other checks:\n67:         self.assertNotIn(\"All the other checks are up.\", payload[\"text\"])\n68: \n69:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n70:     def test_it_handles_reason_failure(self, mock_post: Mock) -> None:\n71:         mock_post.return_value.status_code = 200\n72: \n73:         self.flip.reason = \"fail\"\n74:         self.channel.notify(self.flip)\n75: \n76:         payload = mock_post.call_args.kwargs[\"json\"]\n77:         self.assertIn(\"received a failure signal\", payload[\"text\"])\n78: \n79:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n80:     def test_it_shows_exitstatus(self, mock_post: Mock) -> None:\n81:         mock_post.return_value.status_code = 200\n82: \n83:         self.ping.kind = \"fail\"\n84:         self.ping.exitstatus = 123\n85:         self.ping.save()\n86: \n87:         self.channel.notify(self.flip)\n88: \n89:         payload = mock_post.call_args.kwargs[\"json\"]\n90:         self.assertIn(\n91:             \"<b>Last Ping:</b> Exit status 123, 10 minutes ago\", payload[\"text\"]\n92:         )\n93: \n94:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n95:     def test_it_sends_to_thread(self, mock_post: Mock) -> None:\n96:         mock_post.return_value.status_code = 200\n97: \n98:         self.channel.value = json.dumps({\"id\": 123, \"thread_id\": 456})\n99:         self.channel.save()\n100:         self.channel.notify(self.flip)\n101:         assert Notification.objects.count() == 1\n102: \n103:         payload = mock_post.call_args.kwargs[\"json\"]\n104:         self.assertEqual(payload[\"chat_id\"], 123)\n105:         self.assertEqual(payload[\"message_thread_id\"], 456)\n106: \n107:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n108:     def test_it_shows_cron_schedule(self, mock_post: Mock) -> None:\n109:         mock_post.return_value.status_code = 200\n110: \n111:         self.check.kind = \"cron\"\n112:         self.check.schedule = \"* * * * MON-FRI\"\n113:         self.check.tz = \"Europe/Riga\"\n114:         self.check.save()\n115: \n116:         self.channel.notify(self.flip)\n117: \n118:         payload = mock_post.call_args.kwargs[\"json\"]\n119:         self.assertIn(\n120:             \"<b>Schedule:</b> <code>* * * * MON-FRI</code>\\n\", payload[\"text\"]\n121:         )\n122:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\\n\", payload[\"text\"])\n123: \n124:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n125:     def test_it_shows_oncalendar_schedule(self, mock_post: Mock) -> None:\n126:         mock_post.return_value.status_code = 200\n127: \n128:         self.check.kind = \"oncalendar\"\n129:         self.check.schedule = \"Mon 2-29\"\n130:         self.check.tz = \"Europe/Riga\"\n131:         self.check.save()\n132: \n133:         self.channel.notify(self.flip)\n134: \n135:         payload = mock_post.call_args.kwargs[\"json\"]\n136:         self.assertIn(\"<b>Schedule:</b> <code>Mon 2-29</code>\\n\", payload[\"text\"])\n137:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\\n\", payload[\"text\"])\n138: \n139:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n140:     def test_it_returns_error(self, mock_post: Mock) -> None:\n141:         mock_post.return_value.status_code = 400\n142:         mock_post.return_value.content = b'{\"description\": \"Hi\"}'\n143: \n144:         self.channel.notify(self.flip)\n145:         n = Notification.objects.get()\n146:         self.assertEqual(n.error, 'Received status code 400 with a message: \"Hi\"')\n147: \n148:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n149:     def test_it_handles_non_json_error(self, mock_post: Mock) -> None:\n150:         mock_post.return_value.status_code = 400\n151:         mock_post.return_value.json = Mock(side_effect=ValueError)\n152: \n153:         self.channel.notify(self.flip)\n154:         n = Notification.objects.get()\n155:         self.assertEqual(n.error, \"Received status code 400\")\n156: \n157:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n158:     def test_it_handles_group_supergroup_migration(self, mock_post: Mock) -> None:\n159:         error_response = Mock(status_code=400)\n160:         error_response.content = b\"\"\"{\n161:             \"description\": \"Hello\",\n162:             \"parameters\": {\"migrate_to_chat_id\": -234}\n163:         }\"\"\"\n164: \n165:         mock_post.side_effect = [error_response, Mock(status_code=200)]\n166: \n167:         self.channel.notify(self.flip)\n168:         self.assertEqual(mock_post.call_count, 2)\n169: \n170:         # The chat id should have been updated\n171:         self.channel.refresh_from_db()\n172:         self.assertEqual(self.channel.telegram.id, -234)\n173: \n174:         # There should be no logged error\n175:         n = Notification.objects.get()\n176:         self.assertEqual(n.error, \"\")\n177: \n178:     def test_it_obeys_rate_limit(self) -> None:\n179:         TokenBucket.objects.create(value=\"tg-123\", tokens=0)\n180: \n181:         self.channel.notify(self.flip)\n182:         n = Notification.objects.get()\n183:         self.assertEqual(n.error, \"Rate limit exceeded\")\n184: \n185:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n186:     def test_it_shows_all_other_checks_up_note(self, mock_post: Mock) -> None:\n187:         mock_post.return_value.status_code = 200\n188: \n189:         other = Check(project=self.project)\n190:         other.name = \"Foobar\"\n191:         other.status = \"up\"\n192:         other.last_ping = now() - td(minutes=61)\n193:         other.save()\n194: \n195:         self.channel.notify(self.flip)\n196: \n197:         payload = mock_post.call_args.kwargs[\"json\"]\n198:         self.assertIn(\"All the other checks are up.\", payload[\"text\"])\n199: \n200:     @patch(\"hc.api.transports.curl.request\", autospec=True)\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_cfaaeba79df34ebfb82e9cae970277a4",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/models.py",
+          "start_line": 480
+        },
+        "result": "480:             result[\"pause_url\"] = update_url + \"/pause\"\n481:             result[\"resume_url\"] = update_url + \"/resume\"\n482:             result[\"channels\"] = self.channels_str()\n483: \n484:         if self.kind == \"simple\":\n485:             result[\"timeout\"] = int(self.timeout.total_seconds())\n486:         elif self.kind in (\"cron\", \"oncalendar\"):\n487:             result[\"schedule\"] = self.schedule\n488:             result[\"tz\"] = self.tz\n489: \n490:         return result\n491: \n492:     def ping(\n493:         self,\n494:         remote_addr: str,\n495:         scheme: str,\n496:         method: str,\n497:         ua: str,\n498:         body: bytes,\n499:         action: str,\n500:         rid: uuid.UUID | None,\n501:         exitstatus: int | None = None,\n502:     ) -> None:\n503:         # The following block updates a Check object, then creates a Ping object.\n504:         # There's a possible race condition where the \"sendalerts\" command sees\n505:         # the updated Check object before the Ping object is created.\n506:         # To avoid this, put both operations inside a transaction:\n507:         with transaction.atomic():\n508:             # Acquire a lock. Without locking, on MariaDB, concurrent pings can\n509:             # lead to a deadlock\n510:             self = Check.objects.select_for_update().get(id=self.id)\n511:             frozen_now = now()\n512: \n513:             if self.status == \"paused\" and self.manual_resume:\n514:                 action = \"ign\"\n515: \n516:             if action == \"start\":\n517:                 self.last_start = frozen_now\n518:                 self.last_start_rid = rid\n519:                 # Don't update \"last_ping\" field.\n520:             elif action == \"ign\":\n521:                 pass\n522:             elif action == \"log\":\n523:                 pass\n524:             else:\n525:                 self.last_ping = frozen_now\n526:                 self.last_duration = None\n527:                 if self.last_start:\n528:                     if self.last_start_rid == rid:\n529:                         # rid matches: calculate last_duration, clear last_start\n530:                         self.last_duration = self.last_ping - self.last_start\n531:                         self.last_start = None\n532:                     elif action == \"fail\" or rid is None:\n533:                         # clear last_start (exit the \"running\" state) on:\n534:                         # - \"success\" event with no rid\n535:                         # - \"fail\" event, regardless of rid mismatch\n536:                         self.last_start = None\n537: \n538:                 new_status = \"down\" if action == \"fail\" else \"up\"\n539:                 if self.status != new_status:\n540:                     reason = \"fail\" if action == \"fail\" else \"\"\n541:                     self.create_flip(new_status, reason=reason)\n542:                     self.status = new_status\n543: \n544:             self.alert_after = self.going_down_after()\n545:             self.n_pings = models.F(\"n_pings\") + 1\n546:             body_lowercase = body.decode(errors=\"replace\").lower()\n547:             self.has_confirmation_link = \"confirm\" in body_lowercase\n548:             self.save()\n549: \n550:             ping = Ping(owner=self)\n551:             ping.n = self.n_pings\n552:             ping.created = frozen_now\n553:             if action in (\"start\", \"fail\", \"ign\", \"log\"):\n554:                 ping.kind = action\n555: \n556:             ping.remote_addr = remote_addr\n557:             ping.scheme = scheme\n558:             ping.method = method\n559:             # If User-Agent is longer than 200 characters, truncate it:\n560:             ping.ua = ua[:200]\n561:             if len(body) > 100 and settings.S3_BUCKET:\n562:                 ping.object_size = len(body)\n563:             else:\n564:                 ping.body_raw = body\n565:             ping.rid = rid\n566:             ping.exitstatus = exitstatus\n567:             ping.save()\n568: \n569:         # Upload ping body to S3 outside the DB transaction, because this operation\n570:         # can potentially take a long time:\n571:         if ping.object_size:\n572:             put_object(self.code, ping.n, body)\n573: \n574:         # Every 100 received pings, prune old pings and notifications:\n575:         if self.n_pings % 100 == 0:\n576:             self.prune()\n577: \n578:     def prune(self, wait: bool = False) -> None:\n579:         \"\"\"Remove old pings and notifications.\"\"\"\n580: \n581:         threshold = self.n_pings - self.project.owner_profile.ping_log_limit\n582: \n583:         # Remove ping bodies from object storage\n584:         if settings.S3_BUCKET:\n585:             remove_objects(str(self.code), threshold, wait=wait)\n586: \n587:         # Remove ping objects from db\n588:         self.ping_set.filter(n__lte=threshold).delete()\n589: \n590:         try:\n591:             # Important: sort by \"created\", not by \"id\". Sorting by id\n592:             # may cause Postgres to use the \"api_ping_pkey\" index, and scan\n593:             # a huge number of rows.\n594:             ping = self.ping_set.earliest(\"created\")\n595: \n596:             # Delete notifications older than the oldest retained ping\n597:             self.notification_set.filter(created__lt=ping.created).delete()\n598: \n599:             # Delete flips older than the oldest retained ping *and*\n600:             # older than 93 days. We need ~3 months of flips for calculating\n601:             # downtime statistics. The precise requirement is\n602:             # \"we need the current month and full two previous months of data\".\n603:             # We could calculate this precisely, but 3*31 is close enough and\n604:             # much simpler.\n605:             flip_threshold = min(ping.created, now() - td(days=93))\n606:             self.flip_set.filter(created__lt=flip_threshold).delete()\n607:         except Ping.DoesNotExist:\n608:             pass\n609: \n610:     @property\n611:     def visible_pings(self) -> QuerySet[Ping]:\n612:         threshold = self.n_pings - self.project.owner_profile.ping_log_limit\n613:         return self.ping_set.filter(n__gt=threshold)\n614: \n615:     def downtimes_by_boundary(\n616:         self, boundaries: list[datetime], tz: str\n617:     ) -> list[DowntimeRecord]:\n618:         \"\"\"Calculate downtime counts and durations for the given time intervals.\n619: \n620:         Returns a list of DowntimeRecord instances in descending datetime order.\n621: \n622:         `boundaries` are timezone-aware datetimes of the first days of time intervals\n623:         (months or weeks), and should be pre-sorted in descending order.\n624: \n625:         \"\"\"\n626: \n627:         summary = DowntimeRecorder(boundaries, tz, self.created)\n628: \n629:         # A list of flips and time interval boundaries\n630:         events = [(b, \"---\") for b in boundaries]\n631:         q = self.flip_set.filter(created__gt=min(boundaries))\n632:         for pair in q.values_list(\"created\", \"old_status\"):\n633:             events.append(pair)\n634: \n635:         # Iterate through flips and boundaries,\n636:         # and for each \"down\" event increase the counters in `totals`.\n637:         dt, status = now(), self.status\n638:         for prev_dt, prev_status in sorted(events, reverse=True):\n639:             if status == \"down\":\n640:                 # Before subtracting datetimes convert them to UTC.\n641:                 # Otherwise we will get incorrect results around DST transitions:\n642:                 delta = dt.astimezone(timezone.utc) - prev_dt.astimezone(timezone.utc)\n643:                 summary.add(prev_dt, delta)\n644: \n645:             dt = prev_dt\n646:             if prev_status != \"---\":\n647:                 status = prev_status\n648: \n649:         return summary.records\n650: \n651:     def downtimes(self, months: int, tz: str) -> list[DowntimeRecord]:\n652:         boundaries = month_boundaries(months, tz)\n653:         return self.downtimes_by_boundary(boundaries, tz)\n654: \n655:     def create_flip(\n656:         self, new_status: str, reason: str = \"\", mark_as_processed: bool = False\n657:     ) -> None:\n658:         \"\"\"Create a Flip object for this check.\n659: \n660:         Flip objects record check status changes, and have two uses:\n661:         - for sending notifications asynchronously (create a flip object in\n662:           wwww process, a separate \"sendalerts\" process picks it up and processes it)\n663:         - for downtime statistics calculation. The Check.downtimes() method\n664:           analyzes the flips and calculates downtime counts and durations per\n665:           month.\n666:         \"\"\"\n667: \n668:         flip = Flip(owner=self)\n669:         flip.created = now()\n670:         if mark_as_processed:\n671:             flip.processed = flip.created\n672:         flip.old_status = self.status\n673:         flip.new_status = new_status\n674:         flip.reason = reason\n675:         flip.save()\n676: \n677: \n678: class PingDict(TypedDict):\n679:     type: str\nStopped after 200 lines. Call again with start_line=680 to continue."
+      },
+      {
+        "id": "call_80a5ca8583244142922427868b85f2a6",
+        "name": "search_code",
+        "args": {
+          "text": "last_duration",
+          "file_pattern": "hc/integrations/**/*"
+        },
+        "result": "No matches for 'last_duration' in 'hc/integrations/**/*'."
+      },
+      {
+        "id": "call_75157e2290f946b391e64868991cd445",
+        "name": "search_code",
+        "args": {
+          "text": "flip.duration",
+          "file_pattern": "hc/**/*"
+        },
+        "result": "No matches for 'flip.duration' in 'hc/**/*'."
+      },
+      {
+        "id": "call_4375a639947e4286a96409f8f3abc5b6",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/models.py",
+          "start_line": 1000
+        },
+        "result": "1000: \n1001:     @property\n1002:     def priority_display(self) -> str:\n1003:         parts = []\n1004:         if self.priority in GOTIFY_PRIORITIES:\n1005:             s = GOTIFY_PRIORITIES[self.priority]\n1006:             parts.append(f\"down: {s}\")\n1007:         if self.priority_up in GOTIFY_PRIORITIES:\n1008:             s = GOTIFY_PRIORITIES[self.priority_up]\n1009:             parts.append(f\"up: {s}\")\n1010: \n1011:         return \", \".join(parts)\n1012: \n1013: \n1014: class Channel(models.Model):\n1015:     name = models.CharField(max_length=100, blank=True)\n1016:     code = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)\n1017:     project = models.ForeignKey(Project, models.CASCADE)\n1018:     created = models.DateTimeField(default=now)\n1019:     kind = models.CharField(max_length=20, choices=CHANNEL_KINDS)\n1020:     value = models.TextField(blank=True)\n1021:     email_verified = models.BooleanField(default=False)\n1022:     disabled = models.BooleanField(default=False)\n1023:     last_notify = models.DateTimeField(null=True, blank=True)\n1024:     last_notify_duration = models.DurationField(null=True, blank=True)\n1025:     last_error = models.CharField(max_length=200, blank=True)\n1026:     checks = models.ManyToManyField(Check)\n1027: \n1028:     def __str__(self) -> str:\n1029:         if self.name:\n1030:             return self.name\n1031:         if self.kind == \"email\":\n1032:             return f\"Email to {self.email.value}\"\n1033:         elif self.kind == \"sms\":\n1034:             return f\"SMS to {self.phone.value}\"\n1035:         elif self.kind == \"slack\":\n1036:             return f\"Slack {self.slack_channel}\"\n1037:         elif self.kind == \"telegram\":\n1038:             return f\"Telegram {self.telegram.name}\"\n1039:         elif self.kind == \"zulip\":\n1040:             if self.zulip.mtype == \"stream\":\n1041:                 return f\"Zulip stream {self.zulip.to}\"\n1042:             if self.zulip.mtype == \"private\":\n1043:                 return f\"Zulip user {self.zulip.to}\"\n1044: \n1045:         return self.get_kind_display()\n1046: \n1047:     def to_dict(self) -> dict[str, str]:\n1048:         return {\"id\": str(self.code), \"name\": self.name, \"kind\": self.kind}\n1049: \n1050:     def is_editable(self) -> bool:\n1051:         return self.kind in (\n1052:             \"email\",\n1053:             \"webhook\",\n1054:             \"sms\",\n1055:             \"signal\",\n1056:             \"whatsapp\",\n1057:             \"ntfy\",\n1058:             \"group\",\n1059:             \"gotify\",\n1060:         )\n1061: \n1062:     def assign_all_checks(self) -> None:\n1063:         checks = Check.objects.filter(project=self.project)\n1064:         self.checks.add(*checks)\n1065: \n1066:     def make_token(self) -> str:\n1067:         seed = str(self.code) + settings.SECRET_KEY\n1068:         seed_bytes = seed.encode()\n1069:         return hashlib.sha256(seed_bytes).hexdigest()\n1070: \n1071:     def send_verify_link(self) -> None:\n1072:         args = [self.code, self.make_token()]\n1073:         verify_link = absolute_reverse(\"hc-verify-email\", args=args)\n1074:         emails.verify_email(self.email.value, {\"verify_link\": verify_link})\n1075: \n1076:     def get_unsub_link(self) -> str:\n1077:         signer = TimestampSigner(salt=\"alerts\")\n1078:         signed_token = signer.sign(self.make_token())\n1079:         args = [self.code, signed_token]\n1080:         return absolute_reverse(\"hc-unsubscribe-alerts\", args=args)\n1081: \n1082:     def send_signal_captcha_alert(self, challenge: str, raw: str) -> None:\n1083:         subject = \"Signal CAPTCHA proof required\"\n1084:         message = f\"Challenge token: {challenge}\"\n1085:         hostname = socket.gethostname()\n1086:         submit_url = absolute_reverse(\n1087:             \"hc-signal-captcha\", query={\"host\": hostname, \"challenge\": challenge}\n1088:         )\n1089:         html_message = f\"\"\"\n1090:             On host <b>{hostname}</b>, run:<br>\n1091:             <pre>manage.py submitchallenge {challenge} CAPTCHA-SOLUTION-HERE</pre><br>\n1092:             <br>\n1093:             Alternatively, <a href=\"{submit_url}\">submit CAPTCHA solution here</a>.<br>\n1094:             <br>\n1095:             Message from Signal:<br>\n1096:             <pre>{raw}</pre>\n1097:         \"\"\"\n1098:         mail_admins(subject, message, html_message=html_message)\n1099: \n1100:     def send_signal_rate_limited_notice(self, message: str, plaintext: str) -> None:\n1101:         email = self.project.owner.email\n1102:         ctx = {\n1103:             \"recipient\": self.phone.value,\n1104:             \"subject\": plaintext.split(\"\\n\")[0],\n1105:             \"message\": message,\n1106:             \"plaintext\": plaintext,\n1107:         }\n1108:         emails.signal_rate_limited(email, ctx)\n1109: \n1110:     def send_call_limit_notice(self, message: str) -> None:\n1111:         profile = self.project.owner_profile\n1112:         ctx: dict[str, Any] = {\n1113:             \"recipient\": self.phone.value,\n1114:             \"owner_email\": self.project.owner.email,\n1115:             \"limit\": profile.call_limit,\n1116:             \"message\": message,\n1117:         }\n1118: \n1119:         emails.call_limit(self.project.team_emails(), ctx)\n1120: \n1121:     def send_sms_limit_notice(self, transport: str, message: str) -> None:\n1122:         profile = self.project.owner_profile\n1123:         ctx = {\n1124:             \"recipient\": self.phone.value,\n1125:             \"owner_email\": self.project.owner.email,\n1126:             \"transport\": transport,\n1127:             \"limit\": profile.sms_limit,\n1128:             \"message\": message,\n1129:         }\n1130:         emails.sms_limit(self.project.team_emails(), ctx)\n1131: \n1132:     @property\n1133:     def transport(self) -> transports.Transport:\n1134:         if self.kind not in TRANSPORTS:\n1135:             raise NotImplementedError(f\"Unknown channel kind: {self.kind}\")\n1136: \n1137:         label, cls = TRANSPORTS[self.kind]\n1138:         # import transport classes on first use, and cache in TRANSPORTS\n1139:         if isinstance(cls, str):\n1140:             modulename, classname = cls.rsplit(\".\", maxsplit=1)\n1141:             cls = getattr(import_module(modulename), classname)\n1142:             TRANSPORTS[self.kind] = (label, cls)\n1143: \n1144:         return cls(self)\n1145: \n1146:     def notify(self, flip: Flip, is_test: bool = False) -> str:\n1147:         if self.transport.is_noop(flip.new_status):\n1148:             return \"no-op\"\n1149: \n1150:         n = Notification(channel=self)\n1151:         if is_test:\n1152:             # When sending a test notification we leave the owner field null.\n1153:             # (the passed check is a dummy, unsaved Check instance)\n1154:             pass\n1155:         else:\n1156:             n.owner = flip.owner\n1157: \n1158:         n.check_status = flip.new_status\n1159:         n.error = \"Sending\"\n1160:         try:\n1161:             n.save()\n1162:         except IntegrityError:\n1163:             return \"Channel or check does not exist any more\"\n1164: \n1165:         start, error, disabled = now(), \"\", self.disabled\n1166:         try:\n1167:             self.transport.notify(flip, notification=n)\n1168: \n1169:         except transports.TransportError as e:\n1170:             disabled = True if e.permanent else disabled\n1171:             error = e.message\n1172: \n1173:         Notification.objects.filter(id=n.id).update(error=error)\n1174:         Channel.objects.filter(id=self.id).update(\n1175:             last_notify=start,\n1176:             last_notify_duration=now() - start,\n1177:             last_error=error,\n1178:             disabled=disabled,\n1179:         )\n1180: \n1181:         return error\n1182: \n1183:     def icon_path(self) -> str:\n1184:         return f\"img/{self.kind}.png\"\n1185: \n1186:     @property\n1187:     def json(self) -> Any:\n1188:         return json.loads(self.value)\n1189: \n1190:     @property\n1191:     def po_priority(self) -> str:\n1192:         assert self.kind == \"po\"\n1193:         parts = self.value.split(\"|\")\n1194:         prio = int(parts[1])\n1195:         return PO_PRIORITIES[prio]\n1196: \n1197:     def webhook_spec(self, status: str) -> WebhookSpec:\n1198:         assert self.kind == \"webhook\"\n1199:         assert status in (\"up\", \"down\")\nStopped after 200 lines. Call again with start_line=1200 to continue."
+      },
+      {
+        "id": "call_108bb7f7ecf24814a6fa84ff717f9ca3",
+        "name": "search_code",
+        "args": {
+          "text": "class Flip",
+          "file_pattern": "hc/api/models.py"
+        },
+        "result": "hc/api/models.py:1350: class FlipDict(TypedDict):\nhc/api/models.py:1355: class Flip(models.Model):"
+      },
+      {
+        "id": "call_0b739c2dfe644a5f9d98be701ff99d99",
+        "name": "search_code",
+        "args": {
+          "text": "format_duration",
+          "file_pattern": "hc/lib/**/*"
+        },
+        "result": "hc/lib/date.py:23: def format_duration(duration: timedelta) -> str:"
+      },
+      {
+        "id": "call_e9316990ca374de3ae8d6136878529ff",
+        "name": "search_code",
+        "args": {
+          "text": "reason_long",
+          "file_pattern": "hc/api/**/*"
+        },
+        "result": "hc/api/models.py:1405:     def reason_long(self) -> str | None:"
+      },
+      {
+        "id": "call_89fb17e08bda4e7fb6a3a4d2ff20ed3a",
+        "name": "search_code",
+        "args": {
+          "text": "UP</b>",
+          "file_pattern": "hc/integrations/**/*"
+        },
+        "result": "hc/integrations/matrix/templates/matrix_description_formatted.html:5:     🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is <b>UP</b>.\nhc/integrations/po/templates/pushover_message.html:5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% endline %}\nhc/integrations/signal/templates/signal_message.html:5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% endline %}\nhc/integrations/telegram/templates/telegram_message.html:5:     {% line %}🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is now <b>UP</b>.{% endline %}"
+      },
+      {
+        "id": "call_365fc3d3cd7f49bebc7bb2b405623897",
+        "name": "search_code",
+        "args": {
+          "text": "hc_duration",
+          "file_pattern": "hc/integrations/telegram/**/*"
+        },
+        "result": "hc/integrations/telegram/templates/telegram_message.html:18: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}"
+      },
+      {
+        "id": "call_1df029e5d5f4459e950075837d4ef026",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/models.py",
+          "start_line": 1340
+        },
+        "result": "1340:     created = models.DateTimeField(default=now)\n1341:     error = models.CharField(max_length=200, blank=True)\n1342: \n1343:     class Meta:\n1344:         get_latest_by = \"created\"\n1345: \n1346:     def status_url(self) -> str:\n1347:         return absolute_reverse(\"hc-api-notification-status\", args=[self.code])\n1348: \n1349: \n1350: class FlipDict(TypedDict):\n1351:     timestamp: str\n1352:     up: int\n1353: \n1354: \n1355: class Flip(models.Model):\n1356:     owner = models.ForeignKey(Check, models.CASCADE)\n1357:     created = models.DateTimeField()\n1358:     processed = models.DateTimeField(null=True, blank=True)\n1359:     old_status = models.CharField(max_length=8, choices=STATUSES)\n1360:     new_status = models.CharField(max_length=8, choices=STATUSES)\n1361:     reason = models.CharField(max_length=8, choices=REASONS, default=\"\")\n1362: \n1363:     class Meta:\n1364:         indexes = [\n1365:             # For quickly looking up unprocessed flips.\n1366:             # Used in the sendalerts management command.\n1367:             models.Index(\n1368:                 fields=[\"processed\"],\n1369:                 name=\"api_flip_not_processed\",\n1370:                 condition=models.Q(processed=None),\n1371:             ),\n1372:             # For efficiently selecting flips in hc.front.views._get_events\n1373:             models.Index(\n1374:                 fields=[\"owner\", \"created\"],\n1375:                 name=\"api_flip_owner_created\",\n1376:             ),\n1377:         ]\n1378: \n1379:     def to_dict(self) -> FlipDict:\n1380:         return {\n1381:             \"timestamp\": self.created.replace(microsecond=0).isoformat(),\n1382:             \"up\": 1 if self.new_status == \"up\" else 0,\n1383:         }\n1384: \n1385:     def select_channels(self) -> list[Channel]:\n1386:         \"\"\"Return a list of channels that need to be notified.\n1387: \n1388:         * Exclude all channels for new->up and paused->up transitions.\n1389:         * Exclude disabled channels\n1390:         * Exclude channels where transport.is_noop(status) returns True\n1391:         * Sort channels by last_notify_duration (shorter durations first)\n1392:         \"\"\"\n1393: \n1394:         # Don't send alerts on new->up and paused->up transitions\n1395:         if self.new_status == \"up\" and self.old_status in (\"new\", \"paused\"):\n1396:             return []\n1397: \n1398:         if self.new_status not in (\"up\", \"down\"):\n1399:             raise NotImplementedError(f\"Unexpected status: {self.new_status}\")\n1400: \n1401:         q = self.owner.channel_set.exclude(disabled=True)\n1402:         q = q.order_by(F(\"last_notify_duration\").asc(nulls_last=True))\n1403:         return [ch for ch in q if not ch.transport.is_noop(self.new_status)]\n1404: \n1405:     def reason_long(self) -> str | None:\n1406:         if self.reason == \"timeout\":\n1407:             return \"success signal did not arrive on time, grace time passed\"\n1408:         if self.reason == \"fail\":\n1409:             return \"received a failure signal\"\n1410:         return None\n1411: \n1412: \n1413: class TokenBucket(models.Model):\n1414:     value = models.CharField(max_length=80, unique=True)\n1415:     tokens = models.FloatField(default=1.0)\n1416:     updated = models.DateTimeField(default=now)\n1417: \n1418:     @staticmethod\n1419:     def authorize(\n1420:         value: str, capacity: int, refill_time_secs: int, force: bool = False\n1421:     ) -> bool:\n1422:         frozen_now = now()\n1423:         obj, created = TokenBucket.objects.get_or_create(value=value)\n1424: \n1425:         if not created:\n1426:             # Top up the bucket:\n1427:             duration_secs = (frozen_now - obj.updated).total_seconds()\n1428:             obj.tokens = min(1.0, obj.tokens + duration_secs / refill_time_secs)\n1429: \n1430:         obj.tokens -= 1.0 / capacity\n1431:         if obj.tokens < 0 and not force:\n1432:             # Not enough tokens\n1433:             return False\n1434: \n1435:         # Race condition: two concurrent authorize calls can overwrite each\n1436:         # other's changes. It's OK to be a little inexact here for the sake\n1437:         # of simplicity.\n1438:         obj.updated = frozen_now\n1439:         obj.save()\n1440: \n1441:         return True\n1442: \n1443:     @staticmethod\n1444:     def authorize_auth_ip(request: HttpRequest) -> bool:\n1445:         headers = request.META\n1446:         remote_addr = headers.get(\"HTTP_X_FORWARDED_FOR\", headers[\"REMOTE_ADDR\"])\n1447:         remote_addr = remote_addr.split(\",\")[0]\n1448:         if \".\" in remote_addr and \":\" in remote_addr:\n1449:             # If remote_addr is in a ipv4address:port format\n1450:             # (like in Azure App Service), remove the port:\n1451:             remote_addr = remote_addr.split(\":\")[0]\n1452: \n1453:         value = f\"auth-ip-{remote_addr}\"\n1454:         # 20 signup/login attempts for a single IP per hour:\n1455:         return TokenBucket.authorize(value, 20, 3600)\n1456: \n1457:     @staticmethod\n1458:     def authorize_login_email(email: str) -> bool:\n1459:         # remove dots and alias:\n1460:         mailbox, domain = email.split(\"@\")\n1461:         mailbox = mailbox.replace(\".\", \"\")\n1462:         mailbox = mailbox.split(\"+\")[0]\n1463:         email = mailbox + \"@\" + domain\n1464: \n1465:         salted_encoded = (email + settings.SECRET_KEY).encode()\n1466:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1467: \n1468:         # 20 login attempts for a single email per hour:\n1469:         return TokenBucket.authorize(f\"em-{hashed}\", 20, 3600)\n1470: \n1471:     @staticmethod\n1472:     def authorize_invite(user: User) -> bool:\n1473:         value = f\"invite-{user.id}\"\n1474: \n1475:         # 20 invites per day\n1476:         return TokenBucket.authorize(value, 20, 3600 * 24)\n1477: \n1478:     @staticmethod\n1479:     def authorize_login_password(email: str) -> bool:\n1480:         salted_encoded = (email + settings.SECRET_KEY).encode()\n1481:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1482: \n1483:         # 20 password attempts per day\n1484:         return TokenBucket.authorize(f\"pw-{hashed}\", 20, 3600 * 24)\n1485: \n1486:     @staticmethod\n1487:     def authorize_telegram(telegram_id: int) -> bool:\n1488:         # 6 messages for a single chat per minute:\n1489:         return TokenBucket.authorize(f\"tg-{telegram_id}\", 6, 60)\n1490: \n1491:     @staticmethod\n1492:     def authorize_signal(phone: str) -> bool:\n1493:         salted_encoded = (phone + settings.SECRET_KEY).encode()\n1494:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1495: \n1496:         # 6 messages for a single recipient per minute:\n1497:         return TokenBucket.authorize(f\"signal-{hashed}\", 6, 60)\n1498: \n1499:     @staticmethod\n1500:     def authorize_signal_verification(user: User) -> bool:\n1501:         value = f\"signal-verify-{user.id}\"\n1502: \n1503:         # 50 signal recipient verifications per day\n1504:         return TokenBucket.authorize(value, 50, 3600 * 24)\n1505: \n1506:     @staticmethod\n1507:     def authorize_pushover(user_key: str) -> bool:\n1508:         salted_encoded = (user_key + settings.SECRET_KEY).encode()\n1509:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1510: \n1511:         # 6 messages for a single user key per minute:\n1512:         return TokenBucket.authorize(f\"po-{hashed}\", 6, 60)\n1513: \n1514:     @staticmethod\n1515:     def authorize_ntfy(server: str, topic: str) -> bool:\n1516:         salted_encoded = f\"{server}-{topic}-{settings.SECRET_KEY}\".encode()\n1517:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1518: \n1519:         # 6 messages for a single topic per minute:\n1520:         return TokenBucket.authorize(f\"ntfy-{hashed}\", 6, 60)\n1521: \n1522:     @staticmethod\n1523:     def authorize_sudo_code(user: User) -> bool:\n1524:         value = f\"sudo-{user.id}\"\n1525: \n1526:         # 10 sudo attempts per day\n1527:         return TokenBucket.authorize(value, 10, 3600 * 24)\n1528: \n1529:     @staticmethod\n1530:     def authorize_totp_attempt(user: User) -> bool:\n1531:         value = f\"totp-{user.id}\"\n1532: \n1533:         # 96 attempts per user per 24 hours\n1534:         # (or, on average, one attempt per 15 minutes)\n1535:         return TokenBucket.authorize(value, 96, 3600 * 24)\n1536: \n1537:     @staticmethod\n1538:     def authorize_totp_code(user: User, code: str) -> bool:\n1539:         value = f\"totpc-{user.id}-{code}\"\nStopped after 200 lines. Call again with start_line=1540 to continue."
+      },
+      {
+        "id": "call_84cb4220560c45ca92d0a9354f2a7907",
+        "name": "read_file",
+        "args": {
+          "path": "hc/lib/date.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import date, datetime, timedelta, timezone\n4: from zoneinfo import ZoneInfo\n5: \n6: from django.utils.timezone import now\n7: \n8: \n9: class Unit:\n10:     def __init__(self, name: str, nsecs: int):\n11:         self.name = name\n12:         self.plural = name + \"s\"\n13:         self.nsecs = nsecs\n14: \n15: \n16: SECOND = Unit(\"second\", 1)\n17: MINUTE = Unit(\"minute\", 60)\n18: HOUR = Unit(\"hour\", MINUTE.nsecs * 60)\n19: DAY = Unit(\"day\", HOUR.nsecs * 24)\n20: WEEK = Unit(\"week\", DAY.nsecs * 7)\n21: \n22: \n23: def format_duration(duration: timedelta) -> str:\n24:     remaining_seconds = int(duration.total_seconds())\n25: \n26:     result = []\n27: \n28:     for unit in (WEEK, DAY, HOUR, MINUTE):\n29:         if unit == WEEK and remaining_seconds % unit.nsecs != 0:\n30:             # Say \"8 days\" instead of \"1 week 1 day\"\n31:             continue\n32: \n33:         v, remaining_seconds = divmod(remaining_seconds, unit.nsecs)\n34:         if v == 1:\n35:             result.append(f\"1 {unit.name}\")\n36:         elif v > 1:\n37:             result.append(f\"{v} {unit.plural}\")\n38: \n39:     return \" \".join(result)\n40: \n41: \n42: def format_hms(duration: timedelta) -> str:\n43:     total_seconds = duration.total_seconds()\n44:     if 0.01 <= total_seconds < 1:\n45:         return f\"{total_seconds:.2f} sec\"\n46: \n47:     total_seconds = int(total_seconds)\n48:     result = []\n49: \n50:     mins, secs = divmod(total_seconds, 60)\n51:     h, mins = divmod(mins, 60)\n52: \n53:     if h:\n54:         result.append(f\"{h} h\")\n55: \n56:     if h or mins:\n57:         result.append(f\"{mins} min\")\n58: \n59:     result.append(f\"{secs} sec\")\n60: \n61:     return \" \".join(result)\n62: \n63: \n64: def format_approx_duration(duration: timedelta) -> str:\n65:     total_seconds = int(duration.total_seconds())\n66: \n67:     mins, secs = divmod(total_seconds, 60)\n68:     hours, mins = divmod(mins, 60)\n69:     days, hours = divmod(hours, 24)\n70: \n71:     if days == 1:\n72:         return f\"1 day {hours} h\"\n73: \n74:     if days:\n75:         return f\"{days} days {hours} h\"\n76: \n77:     if hours:\n78:         return f\"{hours} h {mins} min\"\n79: \n80:     return f\"{mins} min {secs} sec\"\n81: \n82: \n83: def month_boundaries(months: int, tzstr: str) -> list[datetime]:\n84:     \"\"\"Return month start times in descending order starting from the current month.\"\"\"\n85:     tz = ZoneInfo(tzstr)\n86:     result: list[datetime] = []\n87: \n88:     now_value = now().astimezone(tz)\n89:     y, m = now_value.year, now_value.month\n90:     for x in range(0, months):\n91:         result.append(datetime(y, m, 1, tzinfo=tz))\n92: \n93:         m -= 1\n94:         if m == 0:\n95:             m = 12\n96:             y = y - 1\n97: \n98:     return result\n99: \n100: \n101: def week_boundaries(weeks: int, tzstr: str) -> list[datetime]:\n102:     \"\"\"Return week start times in descending order starting from the current week.\"\"\"\n103:     tz = ZoneInfo(tzstr)\n104:     result: list[datetime] = []\n105: \n106:     today = now().astimezone(tz).date()\n107:     needle = today - timedelta(days=today.weekday())\n108:     for x in range(0, weeks):\n109:         result.append(datetime(needle.year, needle.month, needle.day, tzinfo=tz))\n110:         needle -= timedelta(days=7)\n111: \n112:     return result\n113: \n114: \n115: def day_boundaries(days: int, tzstr: str) -> list[datetime]:\n116:     \"\"\"Return day start times in descending order starting from today.\"\"\"\n117:     tz = ZoneInfo(tzstr)\n118:     result: list[datetime] = []\n119: \n120:     needle = now().astimezone(tz).date()\n121:     for x in range(0, days):\n122:         result.append(datetime(needle.year, needle.month, needle.day, tzinfo=tz))\n123:         needle -= timedelta(days=1)\n124: \n125:     return result\n126: \n127: \n128: def seconds_in_month(d: date, tzstr: str) -> float:\n129:     tz = ZoneInfo(tzstr)\n130:     start = datetime(d.year, d.month, 1, tzinfo=tz)\n131:     start_utc = start.astimezone(timezone.utc)\n132: \n133:     y, m = d.year, d.month\n134:     m += 1\n135:     if m > 12:\n136:         y += 1\n137:         m = 1\n138: \n139:     end = datetime(y, m, 1, tzinfo=tz)\n140:     end_utc = end.astimezone(timezone.utc)\n141:     return (end_utc - start_utc).total_seconds()"
+      },
+      {
+        "id": "call_9a6d0aa381f44277a61a711d8f8f4ca0",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/po/templates/pushover_message.html"
+        },
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}The check <b>{{ check.name_then_code }}</b> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% endline %}\n6: {% endif %}\n7: \n8: {% line %}{% endline %}\n9: \n10: {% if check.project.name %}\n11: {% line %}<b>Project:</b> {{ check.project.name }}{% endline %}\n12: {% endif %}\n13: \n14: {% if check.tags_list %}\n15: {% line %}<b>Tags:</b> {{ check.tags_list|join:\", \" }}{% endline %}\n16: {% endif %}\n17: \n18: {% if check.kind == \"simple\" %}\n19: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}\n20: {% endif %}\n21: \n22: {% if check.kind == \"cron\" or check.kind == \"oncalendar\" %}\n23: {% line %}<b>Schedule:</b> <code>{{ check.schedule }}</code>{% endline %}\n24: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\n25: {% endif %}\n26: \n27: {% line %}<b>Total Pings:</b> {% if ping %}{{ ping.n }}{% else %}0{% endif %}{% endline %}\n28: \n29: {% if ping is None %}\n30: {% line %}<b>Last Ping:</b> Never{% endline %}\n31: {% else %}\n32: {% line %}<b>Last Ping:</b> {{ ping.get_kind_display }}, {{ ping.created|naturaltime }}{% endline %}\n33: {% endif %}\n34: \n35: {% if down_checks is not None %}\n36:     {% line %}{% endline %}\n37:     {% if down_checks %}\n38:         {% if down_checks|length > 10 %}\n39:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\n40:         {% else %}\n41:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\n42:             {% for c in down_checks %}\n43:                 {% line %}• <b>{{ c.name_then_code }}</b> (last ping: {{ c.last_ping|naturaltime|default:\"never\" }}){% endline %}\n44:             {% endfor %}\n45:         {% endif %}\n46:     {% else %}\n47:         {% line %}All the other checks are up.{% endline %}\n48:     {% endif %}\n49: {% endif %}\n50: {% endlinemode %}"
+      },
+      {
+        "id": "call_284c40acbb2d45ebad73b3a3b87c1ee7",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/signal/templates/signal_message.html"
+        },
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}The check <b>{{ check.name_then_code }}</b> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% endline %}\n6: {% endif %}\n7: \n8: {% line %}{% endline %}\n9: \n10: {% if check.project.name %}\n11: {% line %}<b>Project:</b> {{ check.project.name }}{% endline %}\n12: {% endif %}\n13: \n14: {% if check.tags_list %}\n15: {% line %}<b>Tags:</b> {{ check.tags_list|join:\", \" }}{% endline %}\n16: {% endif %}\n17: \n18: {% if check.kind == \"simple\" %}\n19: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}\n20: {% endif %}\n21: \n22: {% if check.kind == \"cron\" or check.kind == \"oncalendar\" %}\n23: {% line %}<b>Schedule:</b> <code>{{ check.schedule }}</code>{% endline %}\n24: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\n25: {% endif %}\n26: \n27: {% line %}<b>Total Pings:</b> {% if ping %}{{ ping.n }}{% else %}0{% endif %}{% endline %}\n28: \n29: {% if ping is None %}\n30: {% line %}<b>Last Ping:</b> Never{% endline %}\n31: {% else %}\n32: {% line %}<b>Last Ping:</b> {{ ping.get_kind_display }}, {{ ping.created|naturaltime }}{% endline %}\n33: {% endif %}\n34: \n35: {% if down_checks is not None %}\n36:     {% line %}{% endline %}\n37:     {% if down_checks %}\n38:         {% if down_checks|length > 10 %}\n39:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\n40:         {% else %}\n41:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\n42:             {% for c in down_checks %}\n43:                 {% line %}• <b>{{ c.name_then_code|safe }}</b> (last ping: {{ c.last_ping|naturaltime|default:\"never\" }}){% endline %}\n44:             {% endfor %}\n45:         {% endif %}\n46:     {% else %}\n47:         {% line %}All the other checks are up.{% endline %}\n48:     {% endif %}\n49: {% endif %}\n50: {% endlinemode %}"
+      },
+      {
+        "id": "call_48c1931ef8a04ed597e5a2b797b02a5e",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/management/commands/sendalerts.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: import signal\n5: import time\n6: from argparse import ArgumentParser\n7: from concurrent.futures import Future, ThreadPoolExecutor\n8: from datetime import timedelta as td\n9: from threading import BoundedSemaphore\n10: from types import FrameType\n11: from typing import Any\n12: \n13: from django.conf import settings\n14: from django.core.management.base import BaseCommand\n15: from django.db import close_old_connections, connection\n16: from django.utils.timezone import now\n17: \n18: from hc.api.models import Check, Flip\n19: from hc.lib.statsd import statsd\n20: \n21: logger = logging.getLogger(\"hc\")\n22: \n23: \n24: def notify(flip: Flip) -> str | None:\n25:     # This is run via ThreadPoolExecutor. The thread may already have an open\n26:     # db connection. If notify has not run recently then the db connection may have\n27:     # timed out. We call close_old_connections() to make sure we have a working db\n28:     # connection. The if condition makes sure this does not run during tests.\n29:     if not connection.in_atomic_block:\n30:         close_old_connections()\n31: \n32:     # Set or clear dates for followup nags\n33:     check = flip.owner\n34:     check.project.update_next_nag_dates()\n35:     channels = flip.select_channels()\n36:     if not channels:\n37:         return None\n38: \n39:     send_start = now()\n40:     logs = [f\"{check.code} goes {flip.new_status}\"]\n41:     for ch in channels:\n42:         notify_start = time.time()\n43:         error = ch.notify(flip)\n44:         secs = time.time() - notify_start\n45:         code8 = str(ch.code)[:8]\n46:         if error:\n47:             logs.append(f\"  {code8} ({ch.kind}) Error in {secs:.1f}s: {error}\")\n48:             statsd.incr(f\"hc.notifications.{ch.kind}.fail\")\n49:         else:\n50:             logs.append(f\"  {code8} ({ch.kind}) OK in {secs:.1f}s\")\n51:             statsd.incr(f\"hc.notifications.{ch.kind}.success\")\n52: \n53:     statsd.timing(\"hc.sendalerts.dwellTime\", send_start - flip.created)\n54:     statsd.timing(\"hc.sendalerts.sendTime\", now() - send_start)\n55:     return \"\\n\".join(logs)\n56: \n57: \n58: class Command(BaseCommand):\n59:     help = \"Sends UP/DOWN email alerts\"\n60: \n61:     def __init__(self, *args: Any, **kwargs: Any):\n62:         super().__init__(*args, **kwargs)\n63:         self.executor = ThreadPoolExecutor(max_workers=10)\n64:         self.seats = BoundedSemaphore(10)\n65:         self.shutdown = False\n66: \n67:     def add_arguments(self, parser: ArgumentParser) -> None:\n68:         parser.add_argument(\n69:             \"--num-workers\",\n70:             type=int,\n71:             default=1,\n72:             help=\"The number of concurrent worker processes to use\",\n73:         )\n74: \n75:         parser.add_argument(\n76:             \"--pool\",\n77:             action=\"store_true\",\n78:             help=\"Use DB connection pool (PostgreSQL-only)\",\n79:         )\n80: \n81:     def on_notify_done(self, future: Future[str | None]) -> None:\n82:         self.seats.release()\n83: \n84:         try:\n85:             if logs := future.result():\n86:                 self.stdout.write(logs)\n87:         except Exception as exc:\n88:             logger.error(\"Exception in notify\", exc_info=exc)\n89:             raise exc\n90: \n91:     def process_one_flip(self) -> bool:\n92:         \"\"\"Find unprocessed flip, send notifications.\n93: \n94:         Return True if the main loop should continue right away.\n95: \n96:         Return False if the main loop should  wait a bit before continuing.\n97:         (because either all workers are currently busy or there are currently no\n98:         unprocessed flips in the database).\n99: \n100:         \"\"\"\n101: \n102:         if not self.seats.acquire(timeout=1):\n103:             return False  # Workers busy, main thread should wait a bit\n104: \n105:         flip = Flip.objects.filter(processed=None).first()\n106:         if flip is None:\n107:             self.seats.release()\n108:             return False  # No work found, main thread should wait a bit\n109: \n110:         # Mark the flip as processed:\n111:         q = Flip.objects.filter(id=flip.id, processed=None)\n112:         num_updated = q.update(processed=now())\n113:         if num_updated != 1:\n114:             self.seats.release()\n115:             # Nothing got updated: another sendalerts process got there first.\n116:             return True\n117: \n118:         statsd.incr(\"hc.sendalerts.processFlip\")\n119:         f = self.executor.submit(notify, flip)\n120:         f.add_done_callback(self.on_notify_done)\n121:         return True\n122: \n123:     def handle_going_down(self) -> bool:\n124:         \"\"\"Process a single check going down.\n125: \n126:         1. Find a check with alert_after in the past, and status other than \"down\".\n127:         2. Calculate its current status.\n128:         3. If calculation throws an exception, push alert_after forward and re-raise.\n129:         4. If the current status is not \"down\", update alert_after and return.\n130:         5. Update the check's status in the database to \"down\".\n131:         6. If exactly 1 row gets updated, create a Flip object.\n132: \n133:         \"\"\"\n134: \n135:         q = Check.objects.filter(alert_after__lt=now()).exclude(status=\"down\")\n136:         # Sort by alert_after, to avoid unnecessary sorting by id:\n137:         check = q.order_by(\"alert_after\").first()\n138:         if check is None:\n139:             return False\n140: \n141:         old_status = check.status\n142:         q = Check.objects.filter(id=check.id, status=old_status)\n143: \n144:         try:\n145:             status = check.get_status()\n146:         except Exception as e:\n147:             # Make sure we don't trip on this check again for an hour:\n148:             # Otherwise sendalerts may end up in a crash loop.\n149:             q.update(alert_after=now() + td(hours=1))\n150:             # Then re-raise the exception:\n151:             raise e\n152: \n153:         if status != \"down\":\n154:             # It is not down yet. Update alert_after\n155:             q.update(alert_after=check.going_down_after())\n156:             return True\n157: \n158:         flip_time = check.going_down_after()\n159:         # In theory, going_down_after() can return None, but:\n160:         # get_status() just reported status \"down\", so \"going_down_after()\"\n161:         # must be able to calculate precisely when the check's state flipped.\n162:         assert flip_time\n163: \n164:         # Atomically update status\n165:         num_updated = q.update(alert_after=None, status=\"down\")\n166:         if num_updated != 1:\n167:             # Nothing got updated: another worker process got there first.\n168:             return True\n169: \n170:         flip = Flip(owner=check)\n171:         flip.created = flip_time\n172:         flip.old_status = old_status\n173:         flip.new_status = \"down\"\n174:         flip.reason = \"timeout\"\n175:         flip.save()\n176: \n177:         return True\n178: \n179:     def on_signal(self, signum: int, frame: FrameType | None) -> None:\n180:         desc = signal.strsignal(signum)\n181:         self.stdout.write(f\"{desc}, finishing...\\n\")\n182:         self.shutdown = True\n183: \n184:     def handle(self, num_workers: int, pool: bool, **options: Any) -> str:\n185:         db = settings.DATABASES[\"default\"]\n186:         if \"OPTIONS\" in db and \"application_name\" in db[\"OPTIONS\"]:\n187:             db[\"OPTIONS\"][\"application_name\"] = \"sendalerts\"\n188: \n189:         if pool:\n190:             self.stdout.write(\n191:                 \"WARNING: The --pool argument is not supported any more and will be ignored.\\n\"\n192:             )\n193: \n194:         self.seats = BoundedSemaphore(num_workers)\n195:         self.executor = ThreadPoolExecutor(max_workers=num_workers)\n196: \n197:         signal.signal(signal.SIGTERM, self.on_signal)\n198:         signal.signal(signal.SIGINT, self.on_signal)\n199: \n200:         self.stdout.write(\"sendalerts is now running\\n\")\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_eaf6bfbdcc734d4da70aed0801b7b9de",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/telegram/tests/test_notify.py",
+          "start_line": 185
+        },
+        "result": "185:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n186:     def test_it_shows_all_other_checks_up_note(self, mock_post: Mock) -> None:\n187:         mock_post.return_value.status_code = 200\n188: \n189:         other = Check(project=self.project)\n190:         other.name = \"Foobar\"\n191:         other.status = \"up\"\n192:         other.last_ping = now() - td(minutes=61)\n193:         other.save()\n194: \n195:         self.channel.notify(self.flip)\n196: \n197:         payload = mock_post.call_args.kwargs[\"json\"]\n198:         self.assertIn(\"All the other checks are up.\", payload[\"text\"])\n199: \n200:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n201:     def test_it_lists_other_down_checks(self, mock_post: Mock) -> None:\n202:         mock_post.return_value.status_code = 200\n203: \n204:         other = Check(project=self.project)\n205:         other.name = \"Foobar\"\n206:         other.status = \"down\"\n207:         other.last_ping = now() - td(minutes=61)\n208:         other.save()\n209: \n210:         self.channel.notify(self.flip)\n211: \n212:         payload = mock_post.call_args.kwargs[\"json\"]\n213:         self.assertIn(\"The following checks are also down\", payload[\"text\"])\n214:         self.assertIn(\"Foobar\", payload[\"text\"])\n215:         self.assertIn(\"(last ping: an hour ago)\", payload[\"text\"])\n216:         self.assertIn(other.cloaked_url(), payload[\"text\"])\n217: \n218:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n219:     def test_it_handles_other_checks_with_no_last_ping(self, mock_post: Mock) -> None:\n220:         mock_post.return_value.status_code = 200\n221: \n222:         Check.objects.create(project=self.project, status=\"down\")\n223: \n224:         self.channel.notify(self.flip)\n225: \n226:         payload = mock_post.call_args.kwargs[\"json\"]\n227:         self.assertIn(\"(last ping: never)\", payload[\"text\"])\n228: \n229:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n230:     def test_it_does_not_show_more_than_10_other_checks(self, mock_post: Mock) -> None:\n231:         mock_post.return_value.status_code = 200\n232: \n233:         for i in range(0, 11):\n234:             other = Check(project=self.project)\n235:             other.name = f\"Foobar #{i}\"\n236:             other.status = \"down\"\n237:             other.last_ping = now() - td(minutes=61)\n238:             other.save()\n239: \n240:         self.channel.notify(self.flip)\n241: \n242:         payload = mock_post.call_args.kwargs[\"json\"]\n243:         self.assertNotIn(\"Foobar\", payload[\"text\"])\n244:         self.assertIn(\"11 other checks are also down.\", payload[\"text\"])\n245: \n246:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n247:     def test_it_disables_channel_on_403_group_deleted(self, mock_post: Mock) -> None:\n248:         mock_post.return_value.status_code = 403\n249:         mock_post.return_value.content = b\"\"\"{\n250:             \"description\": \"Forbidden: the group chat was deleted\"\n251:         }\"\"\"\n252: \n253:         self.channel.notify(self.flip)\n254:         self.channel.refresh_from_db()\n255:         self.assertTrue(self.channel.disabled)\n256: \n257:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n258:     def test_it_disables_channel_on_403_bot_blocked(self, mock_post: Mock) -> None:\n259:         mock_post.return_value.status_code = 403\n260:         mock_post.return_value.content = b\"\"\"{\n261:             \"description\": \"Forbidden: bot was blocked by the user\"\n262:         }\"\"\"\n263: \n264:         self.channel.notify(self.flip)\n265:         self.channel.refresh_from_db()\n266:         self.assertTrue(self.channel.disabled)\n267: \n268:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n269:     def test_it_disables_channel_on_403_deactivated(self, mock_post: Mock) -> None:\n270:         mock_post.return_value.status_code = 403\n271:         mock_post.return_value.content = b\"\"\"{\n272:             \"description\": \"Forbidden: user is deactivated\"\n273:         }\"\"\"\n274: \n275:         self.channel.notify(self.flip)\n276:         self.channel.refresh_from_db()\n277:         self.assertTrue(self.channel.disabled)\n278: \n279:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n280:     def test_it_shows_last_ping_body(self, mock_post: Mock) -> None:\n281:         mock_post.return_value.status_code = 200\n282: \n283:         self.ping.body_raw = b\"Hello World\"\n284:         self.ping.save()\n285: \n286:         self.channel.notify(self.flip)\n287: \n288:         payload = mock_post.call_args.kwargs[\"json\"]\n289:         self.assertIn(\"<b>Last Ping Body:</b>\\n\", payload[\"text\"])\n290:         self.assertIn(\"Hello World\", payload[\"text\"])\n291: \n292:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n293:     def test_it_shows_truncated_last_ping_body(self, mock_post: Mock) -> None:\n294:         mock_post.return_value.status_code = 200\n295: \n296:         self.ping.body_raw = b\"Hello World\" * 100\n297:         self.ping.save()\n298: \n299:         self.channel.notify(self.flip)\n300: \n301:         payload = mock_post.call_args.kwargs[\"json\"]\n302:         self.assertIn(\"[truncated]\", payload[\"text\"])\n303: \n304:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n305:     def test_it_escapes_html(self, mock_post: Mock) -> None:\n306:         mock_post.return_value.status_code = 200\n307: \n308:         self.ping.body_raw = b\"<b>bold</b>\\nfoo & bar\"\n309:         self.ping.save()\n310: \n311:         self.channel.notify(self.flip)\n312: \n313:         payload = mock_post.call_args.kwargs[\"json\"]\n314:         self.assertIn(\"&lt;b&gt;bold&lt;/b&gt;\\n\", payload[\"text\"])\n315:         self.assertIn(\"foo &amp; bar\", payload[\"text\"])"
+      },
+      {
+        "id": "call_1741a7699cc14d6db9160048051354e1",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/telegram/tests/test_add.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from django.core import signing\n6: from django.test.utils import override_settings\n7: \n8: from hc.api.models import Channel\n9: from hc.lib.typealias import JSONList\n10: from hc.test import BaseTestCase\n11: \n12: \n13: @override_settings(TELEGRAM_TOKEN=\"fake-token\", TELEGRAM_BOT_NAME=\"ExampleBot\")\n14: class AddTelegramTestCase(BaseTestCase):\n15:     url = \"/integrations/add_telegram/\"\n16:     bot_url = \"/integrations/telegram/bot/\"\n17: \n18:     def test_instructions_work(self) -> None:\n19:         self.client.login(username=\"alice@example.org\", password=\"password\")\n20:         r = self.client.get(self.url)\n21:         self.assertContains(r, \"start@ExampleBot\")\n22: \n23:     @override_settings(TELEGRAM_TOKEN=None)\n24:     def test_it_requires_token(self) -> None:\n25:         payload = signing.dumps({\"id\": 123, \"type\": \"group\", \"name\": \"My Group\"})\n26: \n27:         self.client.login(username=\"alice@example.org\", password=\"password\")\n28:         r = self.client.get(self.url + \"?\" + payload)\n29:         self.assertEqual(r.status_code, 404)\n30: \n31:     def test_it_shows_confirmation(self) -> None:\n32:         payload = signing.dumps({\"id\": 123, \"type\": \"group\", \"name\": \"My Group\"})\n33: \n34:         self.client.login(username=\"alice@example.org\", password=\"password\")\n35:         r = self.client.get(self.url + \"?\" + payload)\n36:         self.assertContains(r, \"My Group\")\n37: \n38:     def test_it_works(self) -> None:\n39:         payload = signing.dumps({\"id\": 123, \"type\": \"group\", \"name\": \"My Group\"})\n40: \n41:         self.client.login(username=\"alice@example.org\", password=\"password\")\n42:         form = {\"project\": str(self.project.code)}\n43:         r = self.client.post(self.url + \"?\" + payload, form)\n44:         self.assertRedirects(r, self.channels_url)\n45: \n46:         c = Channel.objects.get()\n47:         self.assertEqual(c.kind, \"telegram\")\n48:         self.assertEqual(c.telegram.id, 123)\n49:         self.assertEqual(c.telegram.type, \"group\")\n50:         self.assertEqual(c.telegram.name, \"My Group\")\n51:         self.assertEqual(c.telegram.thread_id, None)\n52:         self.assertEqual(c.project, self.project)\n53: \n54:     def test_it_saves_thread_id(self) -> None:\n55:         payload = signing.dumps(\n56:             {\"id\": 123, \"type\": \"group\", \"name\": \"My Group\", \"thread_id\": 456}\n57:         )\n58: \n59:         self.client.login(username=\"alice@example.org\", password=\"password\")\n60:         form = {\"project\": str(self.project.code)}\n61:         r = self.client.post(self.url + \"?\" + payload, form)\n62:         self.assertRedirects(r, self.channels_url)\n63: \n64:         c = Channel.objects.get()\n65:         self.assertEqual(c.kind, \"telegram\")\n66:         self.assertEqual(c.telegram.id, 123)\n67:         self.assertEqual(c.telegram.thread_id, 456)\n68: \n69:     def test_it_handles_bad_signature(self) -> None:\n70:         self.client.login(username=\"alice@example.org\", password=\"password\")\n71:         r = self.client.get(self.url + \"?bad-signature\")\n72:         self.assertContains(r, \"Incorrect Link\")\n73: \n74:         self.assertFalse(Channel.objects.exists())\n75: \n76:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n77:     def test_bot_sends_invite(self, mock_request: Mock) -> None:\n78:         mock_request.return_value.status_code = 200\n79: \n80:         data = {\n81:             \"message\": {\n82:                 \"chat\": {\"id\": 123, \"title\": \"My Group\", \"type\": \"group\"},\n83:                 \"text\": \"/start\",\n84:             }\n85:         }\n86:         r = self.client.post(self.bot_url, data, content_type=\"application/json\")\n87:         self.assertEqual(r.status_code, 200)\n88:         mock_request.assert_called_once()\n89:         args, kwargs = mock_request.call_args\n90:         self.assertEqual(kwargs[\"json\"][\"chat_id\"], 123)\n91:         self.assertIsNone(kwargs[\"json\"][\"message_thread_id\"])\n92: \n93:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n94:     def test_bot_sends_invite_to_thread(self, mock_request: Mock) -> None:\n95:         mock_request.return_value.status_code = 200\n96: \n97:         data = {\n98:             \"message\": {\n99:                 \"chat\": {\"id\": 123, \"title\": \"My Group\", \"type\": \"supergroup\"},\n100:                 \"text\": \"/start\",\n101:                 \"message_thread_id\": 456,\n102:             }\n103:         }\n104:         r = self.client.post(self.bot_url, data, content_type=\"application/json\")\n105:         self.assertEqual(r.status_code, 200)\n106:         mock_request.assert_called_once()\n107:         args, kwargs = mock_request.call_args\n108:         self.assertEqual(kwargs[\"json\"][\"chat_id\"], 123)\n109:         self.assertEqual(kwargs[\"json\"][\"message_thread_id\"], 456)\n110: \n111:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n112:     def test_bot_handles_channel_post(self, mock_request: Mock) -> None:\n113:         mock_request.return_value.status_code = 200\n114: \n115:         data = {\n116:             \"channel_post\": {\n117:                 \"chat\": {\"id\": 123, \"title\": \"My Group\", \"type\": \"channel\"},\n118:                 \"text\": \"/start\",\n119:             }\n120:         }\n121:         r = self.client.post(self.bot_url, data, content_type=\"application/json\")\n122:         self.assertEqual(r.status_code, 200)\n123:         mock_request.assert_called_once()\n124: \n125:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n126:     def test_bot_handles_bad_message(self, mock_get: Mock) -> None:\n127:         samples: JSONList = [\"\", \"{}\"]\n128: \n129:         # text is missing\n130:         samples.append({\"message\": {\"chat\": {\"id\": 123, \"type\": \"group\"}}})\n131: \n132:         # bad chat type\n133:         samples.append(\n134:             {\"message\": {\"chat\": {\"id\": 123, \"type\": \"invalid\"}, \"text\": \"/start\"}}\n135:         )\n136: \n137:         # bad message_thread_id\n138:         samples.append(\n139:             {\n140:                 \"message\": {\n141:                     \"chat\": {\"id\": 123, \"type\": \"group\"},\n142:                     \"text\": \"/start\",\n143:                     \"message_thread_id\": \"not-integer\",\n144:                 }\n145:             }\n146:         )\n147: \n148:         for sample in samples:\n149:             r = self.client.post(self.bot_url, sample, content_type=\"application/json\")\n150:             if sample == \"\":\n151:                 # Bad JSON payload\n152:                 self.assertEqual(r.status_code, 400)\n153:             else:\n154:                 # JSON decodes but message structure not recognized\n155:                 self.assertEqual(r.status_code, 200)\n156: \n157:         # It should not have sent an invite for any of the samples\n158:         mock_get.assert_not_called()\n159: \n160:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n161:     def test_bot_handles_send_failure(self, mock_request: Mock) -> None:\n162:         mock_request.return_value.status_code = 403\n163: \n164:         data = {\n165:             \"message\": {\n166:                 \"chat\": {\"id\": 123, \"title\": \"My Group\", \"type\": \"group\"},\n167:                 \"text\": \"/start\",\n168:             }\n169:         }\n170:         r = self.client.post(self.bot_url, data, content_type=\"application/json\")\n171: \n172:         self.assertEqual(r.status_code, 200)\n173:         mock_request.assert_called()\n174: \n175:     def test_it_requires_rw_access(self) -> None:\n176:         self.bobs_membership.role = \"r\"\n177:         self.bobs_membership.save()\n178: \n179:         payload = signing.dumps({\"id\": 123, \"type\": \"group\", \"name\": \"My Group\"})\n180: \n181:         self.client.login(username=\"bob@example.org\", password=\"password\")\n182:         form = {\"project\": str(self.project.code)}\n183:         r = self.client.post(self.url + \"?\" + payload, form)\n184:         self.assertEqual(r.status_code, 403)"
+      },
+      {
+        "id": "call_073bc40b8d454206a53bd6b01ac1fe09",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/templatetags/hc_extras.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import re\n4: from datetime import datetime, timedelta\n5: from typing import TYPE_CHECKING, Any\n6: from urllib.parse import urlparse\n7: from uuid import UUID\n8: \n9: from django import template\n10: from django.conf import settings\n11: from django.http import HttpRequest\n12: from django.templatetags.static import static\n13: from django.utils.html import escape, format_html\n14: from django.utils.safestring import SafeString, mark_safe\n15: from django.utils.timezone import now\n16: from hc.lib.date import format_approx_duration, format_duration, format_hms\n17: from hc.lib.urls import absolute_url\n18: \n19: if TYPE_CHECKING:\n20:     from hc.api.models import Check\n21: \n22: \n23: register = template.Library()\n24: \n25: \n26: @register.filter\n27: def hc_duration(d: timedelta) -> str:\n28:     return format_duration(d)\n29: \n30: \n31: @register.filter\n32: def hc_approx_duration(d: timedelta) -> str:\n33:     return format_approx_duration(d)\n34: \n35: \n36: @register.filter\n37: def hms(d: datetime | timedelta) -> str:\n38:     if isinstance(d, datetime):\n39:         return format_hms(now() - d)\n40: \n41:     return format_hms(d)\n42: \n43: \n44: @register.simple_tag\n45: def site_name() -> str:\n46:     return settings.SITE_NAME\n47: \n48: \n49: @register.simple_tag\n50: def support_email() -> str | None:\n51:     return settings.SUPPORT_EMAIL\n52: \n53: \n54: @register.simple_tag\n55: def absolute_site_logo_url() -> str:\n56:     \"\"\"Return absolute URL to site's logo.\n57: \n58:     Uses settings.SITE_LOGO_URL if set, uses\n59:     /static/img/logo.png as fallback.\n60:     \"\"\"\n61:     url = settings.SITE_LOGO_URL or static(\"img/logo.png\")\n62:     if url.startswith(\"/\"):\n63:         url = absolute_url(url)\n64: \n65:     return url\n66: \n67: \n68: @register.filter\n69: def mangle_link(s: str) -> SafeString:\n70:     return mark_safe(escape(s).replace(\".\", \"<span>.</span>\"))\n71: \n72: \n73: @register.simple_tag\n74: def site_root() -> str:\n75:     return settings.SITE_ROOT\n76: \n77: \n78: @register.simple_tag\n79: def site_hostname() -> str:\n80:     return urlparse(settings.SITE_ROOT).netloc\n81: \n82: \n83: @register.simple_tag\n84: def site_version() -> str:\n85:     return settings.VERSION\n86: \n87: \n88: @register.simple_tag\n89: def debug_warning() -> str:\n90:     if settings.DEBUG:\n91:         return mark_safe(\n92:             \"\"\"\n93:             <div id=\"debug-warning\">\n94:             Running in debug mode, do not use in production.\n95:             </div>\n96:         \"\"\"\n97:         )\n98: \n99:     if settings.SECRET_KEY == \"---\":\n100:         return mark_safe(\n101:             \"\"\"\n102:             <div id=\"debug-warning\">\n103:             Running with an insecure SECRET_KEY value, do not use in production.\n104:             </div>\n105:         \"\"\"\n106:         )\n107: \n108:     return \"\"\n109: \n110: \n111: def naturalize_int_match(match: re.Match[str]) -> str:\n112:     n = int(match.group(0))\n113:     return f\"{n:08}\"\n114: \n115: \n116: def natural_name_key(check: Check) -> str:\n117:     s = check.name.lower().strip()\n118:     return re.sub(r\"\\d+\", naturalize_int_match, s)\n119: \n120: \n121: def last_ping_key(check: Check) -> str:\n122:     return check.last_ping.isoformat() if check.last_ping else \"9999\"\n123: \n124: \n125: def not_down_key(check: Check) -> bool:\n126:     return check.cached_status != \"down\"\n127: \n128: \n129: @register.filter\n130: def sortchecks(checks: list[Check], key: str) -> list[Check]:\n131:     \"\"\"Sort the list of checks in-place by given key, then by status=down.\"\"\"\n132: \n133:     if key == \"created\":\n134:         checks.sort(key=lambda check: check.created)\n135:     elif key.endswith(\"name\"):\n136:         checks.sort(key=natural_name_key, reverse=key.startswith(\"-\"))\n137:     elif key.endswith(\"last_ping\"):\n138:         checks.sort(key=last_ping_key, reverse=key.startswith(\"-\"))\n139: \n140:     # Move failed checks to the beginning. Sorts in python are stable\n141:     # so this does not mess up the previous sort.\n142:     checks.sort(key=not_down_key)\n143: \n144:     return checks\n145: \n146: \n147: def downtime_key(check: Check) -> timedelta:\n148:     assert check.past_downtimes\n149:     return check.past_downtimes[-1].duration\n150: \n151: \n152: @register.filter\n153: def sortbydowntime(checks: list[Check]) -> list[Check]:\n154:     \"\"\"Sort the list of checks in-place by downtime (descending), then by name.\"\"\"\n155: \n156:     checks.sort(key=natural_name_key)\n157:     checks.sort(key=downtime_key, reverse=True)\n158:     return checks\n159: \n160: \n161: @register.filter\n162: def num_down_title(num_down: int) -> str:\n163:     if num_down:\n164:         return f\"{num_down} down – {settings.SITE_NAME}\"\n165:     else:\n166:         return settings.SITE_NAME\n167: \n168: \n169: @register.filter\n170: def down_title(check: Check) -> str:\n171:     \"\"\"Prepare title tag for the Details page.\n172: \n173:     If the check is down, return \"DOWN - Name - site_name\".\n174:     Otherwise, return \"Name - site_name\".\n175: \n176:     \"\"\"\n177: \n178:     s = \"%s – %s\" % (check.name_then_code(), settings.SITE_NAME)\n179:     if check.get_status() == \"down\":\n180:         s = \"DOWN – \" + s\n181: \n182:     return s\n183: \n184: \n185: @register.filter\n186: def break_underscore(s: str) -> str:\n187:     \"\"\"Add zero-width-space characters after underscores.\"\"\"\n188: \n189:     if len(s) > 30:\n190:         s = s.replace(\"_\", \"_\\u200b\")\n191: \n192:     return s\n193: \n194: \n195: @register.filter\n196: def format_headers(headers: dict[str, str]) -> str:\n197:     return \"\\n\".join(\"%s: %s\" % (k, v) for k, v in headers.items())\n198: \n199: \n200: @register.simple_tag\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_762df9673455452ca5fd1299722d2c46",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/templatetags/linemode.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django import template\n4: from django.template import Context, Node, NodeList, TemplateSyntaxError\n5: from django.template.base import Parser, Token\n6: \n7: register = template.Library()\n8: \n9: \n10: class LineModeNode(Node):\n11:     def __init__(self, nodelist: NodeList) -> None:\n12:         self.nodelist = nodelist\n13: \n14:     def render(self, context: Context) -> str:\n15:         context[\"__lines__\"] = []\n16:         self.nodelist.render(context)\n17:         return \"\\n\".join(context[\"__lines__\"])\n18: \n19: \n20: @register.tag\n21: def linemode(parser: Parser, token: Token) -> LineModeNode:\n22:     \"\"\"Skip content outside {% line %} blocks.\n23: \n24:     Intended to be used for precise control of whitespace and newlines.\n25:     Example usage::\n26: \n27:         {% linemode %}\n28:             {% line %}Line one.{% endline %}\n29:             This content will be ignored.\n30:             {% if True %}\n31:                 {% line %}Line two.{% endline %}\n32:             {% endif %}\n33:         {% endlinemode %}\n34: \n35:     This example returns this text::\n36: \n37:         Line one.\n38:         Line two.\n39: \n40:     \"\"\"\n41: \n42:     nodelist = parser.parse((\"endlinemode\",))\n43:     parser.delete_first_token()\n44:     return LineModeNode(nodelist)\n45: \n46: \n47: @register.simple_block_tag(takes_context=True)\n48: def line(context: Context, content: str) -> str:\n49:     if \"__lines__\" not in context:\n50:         raise TemplateSyntaxError(\"The line tag used without outer linemode tags\")\n51: \n52:     context[\"__lines__\"].append(content)\n53:     return \"\""
+      },
+      {
+        "id": "call_8793ccfeb2254e2aa1dc7956d061149e",
+        "name": "search_code",
+        "args": {
+          "text": "past_downtimes",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/models.py:251:                 check.past_downtimes = downtimes[:-1]\nhc/accounts/models.py:252:                 if count := check.past_downtimes[-1].count:\nhc/api/models.py:225:     past_downtimes: list[DowntimeRecord] | None = None\nhc/front/templatetags/hc_extras.py:148:     assert check.past_downtimes\nhc/front/templatetags/hc_extras.py:149:     return check.past_downtimes[-1].duration"
+      },
+      {
+        "id": "call_d139b27270b946d4bbaf1c9a8c8c0c33",
+        "name": "search_code",
+        "args": {
+          "text": "format_approx_duration",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/front/templatetags/hc_extras.py:16: from hc.lib.date import format_approx_duration, format_duration, format_hms\nhc/front/templatetags/hc_extras.py:33:     return format_approx_duration(d)\nhc/lib/date.py:64: def format_approx_duration(duration: timedelta) -> str:\nhc/lib/tests/test_date.py:11:     format_approx_duration,\nhc/lib/tests/test_date.py:49:         s = format_approx_duration(td(days=3, hours=6, minutes=12, seconds=24))\nhc/lib/tests/test_date.py:53:         s = format_approx_duration(td(days=1, hours=6, minutes=12, seconds=24))\nhc/lib/tests/test_date.py:57:         s = format_approx_duration(td(hours=6, minutes=12, seconds=24))\nhc/lib/tests/test_date.py:61:         s = format_approx_duration(td(minutes=12, seconds=24))"
+      },
+      {
+        "id": "call_7ab66e8c776540dba5798f690204ffc5",
+        "name": "search_code",
+        "args": {
+          "text": "notify",
+          "file_pattern": "hc/integrations/telegram/**/*.py"
+        },
+        "result": "hc/integrations/telegram/tests/test_notify.py:13: class NotifyTelegramTestCase(BaseTestCase):\nhc/integrations/telegram/tests/test_notify.py:48:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:74:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:87:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:100:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:116:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:133:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:144:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:153:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:167:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:181:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:195:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:210:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:224:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:240:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:253:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:264:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:275:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:286:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:299:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:311:         self.channel.notify(self.flip)\nhc/integrations/telegram/transport.py:65:     def notify(self, flip: Flip, notification: Notification) -> None:"
+      },
+      {
+        "id": "call_723bb64c08174f95bb86f75d8bbb63d1",
+        "name": "search_code",
+        "args": {
+          "text": "Flip.objects",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/api/management/commands/sendalerts.py:105:         flip = Flip.objects.filter(processed=None).first()\nhc/api/management/commands/sendalerts.py:111:         q = Flip.objects.filter(id=flip.id, processed=None)\nhc/api/tests/test_check_model.py:379:         self.assertEqual(Flip.objects.count(), 0)\nhc/api/tests/test_check_model.py:396:         self.assertEqual(Flip.objects.count(), 1)\nhc/api/tests/test_check_model.py:413:         self.assertEqual(Flip.objects.count(), 1)\nhc/api/tests/test_get_flips.py:24:         Flip.objects.create(\nhc/api/tests/test_pause.py:30:         flip = Flip.objects.get()\nhc/api/tests/test_pause.py:127:         self.assertFalse(Flip.objects.exists())\nhc/api/tests/test_ping.py:193:         flip = Flip.objects.get()\nhc/api/tests/test_ping.py:419:         self.assertFalse(Flip.objects.exists())\nhc/api/tests/test_resume.py:28:         flip = Flip.objects.get()\nhc/api/tests/test_sendalerts.py:26:         self.assertEqual(Flip.objects.count(), 0)\nhc/api/tests/test_sendalerts.py:40:         flip = Flip.objects.get()\nhc/api/tests/test_sendalerts.py:98:         self.assertEqual(Flip.objects.count(), 0)\nhc/api/views.py:656:     flips = Flip.objects.filter(owner=check).order_by(\"-id\")\nhc/api/views.py:866:         \"num_unprocessed_flips\": Flip.objects.filter(processed__isnull=True).count(),\nhc/front/tests/test_pause.py:28:         flip = Flip.objects.get()\nhc/front/tests/test_pause.py:91:         self.assertFalse(Flip.objects.exists())\nhc/front/tests/test_resume.py:22:         flip = Flip.objects.get()\nhc/front/tests/test_resume.py:41:         self.assertFalse(Flip.objects.exists())"
+      },
+      {
+        "id": "call_3270cda46f304b7a9f66879a3bfb0517",
+        "name": "search_code",
+        "args": {
+          "text": "Last Ping",
+          "file_pattern": "hc/integrations/telegram/tests/test_notify.py"
+        },
+        "result": "hc/integrations/telegram/tests/test_notify.py:63:         self.assertIn(\"<b>Last Ping:</b> Success, 10 minutes ago\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:91:             \"<b>Last Ping:</b> Exit status 123, 10 minutes ago\", payload[\"text\"]\nhc/integrations/telegram/tests/test_notify.py:215:         self.assertIn(\"(last ping: an hour ago)\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:227:         self.assertIn(\"(last ping: never)\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:289:         self.assertIn(\"<b>Last Ping Body:</b>\\n\", payload[\"text\"])"
+      },
+      {
+        "id": "call_393d8cb7498c4cfd84d3990d29235b41",
+        "name": "search_code",
+        "args": {
+          "text": "{% load",
+          "file_pattern": "hc/integrations/telegram/**/*.html"
+        },
+        "result": "hc/integrations/telegram/templates/add_telegram.html:2: {% load compress humanize static hc_extras %}\nhc/integrations/telegram/templates/telegram_invite.html:1: {% load hc_extras %}\nhc/integrations/telegram/templates/telegram_message.html:1: {% load hc_extras humanize linemode %}{% linemode %}"
+      },
+      {
+        "id": "call_80c4e78bb461420685ea1c39d4aada84",
+        "name": "search_code",
+        "args": {
+          "text": "old_status",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/management/commands/senddeletionscheduled.py:56:             dummy_flip.old_status = \"up\"\nhc/accounts/tests/test_profile_model.py:59:         self.flip.old_status = \"new\"\nhc/api/admin.py:325:     list_display = (\"id\", \"created\", \"processed\", \"owner\", \"old_status\", \"new_status\")\nhc/api/management/commands/sendalerts.py:141:         old_status = check.status\nhc/api/management/commands/sendalerts.py:142:         q = Check.objects.filter(id=check.id, status=old_status)\nhc/api/management/commands/sendalerts.py:172:         flip.old_status = old_status\nhc/api/migrations/0045_flip.py:29:                     \"old_status\",\nhc/api/models.py:632:         for pair in q.values_list(\"created\", \"old_status\"):\nhc/api/models.py:672:         flip.old_status = self.status\nhc/api/models.py:1359:     old_status = models.CharField(max_length=8, choices=STATUSES)\nhc/api/models.py:1395:         if self.new_status == \"up\" and self.old_status in (\"new\", \"paused\"):\nhc/api/tests/test_check_model.py:258:         flip.old_status = \"up\"\nhc/api/tests/test_check_model.py:280:         flip.old_status = \"up\"\nhc/api/tests/test_check_model.py:313:         flip.old_status = \"up\"\nhc/api/tests/test_check_model.py:363:         f.old_status = \"new\"\nhc/api/tests/test_check_model.py:390:         f.old_status = \"new\"\nhc/api/tests/test_check_model.py:407:         f.old_status = \"new\"\nhc/api/tests/test_flip_model.py:21:         self.flip.old_status = \"up\"\nhc/api/tests/test_flip_model.py:43:         self.flip.old_status = \"new\"\nhc/api/tests/test_get_flips.py:27:             old_status=\"new\",\nhc/api/tests/test_metrics.py:18:         flip.old_status = \"up\"\nhc/api/tests/test_notify.py:28:         self.flip.old_status = \"new\"\nhc/api/tests/test_pause.py:31:         self.assertEqual(flip.old_status, \"up\")\nhc/api/tests/test_resume.py:29:         self.assertEqual(flip.old_status, \"paused\")\nhc/api/tests/test_sendalerts.py:60:         flip.old_status = \"down\"\nhc/api/tests/test_sendalerts.py:112:         flip.old_status = \"up\"\nhc/api/tests/test_sendalerts.py:140:         flip.old_status = \"down\"\nhc/api/tests/test_sendalerts.py:165:         flip.old_status = \"up\"\nhc/api/tests/test_sendalerts.py:181:         flip.old_status = \"up\"\nhc/api/tests/test_sendalerts.py:208:         flip.old_status = \"up\"\nhc/api/tests/test_sendalerts.py:230:         flip.old_status = \"up\"\nhc/api/tests/test_sendreports.py:48:         self.flip.old_status = \"new\"\nhc/front/tests/test_details.py:146:         f1.old_status = \"up\"\nhc/front/tests/test_details.py:153:         f2.old_status = \"down\"\nhc/front/tests/test_details.py:175:         f1.old_status = \"up\"\nhc/front/tests/test_details.py:182:         f2.old_status = \"down\"\nhc/front/tests/test_log_events.py:26:         f.old_status = \"new\"\nhc/front/tests/test_pause.py:29:         self.assertEqual(flip.old_status, \"up\")\nhc/front/tests/test_resume.py:23:         self.assertEqual(flip.old_status, \"paused\")\nhc/front/tests/test_update_timeout.py:81:         self.assertEqual(flip.old_status, \"up\")\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_fbfd90d69f27444c91411740edd505ac",
+        "name": "search_code",
+        "args": {
+          "text": "created__lt",
+          "file_pattern": "hc/integrations/**/*.py"
+        },
+        "result": "No matches for 'created__lt' in 'hc/integrations/**/*.py'."
+      },
+      {
+        "id": "call_2905e43d4ee842e9a185b739b88e9a7e",
+        "name": "search_code",
+        "args": {
+          "text": "format_duration(",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/api/admin.py:76:             return format_duration(obj.timeout)\nhc/front/templatetags/hc_extras.py:28:     return format_duration(d)\nhc/integrations/googlechat/transport.py:37:             fields.add(\"Period\", format_duration(check.timeout))\nhc/integrations/msteamsw/transport.py:78:             fields.add(\"Period:\", format_duration(check.timeout))\nhc/integrations/opsgenie/transport.py:60:                 details[\"Period\"] = format_duration(check.timeout)\nhc/integrations/pd/transport.py:33:             details[\"Period\"] = format_duration(check.timeout)\nhc/integrations/rocketchat/transport.py:39:             fields.add(\"Period\", format_duration(check.timeout))\nhc/integrations/slack/transport.py:61:             fields.add(\"Period\", format_duration(check.timeout))\nhc/lib/date.py:23: def format_duration(duration: timedelta) -> str:"
+      },
+      {
+        "id": "call_9bf62d6dbb4544d3a773969bc6a3f862",
+        "name": "search_code",
+        "args": {
+          "text": "{% line %}",
+          "file_pattern": "hc/integrations/**/*.html"
+        },
+        "result": "hc/integrations/github/templates/github_body.html:2: {% line %}The check [{{ check.name_then_code }}]({{ check.cloaked_url }}) is **DOWN**{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/github/templates/github_body.html:3: {% line %}{% endline %}\nhc/integrations/github/templates/github_body.html:6: {% line %}**Project:** {{ check.project.name }}{% endline %}\nhc/integrations/github/templates/github_body.html:10: {% line %}**Tags:** {% for tag in check.tags_list %}`{{ tag }}` {% endfor %}{% endline %}\nhc/integrations/github/templates/github_body.html:14: {% line %}**Period:** {{ check.timeout|hc_duration }}{% endline %}\nhc/integrations/github/templates/github_body.html:18: {% line %}**Schedule:** `{{ check.schedule }}`{% endline %}\nhc/integrations/github/templates/github_body.html:19: {% line %}**Time Zone:** {{ check.tz }}{% endline %}\nhc/integrations/github/templates/github_body.html:22: {% line %}**Total Pings:** {% if ping %}{{ ping.n }}{% else %}0{% endif %}{% endline %}\nhc/integrations/github/templates/github_body.html:25: {% line %}**Last Ping:** Never{% endline %}\nhc/integrations/github/templates/github_body.html:27: {% line %}**Last Ping:** {{ ping.get_kind_display }}, {{ ping.created|naturaltime }}{% endline %}\nhc/integrations/github/templates/github_body.html:31: {% line %}**Last Ping Body:**{% endline %}\nhc/integrations/github/templates/github_body.html:32: {% line %}<pre>{{ body }}</pre>{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:3:     {% line %}🔴 The check [{{ check.name_then_code }}]({{ check.cloaked_url }}) is **DOWN**{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:5:     {% line %}🟢 The check [{{ check.name_then_code }}]({{ check.cloaked_url }}) is now **UP**.{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:9:     {% line %}{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:12:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:14:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\nhc/integrations/gotify/templates/gotify_message.html:16:                 {% line %}- [{{ c.name_then_code }}]({{ c.cloaked_url }}) (last ping: {{ c.last_ping|naturaltime|default:\"never\" }}){% endline %}\nhc/integrations/gotify/templates/gotify_message.html:20:         {% line %}All the other checks are up.{% endline %}\nhc/integrations/msteamsw/templates/msteamsw_message.html:3:     {% line %}🔴 “{{ check.name_then_code }}” is DOWN{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/msteamsw/templates/msteamsw_message.html:5:     {% line %}🟢 “{{ check.name_then_code }}” is UP.{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:4: {% line %}Project: {{ check.project.name }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:8: {% line %}Tags: {{ check.tags_list|join:\", \" }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:12: {% line %}Period: {{ check.timeout|hc_duration }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:16: {% line %}Schedule: {{ check.schedule }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:17: {% line %}Time Zone: {{ check.tz }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:20: {% line %}Total Pings: {% if ping %}{{ ping.n }}{% else %}0{% endif %}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:23: {% line %}Last Ping: Never{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:25: {% line %}Last Ping: {{ ping.get_kind_display }}, {{ ping.created|naturaltime }}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:29:     {% line %}{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:32:             {% line %}{{ down_checks|length }} other checks are {% if status == \"down\" %}also{% else %}still{% endif %} down.{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:34:             {% line %}The following checks are {% if status == \"down\" %}also{% else %}still{% endif %} down:{% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:36:                 {% line %}• {{ c.name_then_code }} (last ping: {{ c.last_ping|naturaltime|default:\"never\" }}){% endline %}\nhc/integrations/ntfy/templates/ntfy_message.html:40:         {% line %}All the other checks are up.{% endline %}\nhc/integrations/po/templates/pushover_message.html:3:     {% line %}The check <b>{{ check.name_then_code }}</b> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/po/templates/pushover_message.html:5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% endline %}\nhc/integrations/po/templates/pushover_message.html:8: {% line %}{% endline %}\nhc/integrations/po/templates/pushover_message.html:11: {% line %}<b>Project:</b> {{ check.project.name }}{% endline %}\nhc/integrations/po/templates/pushover_message.html:15: {% line %}<b>Tags:</b> {{ check.tags_list|join:\", \" }}{% endline %}\nhc/integrations/po/templates/pushover_message.html:19: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}\nStopped after 40 matches (results were cut)."
+      }
+    ],
+    "critic_loops": "1",
+    "second_pass_done": "yes",
+    "critic_gaps": [],
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.3",
+        "2.4",
+        "3.3",
+        "4.1",
+        "1.3"
+      ],
+      "broken_assumptions": [],
+      "reason": "Adding downtime duration changes the content of an existing integration's message, which is not otherwise included under 3.3 and is listed as excluded new work by 4.1. The request is nevertheless covered by the small change allowance in 2.4: it affects no more than 2 Application files and requires no database change. Affected Application files: hc/integrations/telegram/transport.py; hc/integrations/telegram/templates/telegram_message.html. The test file does not count as an Application file under 1.3.",
+      "unknown": "",
+      "close_call": "true",
+      "application_file_count": "2"
+    },
+    "application_file_count": "2",
+    "close_call": "true",
+    "tokens": {
+      "input_tokens": 80392,
+      "output_tokens": 4394,
+      "model_calls": 12
+    },
+    "draft": {
+      "title": "Change Request: Include Downtime in Telegram Recovery Messages",
+      "asked": "Update Telegram recovery notifications to include how long the job was down.",
+      "coverage": "The request is covered by the small change allowance in clause 2.4: it affects no more than two Application files and requires no database change. Although changing the content of an existing integration message is not otherwise included under clause 3.3 and is listed as excluded new work under clause 4.1, clause 2.4 applies. Clause 1.3 excludes test files from the Application-file count. Clause 2.3 is among the identified scope clauses; the supplied scope assessment does not specify a separate reason under that clause.",
+      "affects": "Two Application files must change: hc/integrations/telegram/transport.py (line 72: recovery context currently includes flip, check, and status, but no downtime duration; it must derive a duration from flip history and pass it to the template) and hc/integrations/telegram/templates/telegram_message.html (line 5: the recovery line currently says the check is now UP and must display the supplied duration). The regression test hc/integrations/telegram/tests/test_notify.py (line 63) should also be updated to verify the recovery message includes the duration, but it is not an Application file under clause 1.3. Existing Flip timestamps/status transitions and the shared duration formatter appear usable without edits to hc/api/models.py or hc/lib/date.py; the notification dispatch and line-rendering utilities are relevant but no change is indicated there.",
+      "assumptions": "No broken assumptions were identified in the supplied scope assessment. The two-Application-file limit and no-database-change condition of clause 2.4 are assumed to hold, consistent with the supplied file-impact assessment.",
+      "unknown": "Not yet verified: whether to show duration only for down-to-up recovery transitions; which prior flip query/order identifies the start of the current outage; how to handle a recovery with no matching down flip; and whether duration is measured from transition time or processing/delivery time.",
+      "body": "Asked: Update Telegram recovery notifications to include how long the job was down.\n\nCoverage: The request is covered by the small change allowance in clause 2.4: it affects no more than two Application files and requires no database change. Although changing the content of an existing integration message is not otherwise included under clause 3.3 and is listed as excluded new work under clause 4.1, clause 2.4 applies. Clause 1.3 excludes test files from the Application-file count. Clause 2.3 is among the identified scope clauses; the supplied scope assessment does not specify a separate reason under that clause.\n\nAffects: Two Application files must change: hc/integrations/telegram/transport.py (line 72: recovery context currently includes flip, check, and status, but no downtime duration; it must derive a duration from flip history and pass it to the template) and hc/integrations/telegram/templates/telegram_message.html (line 5: the recovery line currently says the check is now UP and must display the supplied duration). The regression test hc/integrations/telegram/tests/test_notify.py (line 63) should also be updated to verify the recovery message includes the duration, but it is not an Application file under clause 1.3. Existing Flip timestamps/status transitions and the shared duration formatter appear usable without edits to hc/api/models.py or hc/lib/date.py; the notification dispatch and line-rendering utilities are relevant but no change is indicated there.\n\nAssumptions: No broken assumptions were identified in the supplied scope assessment. The two-Application-file limit and no-database-change condition of clause 2.4 are assumed to hold, consistent with the supplied file-impact assessment.\n\nUnknown: Not yet verified: whether to show duration only for down-to-up recovery transitions; which prior flip query/order identifies the start of the current outage; how to handle a recovery with no matching down flip; and whether duration is measured from transition time or processing/delivery time.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "pause_reason": "",
+    "trail": [
+      {
+        "time": "2026-12-26T16:39:47.936615+00:00",
+        "step": "triage",
+        "tool": "",
+        "input": "When a job recovers, the Telegram message only says it is up again. Our team wants the message to also say how long it was down.",
+        "result": "defect_or_change: Add downtime duration to the Telegram recovery message."
+      },
+      {
+        "time": "2026-12-26T16:40:16.778403+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=25",
+        "result": "25 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778427+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"**/*\"}",
+        "result": "Too many files. Use a narrower pattern.\n.: 10\n.github: 2\n.github/workflows: 4\ndocker: 6\nhc: 6\nhc/accounts: 10\nhc/accounts/management: 1\nhc/accounts/management/commands: 6\nhc/accounts/migrations: 53\nhc/accounts/tests: 32\nhc/api: 9\nhc/api/management: 1\nhc/api/management/commands: 9\nhc/api/migrations: "
+      },
+      {
+        "time": "2026-12-26T16:40:16.778434+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"Telegram\", \"file_pattern\": \"**/*\"}",
+        "result": "README.md:465: ### Telegram\nREADME.md:467: * Create a Telegram bot by talking to the\nREADME.md:468: [BotFather](https://core.telegram.org/bots#6-botfather). Set the bot's name,\nREADME.md:473: in `TELEGRAM_BOT_NAME` and `TELEGRAM_TOKEN` environment variables.\nREADME.md:474: * Run `settelegramwebhook`"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778438+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"recovery\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/integrations/victorops/transport.py:28:         mtype = \"CRITICAL\" if flip.new_status == \"down\" else \"RECOVERY\""
+      },
+      {
+        "time": "2026-12-26T16:40:16.778442+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"hc/integrations/telegram/**/*\"}",
+        "result": "hc/integrations/telegram/__init__.py\nhc/integrations/telegram/forms.py\nhc/integrations/telegram/templates/add_telegram.html\nhc/integrations/telegram/templates/telegram_invite.html\nhc/integrations/telegram/templates/telegram_message.html\nhc/integrations/telegram/tests/__init__.py\nhc/integrations/tele"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778446+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"new_status\", \"file_pattern\": \"hc/integrations/telegram/**/*\"}",
+        "result": "hc/integrations/telegram/tests/test_notify.py:20:         # Transport classes should use flip.new_status,\nhc/integrations/telegram/tests/test_notify.py:41:         self.flip.new_status = \"down\"\nhc/integrations/telegram/transport.py:75:             \"status\": flip.new_status,"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778451+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"down\", \"file_pattern\": \"hc/integrations/telegram/**/*\"}",
+        "result": "hc/integrations/telegram/templates/add_telegram.html:18:             When a check goes <strong>up</strong> or <strong>down</strong>,\nhc/integrations/telegram/templates/telegram_message.html:2: {% if status == \"down\" %}\nhc/integrations/telegram/templates/telegram_message.html:3:     {% line %}🔴 The c"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778455+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"duration\", \"file_pattern\": \"hc/api/**/*\"}",
+        "result": "hc/api/admin.py:20: from hc.lib.date import format_duration\nhc/api/admin.py:76:             return format_duration(obj.timeout)\nhc/api/admin.py:145: class LastNotifyDurationFilter(admin.SimpleListFilter):\nhc/api/admin.py:146:     title = \"last notify duration\"\nhc/api/admin.py:148:     parameter_name"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778458+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/telegram/transport.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from typing import NoReturn\n4: \n5: from django.conf import settings\n6: from hc.api.models import Flip, Notification\n7: from hc.api.transports import HttpTransport, TransportError, get_ping_body\n8: from hc.lib import curl\n9: from pydantic import BaseModel,"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778462+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/telegram/templates/telegram_message.html\"}",
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}🔴 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}🟢 The"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778466+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/telegram/tests/test_notify.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: from datetime import timedelta as td\n5: from unittest.mock import Mock, patch\n6: \n7: from django.utils.timezone import now\n8: \n9: from hc.api.models import Channel, Check, Flip, Notification, Ping, TokenBucket\n10: from hc.test import BaseTe"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778474+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/models.py\", \"start_line\": 480}",
+        "result": "480:             result[\"pause_url\"] = update_url + \"/pause\"\n481:             result[\"resume_url\"] = update_url + \"/resume\"\n482:             result[\"channels\"] = self.channels_str()\n483: \n484:         if self.kind == \"simple\":\n485:             result[\"timeout\"] = int(self.timeout.total_seconds())\n48"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778478+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"last_duration\", \"file_pattern\": \"hc/integrations/**/*\"}",
+        "result": "No matches for 'last_duration' in 'hc/integrations/**/*'."
+      },
+      {
+        "time": "2026-12-26T16:40:16.778482+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"flip.duration\", \"file_pattern\": \"hc/**/*\"}",
+        "result": "No matches for 'flip.duration' in 'hc/**/*'."
+      },
+      {
+        "time": "2026-12-26T16:40:16.778486+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/models.py\", \"start_line\": 1000}",
+        "result": "1000: \n1001:     @property\n1002:     def priority_display(self) -> str:\n1003:         parts = []\n1004:         if self.priority in GOTIFY_PRIORITIES:\n1005:             s = GOTIFY_PRIORITIES[self.priority]\n1006:             parts.append(f\"down: {s}\")\n1007:         if self.priority_up in GOTIFY_PRIORI"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778489+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class Flip\", \"file_pattern\": \"hc/api/models.py\"}",
+        "result": "hc/api/models.py:1350: class FlipDict(TypedDict):\nhc/api/models.py:1355: class Flip(models.Model):"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778492+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"format_duration\", \"file_pattern\": \"hc/lib/**/*\"}",
+        "result": "hc/lib/date.py:23: def format_duration(duration: timedelta) -> str:"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778496+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"reason_long\", \"file_pattern\": \"hc/api/**/*\"}",
+        "result": "hc/api/models.py:1405:     def reason_long(self) -> str | None:"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778500+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"UP</b>\", \"file_pattern\": \"hc/integrations/**/*\"}",
+        "result": "hc/integrations/matrix/templates/matrix_description_formatted.html:5:     🟢 The check <a href=\"{{ check.cloaked_url }}\">{{ check.name_then_code }}</a> is <b>UP</b>.\nhc/integrations/po/templates/pushover_message.html:5:     {% line %}The check <b>{{ check.name_then_code }}</b> is now <b>UP</b>.{% end"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778503+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"hc_duration\", \"file_pattern\": \"hc/integrations/telegram/**/*\"}",
+        "result": "hc/integrations/telegram/templates/telegram_message.html:18: {% line %}<b>Period:</b> {{ check.timeout|hc_duration }}{% endline %}"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778507+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/models.py\", \"start_line\": 1340}",
+        "result": "1340:     created = models.DateTimeField(default=now)\n1341:     error = models.CharField(max_length=200, blank=True)\n1342: \n1343:     class Meta:\n1344:         get_latest_by = \"created\"\n1345: \n1346:     def status_url(self) -> str:\n1347:         return absolute_reverse(\"hc-api-notification-status\", "
+      },
+      {
+        "time": "2026-12-26T16:40:16.778510+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/lib/date.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import date, datetime, timedelta, timezone\n4: from zoneinfo import ZoneInfo\n5: \n6: from django.utils.timezone import now\n7: \n8: \n9: class Unit:\n10:     def __init__(self, name: str, nsecs: int):\n11:         self.name = name\n12:         self."
+      },
+      {
+        "time": "2026-12-26T16:40:16.778513+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/po/templates/pushover_message.html\"}",
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}The check <b>{{ check.name_then_code }}</b> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}The check <b>{{ check.name_then_code }"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778517+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/signal/templates/signal_message.html\"}",
+        "result": "1: {% load hc_extras humanize linemode %}{% linemode %}\n2: {% if status == \"down\" %}\n3:     {% line %}The check <b>{{ check.name_then_code }}</b> is <b>DOWN</b>{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\n4: {% else %}\n5:     {% line %}The check <b>{{ check.name_then_code }"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778520+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/management/commands/sendalerts.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: import signal\n5: import time\n6: from argparse import ArgumentParser\n7: from concurrent.futures import Future, ThreadPoolExecutor\n8: from datetime import timedelta as td\n9: from threading import BoundedSemaphore\n10: from types import Fram"
+      },
+      {
+        "time": "2026-12-26T16:40:16.778524+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/telegram/tests/test_notify.py\", \"start_line\": 185}",
+        "result": "185:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n186:     def test_it_shows_all_other_checks_up_note(self, mock_post: Mock) -> None:\n187:         mock_post.return_value.status_code = 200\n188: \n189:         other = Check(project=self.project)\n190:         other.name = \"Foobar\"\n191:   "
+      },
+      {
+        "time": "2026-12-26T16:40:18.396325+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 6, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:40:18.396334+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "hc/integrations/telegram/tests/test_add.py, hc/front/templatetags/hc_extras.py, hc/front/templatetags/linemode.py"
+      },
+      {
+        "time": "2026-12-26T16:40:18.396336+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787091+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=12",
+        "result": "13 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787123+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/telegram/tests/test_add.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from django.core import signing\n6: from django.test.utils import override_settings\n7: \n8: from hc.api.models import Channel\n9: from hc.lib.typealias import JSONList\n10: from hc.test import BaseTestCase\n11: \n12:"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787134+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/templatetags/hc_extras.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import re\n4: from datetime import datetime, timedelta\n5: from typing import TYPE_CHECKING, Any\n6: from urllib.parse import urlparse\n7: from uuid import UUID\n8: \n9: from django import template\n10: from django.conf import settings\n11: from django.http impor"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787150+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/templatetags/linemode.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django import template\n4: from django.template import Context, Node, NodeList, TemplateSyntaxError\n5: from django.template.base import Parser, Token\n6: \n7: register = template.Library()\n8: \n9: \n10: class LineModeNode(Node):\n11:     def __init__(self,"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787159+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"past_downtimes\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/models.py:251:                 check.past_downtimes = downtimes[:-1]\nhc/accounts/models.py:252:                 if count := check.past_downtimes[-1].count:\nhc/api/models.py:225:     past_downtimes: list[DowntimeRecord] | None = None\nhc/front/templatetags/hc_extras.py:148:     assert chec"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787168+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"format_approx_duration\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/front/templatetags/hc_extras.py:16: from hc.lib.date import format_approx_duration, format_duration, format_hms\nhc/front/templatetags/hc_extras.py:33:     return format_approx_duration(d)\nhc/lib/date.py:64: def format_approx_duration(duration: timedelta) -> str:\nhc/lib/tests/test_date.py:11:     "
+      },
+      {
+        "time": "2026-12-26T16:40:40.787177+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"notify\", \"file_pattern\": \"hc/integrations/telegram/**/*.py\"}",
+        "result": "hc/integrations/telegram/tests/test_notify.py:13: class NotifyTelegramTestCase(BaseTestCase):\nhc/integrations/telegram/tests/test_notify.py:48:         self.channel.notify(self.flip)\nhc/integrations/telegram/tests/test_notify.py:74:         self.channel.notify(self.flip)\nhc/integrations/telegram/tes"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787185+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"Flip.objects\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/api/management/commands/sendalerts.py:105:         flip = Flip.objects.filter(processed=None).first()\nhc/api/management/commands/sendalerts.py:111:         q = Flip.objects.filter(id=flip.id, processed=None)\nhc/api/tests/test_check_model.py:379:         self.assertEqual(Flip.objects.count(), 0)\nh"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787193+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"Last Ping\", \"file_pattern\": \"hc/integrations/telegram/tests/test_notify.py\"}",
+        "result": "hc/integrations/telegram/tests/test_notify.py:63:         self.assertIn(\"<b>Last Ping:</b> Success, 10 minutes ago\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:91:             \"<b>Last Ping:</b> Exit status 123, 10 minutes ago\", payload[\"text\"]\nhc/integrations/telegram/tests/test"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787200+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"{% load\", \"file_pattern\": \"hc/integrations/telegram/**/*.html\"}",
+        "result": "hc/integrations/telegram/templates/add_telegram.html:2: {% load compress humanize static hc_extras %}\nhc/integrations/telegram/templates/telegram_invite.html:1: {% load hc_extras %}\nhc/integrations/telegram/templates/telegram_message.html:1: {% load hc_extras humanize linemode %}{% linemode %}"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787208+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"old_status\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/management/commands/senddeletionscheduled.py:56:             dummy_flip.old_status = \"up\"\nhc/accounts/tests/test_profile_model.py:59:         self.flip.old_status = \"new\"\nhc/api/admin.py:325:     list_display = (\"id\", \"created\", \"processed\", \"owner\", \"old_status\", \"new_status\")\nhc/api/ma"
+      },
+      {
+        "time": "2026-12-26T16:40:40.787216+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"created__lt\", \"file_pattern\": \"hc/integrations/**/*.py\"}",
+        "result": "No matches for 'created__lt' in 'hc/integrations/**/*.py'."
+      },
+      {
+        "time": "2026-12-26T16:40:40.787223+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"format_duration(\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/api/admin.py:76:             return format_duration(obj.timeout)\nhc/front/templatetags/hc_extras.py:28:     return format_duration(d)\nhc/integrations/googlechat/transport.py:37:             fields.add(\"Period\", format_duration(check.timeout))\nhc/integrations/msteamsw/transport.py:78:             "
+      },
+      {
+        "time": "2026-12-26T16:40:40.787231+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"{% line %}\", \"file_pattern\": \"hc/integrations/**/*.html\"}",
+        "result": "hc/integrations/github/templates/github_body.html:2: {% line %}The check [{{ check.name_then_code }}]({{ check.cloaked_url }}) is **DOWN**{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.{% endline %}\nhc/integrations/github/templates/github_body.html:3: {% line %}{% endline %}\nhc/integration"
+      },
+      {
+        "time": "2026-12-26T16:40:45.238027+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 8, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:40:45.238040+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": ""
+      },
+      {
+        "time": "2026-12-26T16:40:45.238044+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:40:49.152207+00:00",
+        "step": "scope",
+        "tool": "",
+        "input": "count=2",
+        "result": "{\"verdict\": \"in_scope\", \"clauses\": [\"2.3\", \"2.4\", \"3.3\", \"4.1\", \"1.3\"], \"broken_assumptions\": [], \"reason\": \"Adding downtime duration changes the content of an existing integration's message, which is not otherwise included under 3.3 and is listed as excluded new work by 4.1. The request is neverthe"
+      },
+      {
+        "time": "2026-12-26T16:40:52.573956+00:00",
+        "step": "draft",
+        "tool": "",
+        "input": "",
+        "result": "Change Request: Include Downtime in Telegram Recovery Messages"
+      }
+    ]
+  },
+  "seconds": 66.75,
+  "tool_calls": 38,
+  "input_tokens": 84687,
+  "output_tokens": 5763,
+  "model_calls": 15
+}

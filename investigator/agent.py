@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware
+from langchain.agents.middleware import ModelCallLimitMiddleware, ToolRetryMiddleware
 from langchain.agents.middleware.types import AgentMiddleware, ModelRequest, ModelResponse
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.callbacks import BaseCallbackHandler
@@ -33,12 +33,20 @@ Use the tools. After each finding, follow the leads: who calls this? where else 
 
 Search, then read files before you quote them. Report existing files only. Quote exact text from the file. Prefer leaving a file out over guessing.
 
-When you have enough evidence, return an ImpactReport. Put areas you did not check in not_verified."""
+For each impact set change_needed:
+- must_change: this file has to be edited for the request.
+- check_only: the file is related, but it probably needs no edit.
+
+If the request needs a value or behaviour that does not exist yet, find where it would be calculated, where it would be formatted, and where it would be shown. Mark each of those files must_change if it needs an edit, and include the tests that cover them.
+
+Set database_change to yes, no or unsure, with a short reason based on the code.
+
+When you have enough evidence, return an ImpactReport. Put at most 8 short unchecked items in not_verified."""
 
 SEARCH_OVER = (
     "Searching is over. The tool budget is used up. "
     "You must now submit ImpactReport. Do not call list_files, search_code, read_file, "
-    "or any other search tool."
+    "search_docs, past_decisions, or any other search tool."
 )
 
 EARLY_REPORT = (
@@ -51,6 +59,8 @@ ALLOWED_TOOLS = (
     "list_files(pattern); "
     "search_code(text, file_pattern='**/*'); "
     "read_file(path, start_line=1); "
+    "search_docs(question); "
+    "past_decisions(text); "
     "ImpactReport for the final answer. "
     "Do not invent other tool names or argument names."
 )
@@ -210,9 +220,16 @@ def tool_correction_message(exc: BaseException) -> str:
 class InvestigatorGuardMiddleware(AgentMiddleware):
     """Evidence first, report checks, transient retries, and search budget."""
 
-    def __init__(self, project_dir: str | Path) -> None:
+    def __init__(
+        self,
+        project_dir: str | Path,
+        search_budget: int = SEARCH_BUDGET,
+        prior_reads: list[str] | None = None,
+    ) -> None:
         super().__init__()
         self.project_dir = Path(project_dir).resolve()
+        self.search_budget = search_budget
+        self.prior_reads = set(prior_reads or [])
         self.tokens = {"input": 0, "output": 0, "total": 0}
         self.report_refusals = 0
         self.budget_used = 0
@@ -264,8 +281,19 @@ class InvestigatorGuardMiddleware(AgentMiddleware):
                     name=name or "unknown",
                     status="error",
                 )
-        if self.budget_used >= SEARCH_BUDGET:
+        if self.budget_used >= self.search_budget:
             return ToolMessage(content=SEARCH_OVER, tool_call_id=call_id, name=name)
+        if name == "read_file":
+            path = str(args.get("path") or "").replace("\\", "/").lstrip("./")
+            start = str(args.get("start_line") or 1)
+            read_key = f"{path}:{start}"
+            if read_key in self.prior_reads:
+                return ToolMessage(
+                    content="You already read this part of the file. Open a different file or a later start_line.",
+                    tool_call_id=call_id,
+                    name=name,
+                    status="error",
+                )
         key = tool_call_key(name or "", args)
         if key in self.seen_calls:
             prev = self.seen_calls[key]
@@ -289,11 +317,15 @@ class InvestigatorGuardMiddleware(AgentMiddleware):
             )
         content = result.content if isinstance(result, ToolMessage) else str(result)
         self.seen_calls[key] = content if isinstance(content, str) else str(content)
+        if name == "read_file":
+            path = str(args.get("path") or "").replace("\\", "/").lstrip("./")
+            start = str(args.get("start_line") or 1)
+            self.prior_reads.add(f"{path}:{start}")
         self.budget_used += 1
         return result
 
     def _may_report(self, messages: list[BaseMessage]) -> bool:
-        return evidence_ready(messages) or self.budget_used >= SEARCH_BUDGET
+        return evidence_ready(messages) or self.budget_used >= self.search_budget
 
     def _prepare(self, request: ModelRequest) -> ModelRequest:
         request = self._close_search_if_needed(request)
@@ -400,7 +432,7 @@ class InvestigatorGuardMiddleware(AgentMiddleware):
         self.tokens = merge_tokens(self.tokens, count_tokens(list(messages)))
 
     def _close_search_if_needed(self, request: ModelRequest) -> ModelRequest:
-        if self.budget_used < SEARCH_BUDGET:
+        if self.budget_used < self.search_budget:
             return request
         tools = [t for t in request.tools if getattr(t, "name", None) not in EVIDENCE_TOOLS]
         sys = request.system_message
@@ -416,13 +448,16 @@ def build_investigator(
     model: Any,
     project_dir: str | Path,
     guard: InvestigatorGuardMiddleware | None = None,
+    extra_tools: list | None = None,
+    system_prompt: str | None = None,
 ):
     guard = guard or InvestigatorGuardMiddleware(project_dir)
     return create_agent(
         model,
-        tools=make_tools(project_dir),
-        system_prompt=SYSTEM_PROMPT,
+        tools=make_tools(project_dir, extra=extra_tools),
+        system_prompt=system_prompt or SYSTEM_PROMPT,
         middleware=[
+            ToolRetryMiddleware(max_retries=2, on_failure="continue"),
             guard,
             ModelCallLimitMiddleware(run_limit=30, exit_behavior="end"),
         ],
@@ -465,7 +500,8 @@ def fallback_report(
                     "Evidence gathered from tools (summary, not the raw message list):\n"
                     f"{evidence}\n\n"
                     "Fill in ImpactReport from this evidence only. Existing files, exact quotes. "
-                    "Leave a file out rather than guess. List unchecked areas in not_verified."
+                    "Leave a file out rather than guess. List at most 8 unchecked areas in not_verified. "
+                    "Set database_change to yes, no or unsure, with a short reason based on the code."
                 ),
             },
         ],
@@ -517,10 +553,16 @@ def investigate(
     project_dir: str | Path,
     request: str,
     on_message: Callable[[BaseMessage], None] | None = None,
+    search_budget: int = SEARCH_BUDGET,
+    extra_tools: list | None = None,
+    system_prompt: str | None = None,
+    prior_reads: list[str] | None = None,
 ) -> Investigation:
     root = Path(project_dir).resolve()
-    guard = InvestigatorGuardMiddleware(root)
-    agent = build_investigator(model, root, guard=guard)
+    guard = InvestigatorGuardMiddleware(root, search_budget=search_budget, prior_reads=prior_reads)
+    agent = build_investigator(
+        model, root, guard=guard, extra_tools=extra_tools, system_prompt=system_prompt
+    )
     callback = TokenCallback()
     config = {"callbacks": [callback]}
     seen = 0
@@ -562,7 +604,7 @@ def investigate(
         )
     if loop_error is not None:
         reason = "model_error_after_retry: " + short_error(loop_error)
-    elif guard.budget_used >= SEARCH_BUDGET:
+    elif guard.budget_used >= guard.search_budget:
         reason = "tool_budget_exhausted"
     else:
         n, reads = successful_tool_stats(messages)

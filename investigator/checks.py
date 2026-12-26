@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from investigator.schemas import Impact, ImpactReport
 from investigator.tools import resolve_in_project
 
-EVIDENCE_TOOLS = {"list_files", "search_code", "read_file"}
+EVIDENCE_TOOLS = {"list_files", "search_code", "read_file", "search_docs", "past_decisions"}
 SEARCH_HIT = re.compile(r"^(.+):(\d+): ")
 MIN_TOOL_RESULTS = 6
 MIN_READS = 3
@@ -104,6 +104,11 @@ def files_from_tool_results(messages: list[BaseMessage]) -> set[str]:
                 hit = SEARCH_HIT.match(line)
                 if hit:
                     files.add(norm_path(hit.group(1)))
+        elif msg.name == "search_docs":
+            for line in content.splitlines():
+                hit = SEARCH_HIT.match(line)
+                if hit:
+                    files.add(norm_path(hit.group(1)))
     return files
 
 
@@ -152,4 +157,10 @@ def strip_bad_impacts(report: ImpactReport, messages: list[BaseMessage], project
             extra.append("; ".join(problems))
         else:
             kept.append(impact)
-    return ImpactReport(impacts=kept, not_verified=extra, summary=report.summary)
+    return ImpactReport(
+        impacts=kept,
+        not_verified=extra[:8],
+        summary=report.summary,
+        database_change=report.database_change,
+        database_change_reason=report.database_change_reason,
+    )

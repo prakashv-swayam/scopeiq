@@ -70,7 +70,7 @@ def format_list_files(root: Path, files: list[Path]) -> str:
     return "\n".join(lines)
 
 
-def make_tools(project_dir: str | Path) -> list:
+def make_tools(project_dir: str | Path, extra: list | None = None) -> list:
     root = Path(project_dir).resolve()
 
     @tool
@@ -148,4 +148,7 @@ def make_tools(project_dir: str | Path) -> list:
         except Exception as exc:
             return f"Could not read file: {exc}"
 
-    return [list_files, search_code, read_file]
+    tools = [list_files, search_code, read_file]
+    if extra:
+        tools.extend(extra)
+    return tools
