@@ -46,3 +46,12 @@ def test_search_and_read_are_cut(tmp_path: Path) -> None:
     assert "200: line 200" in read
     assert "line 201" not in read.split("Stopped")[0]
     assert "start_line=201" in read
+
+
+def test_search_and_read_defaults(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text("hello world\n", encoding="utf-8")
+    tools = _tools(tmp_path)
+    search = tools["search_code"].invoke({"text": "hello"})
+    assert "a.py:1:" in search
+    read = tools["read_file"].invoke({"path": "a.py"})
+    assert "1: hello world" in read

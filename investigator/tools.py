@@ -71,8 +71,8 @@ def make_tools(project_dir: str | Path) -> list:
             return f"Could not list files: {exc}"
 
     @tool
-    def search_code(text: str, file_pattern: str) -> str:
-        """Case-insensitive plain-text search. file_pattern is a glob such as **/*.py."""
+    def search_code(text: str, file_pattern: str = "**/*") -> str:
+        """Case-insensitive plain-text search. file_pattern is a glob such as **/*.py (default **/*)."""
         try:
             found = _pattern_files(root, file_pattern)
             if isinstance(found, str):
@@ -103,8 +103,8 @@ def make_tools(project_dir: str | Path) -> list:
             return f"Could not search: {exc}"
 
     @tool
-    def read_file(path: str, start_line: int) -> str:
-        """Read up to 200 lines of a project file, starting at start_line (1-based)."""
+    def read_file(path: str, start_line: int = 1) -> str:
+        """Read up to 200 lines of a project file, starting at start_line (1-based, default 1)."""
         try:
             resolved = resolve_in_project(root, path)
             if isinstance(resolved, str):

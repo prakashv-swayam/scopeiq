@@ -8,7 +8,7 @@ from typing import Any
 
 from langchain_core.messages import BaseMessage
 
-from investigator.agent import investigate, is_project_tool_call, is_tool_result
+from investigator.agent import Investigation, count_tokens, investigate, is_project_tool_call, is_tool_result
 from investigator.config import get_model, load_settings
 from investigator.schemas import ImpactReport
 
@@ -25,8 +25,9 @@ def _redact(text: str) -> str:
     return text
 
 
-def model_error_message(exc: BaseException) -> str:
-    return _redact(f"{type(exc).__name__}: {exc}")[:300]
+def model_error_message(exc: BaseException | str) -> str:
+    text = exc if isinstance(exc, str) else f"{type(exc).__name__}: {exc}"
+    return _redact(text)[:300]
 
 
 def load_request(request_id: str) -> dict[str, Any]:
@@ -36,21 +37,6 @@ def load_request(request_id: str) -> dict[str, Any]:
         if row.get("id") == request_id:
             return row
     raise SystemExit(f"Unknown request id: {request_id}")
-
-
-def count_tokens(messages: list[BaseMessage]) -> dict[str, int]:
-    inn = out = 0
-    for msg in messages:
-        usage = getattr(msg, "usage_metadata", None) or {}
-        inn += int(usage.get("input_tokens") or 0)
-        out += int(usage.get("output_tokens") or 0)
-        if usage:
-            continue
-        meta = getattr(msg, "response_metadata", None) or {}
-        tu = meta.get("token_usage") or meta.get("usage") or {}
-        inn += int(tu.get("prompt_tokens") or tu.get("input_tokens") or 0)
-        out += int(tu.get("completion_tokens") or tu.get("output_tokens") or 0)
-    return {"input": inn, "output": out, "total": inn + out}
 
 
 def print_message(msg: BaseMessage) -> None:
@@ -68,6 +54,29 @@ def save_run(request_id: str, payload: dict[str, Any]) -> Path:
     path = runs / f"{request_id}.json"
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return path
+
+
+def _payload(
+    request_id: str,
+    request: str,
+    tool_log: list[dict[str, Any]],
+    result: Investigation | None,
+    seconds: float,
+    error: str | None,
+) -> dict[str, Any]:
+    report = result.report if result else None
+    tokens = result.tokens if result else count_tokens([])
+    return {
+        "id": request_id,
+        "request": request,
+        "tool_calls": tool_log,
+        "report": report.model_dump() if isinstance(report, ImpactReport) else None,
+        "tokens": tokens,
+        "seconds": seconds,
+        "fallback_used": result.fallback_used if result else False,
+        "fallback_reason": _redact(result.fallback_reason) if result and result.fallback_reason else None,
+        "error": _redact(error) if error else None,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -94,43 +103,31 @@ def main(argv: list[str] | None = None) -> int:
             tool_log[-1]["result"] = content
 
     started = time.perf_counter()
+    result: Investigation | None = None
     try:
         model = get_model()
-        report, messages = investigate(model, project_dir, request, on_message=on_message)
+        result = investigate(model, project_dir, request, on_message=on_message)
     except Exception as exc:
-        print("Model call failed: " + model_error_message(exc), file=sys.stderr)
-        save_run(
-            request_id,
-            {
-                "id": request_id,
-                "request": request,
-                "tool_calls": tool_log,
-                "report": None,
-                "tokens": {"input": 0, "output": 0, "total": 0},
-                "seconds": round(time.perf_counter() - started, 2),
-                "error": model_error_message(exc),
-            },
-        )
+        seconds = round(time.perf_counter() - started, 2)
+        err = model_error_message(exc)
+        print("Model call failed: " + err, file=sys.stderr)
+        save_run(request_id, _payload(request_id, request, tool_log, result, seconds, err))
         return 1
     seconds = round(time.perf_counter() - started, 2)
-    tokens = count_tokens(messages)
-    report_data = report.model_dump() if isinstance(report, ImpactReport) else None
+    error = result.error
+    if error:
+        print("Could not finish the report: " + model_error_message(error), flush=True)
+        print("Saved an empty report and the tool evidence.", flush=True)
+    report_data = result.report.model_dump()
     print("\n=== Report ===", flush=True)
     print(json.dumps(report_data, indent=2, ensure_ascii=False), flush=True)
+    tokens = result.tokens
     print(f"\nTokens: {tokens['input']} in / {tokens['output']} out", flush=True)
     print(f"Time: {seconds}s", flush=True)
-    out = save_run(
-        request_id,
-        {
-            "id": request_id,
-            "request": request,
-            "tool_calls": tool_log,
-            "report": report_data,
-            "tokens": tokens,
-            "seconds": seconds,
-            "error": None,
-        },
-    )
+    print(f"Fallback used: {result.fallback_used}", flush=True)
+    if result.fallback_reason:
+        print(f"Fallback reason: {model_error_message(result.fallback_reason)}", flush=True)
+    out = save_run(request_id, _payload(request_id, request, tool_log, result, seconds, error))
     print(f"Saved {out.as_posix()}", flush=True)
     return 0
 
