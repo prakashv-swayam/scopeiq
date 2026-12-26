@@ -10,6 +10,8 @@ TRANSLATION_SUFFIXES = {".po", ".mo"}
 SKIP_DIR_NAMES = {"locale", "translations"}
 SEARCH_LIMIT = 40
 READ_LIMIT = 200
+LIST_LIMIT = 150
+TOO_MANY_FILES = "Too many files. Use a narrower pattern."
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -54,6 +56,20 @@ def _pattern_files(root: Path, pattern: str) -> list[Path] | str:
     return sorted(files, key=lambda p: _rel(p, root))
 
 
+def format_list_files(root: Path, files: list[Path]) -> str:
+    if len(files) <= LIST_LIMIT:
+        return "\n".join(_rel(p, root) for p in files)
+    counts: dict[str, int] = {}
+    for path in files:
+        parent = path.parent
+        folder = "." if parent == root else _rel(parent, root)
+        counts[folder] = counts.get(folder, 0) + 1
+    lines = [TOO_MANY_FILES]
+    for folder, n in sorted(counts.items()):
+        lines.append(f"{folder}: {n}")
+    return "\n".join(lines)
+
+
 def make_tools(project_dir: str | Path) -> list:
     root = Path(project_dir).resolve()
 
@@ -66,7 +82,7 @@ def make_tools(project_dir: str | Path) -> list:
                 return found
             if not found:
                 return f"No files matched pattern {pattern!r}."
-            return "\n".join(_rel(p, root) for p in found)
+            return format_list_files(root, found)
         except Exception as exc:
             return f"Could not list files: {exc}"
 

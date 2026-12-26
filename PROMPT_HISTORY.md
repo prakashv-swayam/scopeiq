@@ -128,6 +128,74 @@ Result: `11 passed in 1.59s` (exit code 0)
 Result: exit code 0; Time: 10.83s; Tokens: 2211 in / 745 out; Fallback used: False. Report named `hc/integrations/telegram/transport.py` three times and `hc/api/serializers.py`. Saved `runs/P2.json`.
 **Screenshots:** none
 
+#### Prompt 6: evidence first, no invented files
+**Prompt text:** The saved results show the investigator answering without evidence. P3 made zero tool calls and invented all 8 files. P2 opened no file and invented its quotes. Fix this in a general way, with no special cases:
+
+1. Evidence first: add a middleware that hides the ImpactReport form (response_format=None, tool_choice="any") until there are at least 6 successful tool results, including at least 3 read_file results. If the model still tries to submit early, answer that tool call with an error message so no tool call is left unanswered, and continue.
+2. Set parallel_tool_calls to False, so the model sees each result before choosing the next step.
+3. When a report is submitted, check it in plain code: every file must exist and must have appeared in a tool result of this run, and every quote must be in that file (compare with all whitespace removed). If any fail, return an error to the model listing exactly which ones, and let it continue. Do this at most twice, then remove the failing impacts and add them to not_verified.
+4. When LLM_PROVIDER_IGNORE is used with OpenRouter, also send "require_parameters": true in the provider settings.
+5. Fix the log in runs/<id>.json: in P2, three tool calls have result null and the fourth has the wrong result. Match each result to its call by tool_call_id.
+
+Add tests with a fake model: an early report is refused and the run continues; an invented file is refused; an invented quote is refused; after two refusals the bad impacts are removed. Run all tests, then run P1, P2 and P3 once each. Show me a short table with tool calls, files reported and time for each, then stop.
+**What changed:**
+- Evidence gate hides ImpactReport until 6 successful tools (3 reads); early/invalid reports get error ToolMessages; after two refusals bad impacts are stripped.
+- Sequential tools: `parallel_tool_calls=False`, extras skipped; OpenRouter `require_parameters` with ignore; tool log keyed by `tool_call_id`.
+- Tests for early report, invented file, invented quote, two-refusal strip, and log matching.
+**Errors, retries, follow-ups:** First P1–P3 attempt returned OpenRouter 404 (`No endpoints found that can handle the requested parameters`) with `parallel_tool_calls=False` plus `require_parameters`. Retry: drop that flag on a routing 404 and skip extra parallel tool calls in code. Tests still 19 passed. Then P1–P3 were run once each.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `19 passed in 4.23s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_one P1` then P2 then P3
+Result: P1 7 tool calls, files `hc/api/views.py` (twice), 41.27s, fallback no. P2 22 tool calls, files `hc/integrations/telegram/templates/telegram_message.html`, `hc/integrations/telegram/transport.py`, `hc/api/models.py`, 76.22s, fallback no. P3 7 tool calls, 0 files (quotes stripped to not_verified), 45.94s, fallback no. All tool_calls in the JSON had non-null results.
+**Screenshots:** none
+
+#### Prompt 7: budget, repeats, empty results, optional temperature
+**Prompt text:** Better: no invented files now. But the logs in runs/ show problems. Investigate the cause of each before changing code, and tell me what it was:
+
+1. P1 and P3 got "The tool budget is used up" after only about 6 tool calls, although the limit is 25. Refused early reports, retries and correction messages must not use up the tool budget.
+2. The model repeated the same tool call with the same arguments up to 4 times. When a call is an exact repeat, return "You already did this. Try something different." with the earlier result shortened, and do not count it as new evidence.
+3. "File not found" and "No matches" must not count towards the evidence needed before a report. Count only results that returned real content.
+4. I changed LLM_MODEL to openai/gpt-6-luna. Send temperature only if a new optional setting LLM_TEMPERATURE is present, because some models reject it. Add it to .env.example. Do not open .env.
+5. Record in runs/<id>.json: the model name, the number of model calls, and the number of refused reports.
+
+Add tests for 1, 2 and 3. Run all tests, then run P1, P2 and P3 once each. Show me a table with tool calls, files reported, refused reports and time, then stop.
+**What changed:**
+- Tool budget now counts only real first-time tool executions, not skipped parallel calls, repeats, or refused reports.
+- Exact repeats return a short "already did this" message and do not count as evidence.
+- Empty results (no matches / file not found) do not unlock ImpactReport. Temperature is sent only if `LLM_TEMPERATURE` is set. Runs record model, model_calls, refused_reports.
+**Errors, retries, follow-ups:** P1–P3 on `openai/gpt-6-luna` hit OpenRouter 404 on `parallel_tool_calls`, then fallback 502 provider_unavailable. Empty reports saved.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `24 passed in 5.25s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_one P1` then P2 then P3
+Result: P1 2 tool calls, 0 files, refused 0, 31.72s, fallback yes. P2 2 tool calls, 0 files, refused 0, 15.25s, fallback yes. P3 2 tool calls, 0 files, refused 0, 12.78s, fallback yes. Model recorded as openai/gpt-6-luna, 9 model calls each.
+**Screenshots:** none
+
+#### Prompt 8: provider.only, drop request flags, retries, list_files cap
+**Prompt text:** P1, P2 and P3 all failed after 2 tool calls because of model connection errors (502, then 404 "No endpoints found that can handle the requested parameters"). Fix this:
+
+1. Add an optional setting LLM_PROVIDER_ONLY (comma-separated). When set, send it as provider.only in extra_body. Keep LLM_PROVIDER_IGNORE working. Add both to .env.example. I have already set LLM_PROVIDER_ONLY=openai in .env. Do not open .env.
+2. Remove require_parameters and parallel_tool_calls from every model request, including the retry and fallback requests. If the model returns several tool calls at once, run them all, count each one in the budget, and log each one by its tool_call_id.
+3. For temporary errors (429, 500, 502, 503, timeout), retry up to 3 times, waiting 2, 5 and 10 seconds. Do not retry a 400 or 404. Record every model error in runs/<id>.json, in order.
+4. list_files must return at most 150 paths. If more match, return the number of files in each folder instead, with the message "Too many files. Use a narrower pattern." This folder summary must not count as evidence.
+
+Add tests for 1 to 4 and run all tests.
+Then run P2 only. If it has a model error, stop and show me the exact error. If it works, run P1 and P3 once each.
+Show me a table with tool calls, files reported, refused reports, model errors, input tokens and time, then stop.
+**What changed:**
+- OpenRouter extra_body now supports optional `provider.only` and `provider.ignore`; `require_parameters` is gone. ChatOpenAI `max_retries` is 0 so we control retries.
+- Model requests no longer send `parallel_tool_calls`. Several tool calls in one reply all run, each counted and logged by `tool_call_id`.
+- Transient model errors (429/500/502/503/timeout) wait 2s, 5s, then 10s (up to 3 retries). 400 and 404 are not retried. Every model error is stored on the run.
+- `list_files` over 150 matches returns folder counts plus “Too many files…”; that summary is not evidence.
+**Errors, retries, follow-ups:** none on P2, then P1 and P3.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `27 passed in 6.68s` (exit code 0)
+2. `uv run --no-project python -m investigator.run_one P2` then P1 then P3
+Result: P2 25 tool calls, 5 files, refused 0, model errors 0, 99699 in, 41.96s, fallback no. P1 26 tool calls, 10 impact rows (7 unique files), refused 0, model errors 0, 58175 in, 33.76s, fallback no. P3 30 tool calls, 8 files, refused 0, model errors 0, 81289 in, 43.69s, fallback no.
+**Screenshots:** none
+
 ## Stage 2: Full workflow
 
 ## Stage 3: Three-version comparison

@@ -1,17 +1,29 @@
 from __future__ import annotations
 
+import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
-from langchain.agents.middleware.types import AgentMiddleware, ModelRequest
+from langchain.agents.middleware.types import AgentMiddleware, ModelRequest, ModelResponse
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.errors import GraphBubbleUp
 
+from investigator.checks import (
+    EVIDENCE_TOOLS,
+    MIN_READS,
+    MIN_TOOL_RESULTS,
+    evidence_ready,
+    report_problems,
+    strip_bad_impacts,
+    successful_tool_stats,
+    tool_call_key,
+)
 from investigator.schemas import ImpactReport
 from investigator.tools import make_tools
 
@@ -19,14 +31,19 @@ SYSTEM_PROMPT = """You investigate how a change request would affect an existing
 
 Use the tools. After each finding, follow the leads: who calls this? where else is the same rule applied? which screens, API, background commands, emails, docs and tests touch it?
 
-Report existing files only. Quote exact text from the file. Prefer leaving a file out over guessing.
+Search, then read files before you quote them. Report existing files only. Quote exact text from the file. Prefer leaving a file out over guessing.
 
-When you are done, return an ImpactReport. Put areas you did not check in not_verified."""
+When you have enough evidence, return an ImpactReport. Put areas you did not check in not_verified."""
 
 SEARCH_OVER = (
     "Searching is over. The tool budget is used up. "
     "You must now submit ImpactReport. Do not call list_files, search_code, read_file, "
     "or any other search tool."
+)
+
+EARLY_REPORT = (
+    f"ImpactReport is not available yet. You need at least {MIN_TOOL_RESULTS} successful "
+    f"tool results, including at least {MIN_READS} read_file results. Keep investigating."
 )
 
 ALLOWED_TOOLS = (
@@ -38,7 +55,6 @@ ALLOWED_TOOLS = (
     "Do not invent other tool names or argument names."
 )
 
-EVIDENCE_TOOLS = {"list_files", "search_code", "read_file"}
 SEARCH_BUDGET = 25
 UNCHECKED_AREAS = [
     "screens",
@@ -50,6 +66,9 @@ UNCHECKED_AREAS = [
 ]
 
 
+REPEAT_NOTICE = "You already did this. Try something different."
+
+
 @dataclass
 class Investigation:
     report: ImpactReport
@@ -58,6 +77,10 @@ class Investigation:
     fallback_reason: str | None
     error: str | None
     tokens: dict[str, int] = field(default_factory=lambda: {"input": 0, "output": 0, "total": 0})
+    model_name: str = ""
+    model_calls: int = 0
+    refused_reports: int = 0
+    model_errors: list[str] = field(default_factory=list)
 
 
 def evidence_tool_count(messages: list[BaseMessage]) -> int:
@@ -72,12 +95,42 @@ def short_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"[:300]
 
 
-def is_tool_validation_error(exc: BaseException) -> bool:
+TRANSIENT_WAITS = (2, 5, 10)
+TRANSIENT_STATUSES = {429, 500, 502, 503}
+NO_RETRY_STATUSES = {400, 404}
+
+
+def http_status(exc: BaseException) -> int | None:
+    for attr in ("status_code", "http_status"):
+        val = getattr(exc, attr, None)
+        if isinstance(val, int) and val >= 400:
+            return val
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        code = body.get("code")
+        if isinstance(code, int) and code >= 400:
+            return code
+    text = str(exc)
+    match = re.search(r"(?:error code|status(?:\s*code)?)\D*(429|500|502|503|400|404)", text, re.I)
+    if match:
+        return int(match.group(1))
+    return None
+
+
+def is_timeout_error(exc: BaseException) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
     text = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-    if status != 400 and "400" not in text:
+    return "timeout" in text or "timed out" in text
+
+
+def is_transient_error(exc: BaseException) -> bool:
+    status = http_status(exc)
+    if status in NO_RETRY_STATUSES:
         return False
-    return any(word in text for word in ("tool", "schema", "validation", "parameter", "argument"))
+    if status in TRANSIENT_STATUSES:
+        return True
+    return is_timeout_error(exc)
 
 
 def usage_from_message(msg: Any) -> tuple[int, int]:
@@ -118,7 +171,6 @@ class TokenCallback(BaseCallbackHandler):
         self.output_tokens = 0
 
     def on_llm_end(self, response: Any, **kwargs: Any) -> None:
-        usage: dict[str, Any] = {}
         llm_output = getattr(response, "llm_output", None) or {}
         usage = llm_output.get("token_usage") or llm_output.get("usage") or {}
         inn = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
@@ -156,48 +208,76 @@ def tool_correction_message(exc: BaseException) -> str:
 
 
 class InvestigatorGuardMiddleware(AgentMiddleware):
-    """Retry failed model calls, return tool mistakes to the model, close search at the budget."""
+    """Evidence first, report checks, transient retries, and search budget."""
 
-    def __init__(self) -> None:
+    def __init__(self, project_dir: str | Path) -> None:
         super().__init__()
+        self.project_dir = Path(project_dir).resolve()
         self.tokens = {"input": 0, "output": 0, "total": 0}
+        self.report_refusals = 0
+        self.budget_used = 0
+        self.model_calls = 0
+        self.seen_calls: dict[str, str] = {}
+        self.model_errors: list[str] = []
 
     def wrap_model_call(self, request: ModelRequest, handler):
-        request = self._close_search_if_needed(request)
-        current = request
-        hinted = False
-        validation_tries = 0
-        generic_retried = False
+        current = self._prepare(request)
+        waits_used = 0
         while True:
             try:
+                self.model_calls += 1
                 response = handler(current)
                 self._note_tokens(response)
-                return response
+                response = self._answer_early_report(current, response)
+                return self._check_report(current, response)
             except GraphBubbleUp:
                 raise
             except Exception as exc:
-                if is_tool_validation_error(exc) and validation_tries < 3:
-                    if not hinted:
-                        current = current.override(
-                            messages=list(current.messages)
-                            + [HumanMessage(content=tool_correction_message(exc))]
-                        )
-                        hinted = True
-                    validation_tries += 1
-                    continue
-                if not is_tool_validation_error(exc) and not generic_retried:
-                    generic_retried = True
+                self.model_errors.append(short_error(exc))
+                if is_transient_error(exc) and waits_used < len(TRANSIENT_WAITS):
+                    time.sleep(TRANSIENT_WAITS[waits_used])
+                    waits_used += 1
                     continue
                 raise
 
     def wrap_tool_call(self, request, handler):
         name = (request.tool_call or {}).get("name")
+        args = (request.tool_call or {}).get("args") or {}
         call_id = (request.tool_call or {}).get("id") or ""
         messages = (request.state or {}).get("messages") or []
-        if name in EVIDENCE_TOOLS and evidence_tool_count(messages) >= SEARCH_BUDGET:
+        if name == "ImpactReport" and not self._may_report(messages):
+            return ToolMessage(
+                content=EARLY_REPORT,
+                tool_call_id=call_id,
+                name="ImpactReport",
+                status="error",
+            )
+        if name not in EVIDENCE_TOOLS:
+            try:
+                return handler(request)
+            except GraphBubbleUp:
+                raise
+            except Exception as exc:
+                return ToolMessage(
+                    content=f"Tool error: {short_error(exc)}. {ALLOWED_TOOLS}",
+                    tool_call_id=call_id,
+                    name=name or "unknown",
+                    status="error",
+                )
+        if self.budget_used >= SEARCH_BUDGET:
             return ToolMessage(content=SEARCH_OVER, tool_call_id=call_id, name=name)
+        key = tool_call_key(name or "", args)
+        if key in self.seen_calls:
+            prev = self.seen_calls[key]
+            short = prev if len(prev) <= 400 else prev[:400] + "..."
+            return ToolMessage(
+                content=f"{REPEAT_NOTICE}\n{short}",
+                tool_call_id=call_id,
+                name=name,
+                status="error",
+            )
         try:
-            return handler(request)
+            result = handler(request)
         except GraphBubbleUp:
             raise
         except Exception as exc:
@@ -207,16 +287,120 @@ class InvestigatorGuardMiddleware(AgentMiddleware):
                 name=name or "unknown",
                 status="error",
             )
+        content = result.content if isinstance(result, ToolMessage) else str(result)
+        self.seen_calls[key] = content if isinstance(content, str) else str(content)
+        self.budget_used += 1
+        return result
+
+    def _may_report(self, messages: list[BaseMessage]) -> bool:
+        return evidence_ready(messages) or self.budget_used >= SEARCH_BUDGET
+
+    def _prepare(self, request: ModelRequest) -> ModelRequest:
+        request = self._close_search_if_needed(request)
+        settings = dict(request.model_settings or {})
+        settings.pop("parallel_tool_calls", None)
+        settings.pop("require_parameters", None)
+        request = request.override(model_settings=settings)
+        if self._may_report(request.messages):
+            return request
+        tools = [t for t in request.tools if getattr(t, "name", None) != "ImpactReport"]
+        return request.override(response_format=None, tool_choice="any", tools=tools)
+
+    def _as_response(self, response: Any) -> ModelResponse:
+        if isinstance(response, AIMessage):
+            return ModelResponse(result=[response])
+        return response
+
+    def _answer_early_report(self, request: ModelRequest, response: Any) -> Any:
+        response = self._as_response(response)
+        if self._may_report(request.messages) or getattr(response, "structured_response", None) is not None:
+            return response
+        msgs = list(getattr(response, "result", None) or [])
+        answered_ids = {
+            m.tool_call_id
+            for m in msgs
+            if isinstance(m, ToolMessage) and m.name == "ImpactReport"
+        }
+        extra: list[ToolMessage] = []
+        for msg in msgs:
+            if not isinstance(msg, AIMessage):
+                continue
+            for call in msg.tool_calls or []:
+                if call.get("name") != "ImpactReport":
+                    continue
+                cid = call.get("id") or ""
+                if cid in answered_ids:
+                    continue
+                extra.append(
+                    ToolMessage(
+                        content=EARLY_REPORT,
+                        tool_call_id=cid,
+                        name="ImpactReport",
+                        status="error",
+                    )
+                )
+        if extra:
+            return ModelResponse(result=msgs + extra, structured_response=None)
+        return response
+
+    def _check_report(self, request: ModelRequest, response: Any) -> Any:
+        if isinstance(response, AIMessage):
+            response = ModelResponse(result=[response])
+        report = getattr(response, "structured_response", None)
+        if not isinstance(report, ImpactReport):
+            return response
+        prior = list(request.messages) + list(getattr(response, "result", None) or [])
+        problems = report_problems(report, prior, self.project_dir)
+        if not problems:
+            return response
+        if self.report_refusals < 2:
+            self.report_refusals += 1
+            return ModelResponse(result=self._error_messages(response, problems), structured_response=None)
+        cleaned = strip_bad_impacts(report, prior, self.project_dir)
+        return ModelResponse(result=list(getattr(response, "result", None) or []), structured_response=cleaned)
+
+    def _error_messages(self, response: Any, problems: list[str]) -> list[BaseMessage]:
+        err = "ImpactReport rejected:\n" + "\n".join(f"- {p}" for p in problems)
+        err += "\nUse tool evidence only. Do not invent files or quotes."
+        msgs: list[BaseMessage] = []
+        answered = False
+        for msg in getattr(response, "result", None) or []:
+            if isinstance(msg, ToolMessage) and msg.name == "ImpactReport":
+                msgs.append(
+                    ToolMessage(
+                        content=err,
+                        tool_call_id=msg.tool_call_id,
+                        name="ImpactReport",
+                        status="error",
+                    )
+                )
+                answered = True
+            else:
+                msgs.append(msg)
+        if not answered:
+            for msg in msgs:
+                if not isinstance(msg, AIMessage):
+                    continue
+                for call in msg.tool_calls or []:
+                    if call.get("name") == "ImpactReport":
+                        msgs.append(
+                            ToolMessage(
+                                content=err,
+                                tool_call_id=call.get("id") or "",
+                                name="ImpactReport",
+                                status="error",
+                            )
+                        )
+        return msgs
 
     def _note_tokens(self, response: Any) -> None:
         messages = getattr(response, "result", None)
         if not messages:
             return
-        added = count_tokens(list(messages))
-        self.tokens = merge_tokens(self.tokens, added)
+        self.tokens = merge_tokens(self.tokens, count_tokens(list(messages)))
 
     def _close_search_if_needed(self, request: ModelRequest) -> ModelRequest:
-        if evidence_tool_count(request.messages) < SEARCH_BUDGET:
+        if self.budget_used < SEARCH_BUDGET:
             return request
         tools = [t for t in request.tools if getattr(t, "name", None) not in EVIDENCE_TOOLS]
         sys = request.system_message
@@ -228,8 +412,12 @@ class InvestigatorGuardMiddleware(AgentMiddleware):
         return request.override(system_message=system_message, messages=messages, tools=tools)
 
 
-def build_investigator(model: Any, project_dir: str | Path, guard: InvestigatorGuardMiddleware | None = None):
-    guard = guard or InvestigatorGuardMiddleware()
+def build_investigator(
+    model: Any,
+    project_dir: str | Path,
+    guard: InvestigatorGuardMiddleware | None = None,
+):
+    guard = guard or InvestigatorGuardMiddleware(project_dir)
     return create_agent(
         model,
         tools=make_tools(project_dir),
@@ -289,20 +477,33 @@ def _fallback_with_retry(
     model: Any,
     request: str,
     messages: list[BaseMessage],
+    project_dir: Path,
+    errors: list[str],
     config: dict[str, Any] | None = None,
-) -> tuple[ImpactReport, str | None]:
+) -> tuple[ImpactReport, str | None, int]:
+    waits_used = 0
+    calls = 0
     last: BaseException | None = None
-    for _ in range(2):
+    while True:
+        calls += 1
         try:
-            return fallback_report(model, request, messages, config=config), None
+            report = fallback_report(model, request, messages, config=config)
+            return strip_bad_impacts(report, messages, project_dir), None, calls
         except GraphBubbleUp:
             raise
         except Exception as exc:
             last = exc
-    return empty_report(), short_error(last) if last else "fallback failed"
+            errors.append(short_error(exc))
+            if is_transient_error(exc) and waits_used < len(TRANSIENT_WAITS):
+                time.sleep(TRANSIENT_WAITS[waits_used])
+                waits_used += 1
+                continue
+            return empty_report(), short_error(last), calls
 
 
-def _pick_tokens(guard: InvestigatorGuardMiddleware, callback: TokenCallback, messages: list[BaseMessage]) -> dict[str, int]:
+def _pick_tokens(
+    guard: InvestigatorGuardMiddleware, callback: TokenCallback, messages: list[BaseMessage]
+) -> dict[str, int]:
     from_messages = count_tokens(messages)
     from_cb = callback.as_dict()
     from_guard = guard.tokens
@@ -317,8 +518,9 @@ def investigate(
     request: str,
     on_message: Callable[[BaseMessage], None] | None = None,
 ) -> Investigation:
-    guard = InvestigatorGuardMiddleware()
-    agent = build_investigator(model, project_dir, guard=guard)
+    root = Path(project_dir).resolve()
+    guard = InvestigatorGuardMiddleware(root)
+    agent = build_investigator(model, root, guard=guard)
     callback = TokenCallback()
     config = {"callbacks": [callback]}
     seen = 0
@@ -343,17 +545,44 @@ def investigate(
     messages = list((final or {}).get("messages") or [])
     report = (final or {}).get("structured_response")
     tokens = _pick_tokens(guard, callback, messages)
+    model_name = str(getattr(model, "model_name", "") or getattr(model, "model", "") or "")
+    errors = list(guard.model_errors)
     if isinstance(report, ImpactReport):
-        return Investigation(report, messages, False, None, None, tokens)
+        return Investigation(
+            report,
+            messages,
+            False,
+            None,
+            None,
+            tokens,
+            model_name,
+            guard.model_calls,
+            guard.report_refusals,
+            errors,
+        )
     if loop_error is not None:
         reason = "model_error_after_retry: " + short_error(loop_error)
-    elif evidence_tool_count(messages) >= SEARCH_BUDGET:
+    elif guard.budget_used >= SEARCH_BUDGET:
         reason = "tool_budget_exhausted"
     else:
-        reason = "no_structured_report"
-    report, fallback_error = _fallback_with_retry(model, request, messages, config=config)
+        n, reads = successful_tool_stats(messages)
+        reason = f"no_structured_report ({n} tool results, {reads} reads)"
+    report, fallback_error, extra_calls = _fallback_with_retry(
+        model, request, messages, root, errors, config=config
+    )
     tokens = _pick_tokens(guard, callback, messages)
-    return Investigation(report, messages, True, reason, fallback_error, tokens)
+    return Investigation(
+        report,
+        messages,
+        True,
+        reason,
+        fallback_error,
+        tokens,
+        model_name,
+        guard.model_calls + extra_calls,
+        guard.report_refusals,
+        errors,
+    )
 
 
 def is_project_tool_call(msg: BaseMessage) -> list[dict[str, Any]]:
@@ -363,4 +592,4 @@ def is_project_tool_call(msg: BaseMessage) -> list[dict[str, Any]]:
 
 
 def is_tool_result(msg: BaseMessage) -> bool:
-    return isinstance(msg, ToolMessage)
+    return isinstance(msg, ToolMessage) and getattr(msg, "name", None) != "ImpactReport"

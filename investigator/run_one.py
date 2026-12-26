@@ -39,6 +39,23 @@ def load_request(request_id: str) -> dict[str, Any]:
     raise SystemExit(f"Unknown request id: {request_id}")
 
 
+def record_tool_event(
+    tool_log: list[dict[str, Any]], by_id: dict[str, int], msg: BaseMessage
+) -> None:
+    for call in is_project_tool_call(msg):
+        cid = str(call.get("id") or "")
+        tool_log.append(
+            {"id": cid, "name": call.get("name"), "args": call.get("args"), "result": None}
+        )
+        if cid:
+            by_id[cid] = len(tool_log) - 1
+    if is_tool_result(msg):
+        cid = str(getattr(msg, "tool_call_id", "") or "")
+        content = msg.content if isinstance(msg.content, str) else str(msg.content)
+        if cid in by_id:
+            tool_log[by_id[cid]]["result"] = content
+
+
 def print_message(msg: BaseMessage) -> None:
     for call in is_project_tool_call(msg):
         print(f"tool {call.get('name')} {call.get('args')}", flush=True)
@@ -76,6 +93,10 @@ def _payload(
         "fallback_used": result.fallback_used if result else False,
         "fallback_reason": _redact(result.fallback_reason) if result and result.fallback_reason else None,
         "error": _redact(error) if error else None,
+        "model": result.model_name if result else "",
+        "model_calls": result.model_calls if result else 0,
+        "refused_reports": result.refused_reports if result else 0,
+        "model_errors": [_redact(e) for e in (result.model_errors if result else [])],
     }
 
 
@@ -93,14 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     request = row["request"]
     print(f"Request {request_id}: {request}", flush=True)
     tool_log: list[dict[str, Any]] = []
+    by_id: dict[str, int] = {}
 
     def on_message(msg: BaseMessage) -> None:
         print_message(msg)
-        for call in is_project_tool_call(msg):
-            tool_log.append({"name": call.get("name"), "args": call.get("args"), "result": None})
-        if is_tool_result(msg) and tool_log and tool_log[-1]["result"] is None:
-            content = msg.content if isinstance(msg.content, str) else str(msg.content)
-            tool_log[-1]["result"] = content
+        record_tool_event(tool_log, by_id, msg)
 
     started = time.perf_counter()
     result: Investigation | None = None
@@ -127,6 +145,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Fallback used: {result.fallback_used}", flush=True)
     if result.fallback_reason:
         print(f"Fallback reason: {model_error_message(result.fallback_reason)}", flush=True)
+    print(f"Model: {result.model_name or '(unknown)'}", flush=True)
+    print(f"Model calls: {result.model_calls}", flush=True)
+    print(f"Refused reports: {result.refused_reports}", flush=True)
+    print(f"Model errors: {len(result.model_errors)}", flush=True)
+    for err in result.model_errors:
+        print("  " + model_error_message(err), flush=True)
     out = save_run(request_id, _payload(request_id, request, tool_log, result, seconds, error))
     print(f"Saved {out.as_posix()}", flush=True)
     return 0

@@ -48,6 +48,23 @@ def test_search_and_read_are_cut(tmp_path: Path) -> None:
     assert "start_line=201" in read
 
 
+def test_list_files_caps_at_150_with_folder_counts(tmp_path: Path) -> None:
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    for i in range(80):
+        (a / f"f{i}.py").write_text("x\n", encoding="utf-8")
+    for i in range(71):
+        (b / f"g{i}.py").write_text("x\n", encoding="utf-8")
+    tools = _tools(tmp_path)
+    out = tools["list_files"].invoke({"pattern": "**/*.py"})
+    assert "Too many files. Use a narrower pattern." in out
+    assert "a: 80" in out
+    assert "b: 71" in out
+    assert out.count(".py") == 0
+
+
 def test_search_and_read_defaults(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("hello world\n", encoding="utf-8")
     tools = _tools(tmp_path)
