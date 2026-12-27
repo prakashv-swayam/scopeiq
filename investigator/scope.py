@@ -109,6 +109,11 @@ def sanitize_scope(result: ScopeResult, contract: str | None = None) -> dict:
     }
 
 
+def cites_section(clauses: list[str], section: int) -> bool:
+    prefix = f"{section}."
+    return any(str(clause).startswith(prefix) for clause in clauses)
+
+
 def apply_scope_rules(
     cleaned: dict,
     application_file_count: int,
@@ -133,7 +138,13 @@ def apply_scope_rules(
         if "2.4" not in clauses:
             clauses.append("2.4")
         reason = (reason + " Covered by the small change allowance in clause 2.4.").strip()
-    if verdict == "in_scope" and "2.4" in clauses and not covered_by_allowance:
+    included_without_exclusion = cites_section(clauses, 3) and not cites_section(clauses, 4)
+    if (
+        verdict == "in_scope"
+        and "2.4" in clauses
+        and not covered_by_allowance
+        and not included_without_exclusion
+    ):
         verdict = "new_work"
         reason = (reason + " Clause 2.4 does not apply.").strip()
     if verdict == "needs_clarification" and request_unclear:

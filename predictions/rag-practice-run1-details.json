@@ -1,0 +1,93 @@
+{
+  "P1": {
+    "check_only": [
+      "static/js/docs_cron.js",
+      "static/js/update-timeout-modal.js",
+      "static/js/add-check-modal.js"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Reject overlong schedules before constructing preview iterators or invoking validators, covering server-side requests regardless of client behavior."
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that an overlong expression is rejected by the preview endpoint without attempting normal preview processing."
+      },
+      {
+        "file": "static/js/docs_cron.js",
+        "change_needed": "check_only",
+        "reason": "The preview handler currently sends any nonempty changed schedule to the preview endpoint; a client-side length check can stop oversized preview requests."
+      },
+      {
+        "file": "static/js/update-timeout-modal.js",
+        "change_needed": "check_only",
+        "reason": "Both preview functions submit the schedule without a length guard; check whether the UI should avoid sending oversized expressions while backend checks remain authoritative."
+      },
+      {
+        "file": "static/js/add-check-modal.js",
+        "change_needed": "check_only",
+        "reason": "The validation handler sends changed schedule values to the validation endpoint; a client-side length check could prevent oversized expressions from being submitted for validation."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 10866,
+      "output_tokens": 1772,
+      "model_calls": 3
+    },
+    "seconds": 450.62,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P2": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "change_needed": "must_change",
+        "reason": "The transport constructs the context used to render each Telegram message. To include downtime duration on recovery messages, the notification context/rendering path needs to provide that duration to the message."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 11930,
+      "output_tokens": 831,
+      "model_calls": 3
+    },
+    "seconds": 270.58,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P3": {
+    "check_only": [
+      "hc/accounts/forms.py"
+    ],
+    "reasons": [
+      {
+        "file": "templates/accounts/notifications.html",
+        "change_needed": "must_change",
+        "reason": "The time zone control is currently rendered alongside email report settings; moving it requires removing or relocating this control."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "The time zone is currently part of the email report settings form; the account settings page may need a dedicated form field/validation when relocating it."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 11215,
+      "output_tokens": 434,
+      "model_calls": 3
+    },
+    "seconds": 212.41,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  }
+}

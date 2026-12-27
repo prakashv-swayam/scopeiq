@@ -1,0 +1,171 @@
+{
+  "P1": {
+    "check_only": [
+      "hc/front/forms.py",
+      "templates/front/update_timeout_modal.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/validators.py",
+        "change_needed": "must_change",
+        "reason": "Both validators process the supplied expression without a length check. Putting the limit before parsing here protects direct validator callers and ensures over-limit values are rejected before parser work."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The cron preview form limits its field, but the validation endpoint calls a validator on raw query data, and OnCalendar preview sends raw POST data to the parser. Ensure these paths reject over-limit input before invoking validators or preview engines."
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "change_needed": "must_change",
+        "reason": "This test suite covers the direct validation endpoint, which currently has no length assertion. Add an over-limit regression case for cron and OnCalendar inputs."
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "change_needed": "must_change",
+        "reason": "Add an over-limit case to verify the preview request rejects an expression without running preview generation; existing tests cover malformed expressions but not excessive length."
+      },
+      {
+        "file": "hc/front/tests/test_oncalendar_preview.py",
+        "change_needed": "must_change",
+        "reason": "OnCalendar preview has a separate raw-input parsing path; add a regression case ensuring an over-limit expression is rejected."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "check_only",
+        "reason": "Cron preview, cron update, OnCalendar update, and add-check schedule fields already use a 100-character maximum. Check that the shared limit introduced for direct preview/validation paths stays consistent with these field limits."
+      },
+      {
+        "file": "templates/front/update_timeout_modal.html",
+        "change_needed": "check_only",
+        "reason": "The OnCalendar editor already caps typed input in the browser; verify the UI limit remains aligned with the server-side cap."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 100170,
+      "output_tokens": 5241,
+      "model_calls": 16
+    },
+    "seconds": 82.96,
+    "model_calls": 16,
+    "tool_calls": 38,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P2": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/front/templatetags/linemode.py",
+      "hc/integrations/telegram/tests/test_add.py",
+      "hc/api/management/commands/sendalerts.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "change_needed": "must_change",
+        "reason": "Telegram.notify currently supplies status and other fields, but no downtime interval; this is the integration point to determine the preceding down flip and provide its elapsed duration for rendering."
+      },
+      {
+        "file": "hc/integrations/telegram/templates/telegram_message.html",
+        "change_needed": "must_change",
+        "reason": "The recovery message is rendered here and currently only reports that the check is up; this must show the supplied downtime duration on recovery notifications."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "The existing notify tests exercise the message payload. Add coverage for an up flip with an earlier down flip and assert the rendered duration; preserve down-message behavior."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Flip already stores transition status and timestamp, so elapsed downtime can be derived from existing transition records without adding a persisted field. Check the down-to-up pairing/query assumptions when implementing."
+      },
+      {
+        "file": "hc/front/templatetags/hc_extras.py",
+        "change_needed": "check_only",
+        "reason": "A reusable duration template filter already exists and can format a timedelta provided by the Telegram transport; likely no edit is needed."
+      },
+      {
+        "file": "hc/front/templatetags/linemode.py",
+        "change_needed": "check_only",
+        "reason": "The recovery text can be expanded inside the existing line block; the line tag behavior does not need modification."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_add.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover Telegram linking and setup, not the notification message or recovery duration, so no edit is needed."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "The command sends flips through channel notification handling; duration calculation and presentation belong in the Telegram-specific path, so this dispatch line does not need changing."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 103114,
+      "output_tokens": 5776,
+      "model_calls": 17
+    },
+    "seconds": 81.25,
+    "model_calls": 17,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P3": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "templates/accounts/notifications.html",
+        "change_needed": "must_change",
+        "reason": "The current page renders the timezone selector alongside report options. Remove that control and its timezone-specific explanatory text when relocating the setting."
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "must_change",
+        "reason": "This is the Account Settings page; add the timezone selector here so the setting is visible in the requested location."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "`profile` currently supplies the account page context and handles POSTs only for leaving projects. It must supply timezone choices and process/validate timezone updates; the existing `notifications` view currently saves timezone with report settings and must stop doing so."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "must_change",
+        "reason": "Timezone validation currently belongs to ReportSettingsForm, which also requires report and reminder fields. Add or adapt validation for saving timezone independently from Email Reports settings."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "must_change",
+        "reason": "These tests cover GET/POST behavior on the main settings page. Add coverage that timezone is shown there and can be saved/invalid input is safely handled."
+      },
+      {
+        "file": "hc/accounts/tests/test_notifications.py",
+        "change_needed": "must_change",
+        "reason": "Timezone persistence and invalid-timezone behavior are currently tested through the notifications endpoint; update tests to assert reports settings no longer own timezone changes and cover the relocated flow on the profile endpoint."
+      },
+      {
+        "file": "static/js/notifications.js",
+        "change_needed": "must_change",
+        "reason": "The script initializes the selector currently attached to the timezone control on the Email Reports page. Remove or relocate this initialization with the control."
+      },
+      {
+        "file": "static/js/profile.js",
+        "change_needed": "must_change",
+        "reason": "The profile script is the page-specific place to initialize the moved timezone selector; it currently only handles leave-project interactions."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 79466,
+      "output_tokens": 4594,
+      "model_calls": 14
+    },
+    "seconds": 60.47,
+    "model_calls": 14,
+    "tool_calls": 38,
+    "errors": [],
+    "missing_files": 0
+  }
+}

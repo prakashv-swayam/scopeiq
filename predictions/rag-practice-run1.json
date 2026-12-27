@@ -1,0 +1,38 @@
+{
+  "P1": {
+    "files": [
+      "hc/front/views.py",
+      "hc/front/tests/test_cron_preview.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "3.1",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "P2": {
+    "files": [
+      "hc/integrations/telegram/transport.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.3",
+      "4.1"
+    ],
+    "assumptions": []
+  },
+  "P3": {
+    "files": [
+      "templates/accounts/notifications.html"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  }
+}

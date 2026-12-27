@@ -1,0 +1,126 @@
+{
+  "P1": {
+    "check_only": [
+      "hc/front/tests/test_oncalendar_preview.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/validators.py",
+        "change_needed": "must_change",
+        "reason": "Likely needs a length limit enforced before a schedule expression is parsed or otherwise validated."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Schedule preview endpoints may parse expressions independently of form validation, so they should reject oversized input before processing."
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that oversized schedule expressions are rejected."
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that oversized expressions are rejected by the preview path."
+      },
+      {
+        "file": "hc/front/tests/test_oncalendar_preview.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the schedule screen's other preview format should also enforce the same size limit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21025,
+      "output_tokens": 854,
+      "model_calls": 3
+    },
+    "seconds": 12.42,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P2": {
+    "check_only": [
+      "hc/api/management/commands/sendalerts.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "change_needed": "must_change",
+        "reason": "Likely implementation point for including downtime length in recovery messages."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Tests should verify the recovery notification contains a downtime duration."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "May provide recovery timing data to integration transports; inspect whether an update is needed to supply the duration."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20885,
+      "output_tokens": 687,
+      "model_calls": 3
+    },
+    "seconds": 11.13,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  },
+  "P3": {
+    "check_only": [
+      "hc/accounts/forms.py",
+      "hc/accounts/views.py",
+      "hc/accounts/tests/test_profile.py",
+      "hc/accounts/tests/test_unsubscribe_reports.py"
+    ],
+    "reasons": [
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "must_change",
+        "reason": "The time zone setting needs to be displayed on the main account settings page."
+      },
+      {
+        "file": "templates/accounts/notifications.html",
+        "change_needed": "must_change",
+        "reason": "The current placement under email reports needs to be removed when moving the setting."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "The destination settings page may use a form that must expose and save the time zone field."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "check_only",
+        "reason": "If the time zone field is currently processed by an email-reports view, its handling may need to move with the setting."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "check_only",
+        "reason": "Verify the time zone setting appears and saves on the main account settings page."
+      },
+      {
+        "file": "hc/accounts/tests/test_unsubscribe_reports.py",
+        "change_needed": "check_only",
+        "reason": "Check that email reports behavior remains unaffected after moving the time zone setting out of that area."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20578,
+      "output_tokens": 1015,
+      "model_calls": 3
+    },
+    "seconds": 11.68,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0
+  }
+}

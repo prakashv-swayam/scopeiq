@@ -1,0 +1,182 @@
+{
+  "P1": {
+    "check_only": [
+      "hc/front/views.py",
+      "hc/front/forms.py",
+      "hc/front/tests/test_cron_preview.py",
+      "templates/front/cron_preview.html",
+      "static/js/docs_cron.js",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/validators.py",
+        "change_needed": "must_change",
+        "reason": "Schedule expressions are validated in this module; add a maximum-length rejection before handing input to schedule parsing."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "The schedule screen preview processes expressions through a view, so ensure it relies on the length guard or rejects oversized input before processing."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "check_only",
+        "reason": "Forms may also validate schedule expressions on save; check whether they use the shared validator and need length enforcement."
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "change_needed": "must_change",
+        "reason": "Add regression coverage that oversized schedule expressions are rejected."
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "change_needed": "check_only",
+        "reason": "Check preview behavior for oversized expressions and cover it if the endpoint has distinct handling."
+      },
+      {
+        "file": "templates/front/cron_preview.html",
+        "change_needed": "check_only",
+        "reason": "The preview UI may require an error presentation adjustment if oversized input gets a specific response; likely no template change otherwise."
+      },
+      {
+        "file": "static/js/docs_cron.js",
+        "change_needed": "check_only",
+        "reason": "Check whether browser-side preview code directly processes entered expressions; avoid invoking preview work for over-limit input if processing occurs client-side."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The README describes cron schedule support; document a new expression-length limit if the change establishes a user-visible limit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20904,
+      "output_tokens": 1080,
+      "model_calls": 3
+    },
+    "seconds": 18.66,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T06:59:07.956020+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "The request asks for a length limit on an existing schedule-expression text field, which section 3.1 expressly includes when requested. The supplied impacts indicate no database change; this is covered work rather than new work, so clause 2.4 is not needed.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "P2": {
+    "check_only": [
+      "hc/api/management/commands/sendalerts.py",
+      "hc/api/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "change_needed": "must_change",
+        "reason": "The Telegram transport likely constructs the recovery notification; change it to include the outage duration."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Adjust or add coverage verifying recovery notifications include outage duration."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "Check how the recovery notification's event data and down duration are made available to integrations; may need a code change if not present already."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Check whether existing models provide the timestamps needed to calculate the outage duration; no schema change is expected for this message-format change."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20939,
+      "output_tokens": 655,
+      "model_calls": 3
+    },
+    "seconds": 9.14,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T06:59:26.615738+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The team is requesting a change to recovery notifications so the Telegram message includes the outage duration.",
+    "scope_reason": "Adding outage duration changes existing Telegram recovery-message content, which is not otherwise included under 3.3 and is listed as excluded new work by 4.1. The request nevertheless meets the small-change allowance: it touches 1 Application file and needs no database change, so it is covered under 2.4.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "P3": {
+    "check_only": [
+      "hc/accounts/forms.py",
+      "hc/accounts/views.py",
+      "hc/accounts/tests/test_profile.py",
+      "hc/accounts/tests/test_unsubscribe_reports.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "The time zone field may be part of an account form whose fields need to be relocated or regrouped."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the profile and email-report settings are handled by separate views or form submissions; the move may require adjusting how the setting is saved."
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "must_change",
+        "reason": "Likely destination for the time zone setting, based on the request to move it to main account settings."
+      },
+      {
+        "file": "templates/accounts/notifications.html",
+        "change_needed": "must_change",
+        "reason": "Likely current location of the time zone control under email reports; remove it from here when relocating it."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "check_only",
+        "reason": "Check or update coverage to verify the time zone setting appears and saves on the main account settings page."
+      },
+      {
+        "file": "hc/accounts/tests/test_unsubscribe_reports.py",
+        "change_needed": "check_only",
+        "reason": "Check whether tests assert the time zone setting's former location or behavior in report preferences."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20601,
+      "output_tokens": 934,
+      "model_calls": 3
+    },
+    "seconds": 13.21,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T06:59:35.761130+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "This is a UI relocation of an existing setting, not a requested change to date-display behavior. Based on the supplied confirmed impacts, it touches 2 Application files and requires no database change, so it qualifies for the small change allowance.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  }
+}

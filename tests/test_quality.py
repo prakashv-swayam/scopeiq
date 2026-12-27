@@ -183,6 +183,41 @@ def test_scope_rules_allowance_and_technical_unknown() -> None:
     assert unclear["verdict"] == "needs_clarification"
 
 
+def _scope(verdict: str, clauses: list[str], reason: str = "Model reason.") -> dict:
+    return {
+        "verdict": verdict,
+        "clauses": clauses,
+        "broken_assumptions": [],
+        "reason": reason,
+        "unknown": "",
+    }
+
+
+def test_included_section3_stays_in_scope_over_file_limit() -> None:
+    kept = apply_scope_rules(_scope("in_scope", ["3.1", "2.4"]), 4, "no")
+    assert kept["verdict"] == "in_scope"
+
+
+def test_section4_with_section3_over_file_limit_is_new_work() -> None:
+    changed = apply_scope_rules(_scope("in_scope", ["2.4", "3.3", "4.1"]), 4, "no")
+    assert changed["verdict"] == "new_work"
+
+
+def test_only_allowance_over_file_limit_is_new_work() -> None:
+    changed = apply_scope_rules(_scope("in_scope", ["2.4"]), 4, "no")
+    assert changed["verdict"] == "new_work"
+
+
+def test_section4_within_allowance_stays_in_scope() -> None:
+    kept = apply_scope_rules(_scope("in_scope", ["2.4", "4.1"]), 2, "no")
+    assert kept["verdict"] == "in_scope"
+
+
+def test_section4_with_database_change_is_new_work() -> None:
+    changed = apply_scope_rules(_scope("in_scope", ["2.4", "4.1"]), 2, "yes")
+    assert changed["verdict"] == "new_work"
+
+
 def test_unique_run_id_and_resume_latest_paused(tmp_path: Path, monkeypatch) -> None:
     first = make_run_id("P2", datetime(2026, 12, 26, 21, 15, 1))
     second = make_run_id("P2", datetime(2026, 12, 26, 21, 16, 2))

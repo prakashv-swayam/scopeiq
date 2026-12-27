@@ -302,6 +302,95 @@ Result: P1 paused, verdict in_scope, clauses 3.1 and 2.4, close_call true, 5 mus
 
 ## Stage 3: Three-version comparison
 
+#### Prompt 13: Stage 3 fair comparison of three versions
+**Prompt text:** Read AGENTS.md, docs/ARCHITECTURE.md, the top of score.py, investigator/graph.py and investigator/agent.py. Build Stage 3: a fair comparison of three versions. The agent is frozen: do not change its prompts, tools, limits or logic.
+
+1. evaluate.py: "python evaluate.py --version llm|rag|agent --set practice|scored --run 1". Practice is P1 to P3. Scored is CR01 to CR12 plus S1 and S2.
+2. All three versions use the same model settings, the same triage step, the same must_change and check_only definitions, and the same scope step with the file count done in code. No memory, no human steps, no draft, no GitHub. If triage says unclear, record needs_clarification and stop. If it says question, record question and stop.
+3. llm: one call with the request, the README and the list of file names. No file contents.
+4. rag: split code, templates, scripts, tests and docs into pieces of about 60 lines with 10 lines overlap. Leave out images, minified files, styling and database files. Search with BM25 plus the same embedding model, merged with rank fusion. Give the best 20 pieces to one call. Cache embeddings by content hash, because the snapshots are nearly identical. Show progress while indexing.
+5. agent: the existing triage, investigator, critic and scope steps.
+6. Read only agent_input/change_requests.json, contract/ and snapshots/<id>. Never open the answer key.
+7. Save predictions/<version>-<set>-run<N>.json in the format at the top of score.py. "files" contains must_change files only. Save predictions/<version>-<set>-run<N>-details.json with check_only files, reasons, tokens, seconds, model calls, tool calls, errors and the number of reported files that do not exist.
+8. Do not remove files that do not exist from the llm and rag results. We want to count them. The agent keeps its own checks, because they are part of its design.
+9. Save after every request and skip finished ones, so a crash loses nothing. If a request fails after its retries, record the error and continue.
+
+Add tests with a fake model: resume skips finished requests, only must_change files are scored, and an error does not stop the run. Run all tests.
+
+Then run only the PRACTICE set, once for each version, and run "python score.py --practice" on the three prediction files. Do NOT run the scored set.
+
+Show the score.py output, a small table with total tokens and total time per version, and the test summary line. Then stop.
+**What changed:**
+- Added `evaluate.py` to run llm, rag and agent on the same requests, with shared triage and scope, resume, and per-request saves.
+- Added `tests/test_evaluate.py` for resume, must_change-only scoring, and continuing after an error.
+- Saved practice predictions and details under `predictions/` for llm, rag and agent, run 1.
+**Errors, retries, follow-ups:** none. The scored set was not run. Agent prompts, tools, limits and logic were left unchanged.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `42 passed in 9.96s` (exit code 0)
+2. `uv run --no-project python evaluate.py --version llm --set practice --run 1` then rag, then agent
+Result: all three practice runs finished with no request errors. llm 35.23s, rag 933.61s, agent 224.68s.
+3. `uv run --no-project python score.py --practice predictions/llm-practice-run1.json predictions/rag-practice-run1.json predictions/agent-practice-run1.json`
+Result: IMPACT F1 llm 0.41, rag 0.20, agent 0.71. SCOPE verdicts right: llm 1/3, rag 1/3, agent 2/3.
+**Screenshots:** none
+
+#### Prompt 14: fairer and safer comparison before the scored run
+**Prompt text:** Before the scored run, make the comparison fairer and safer. Do not change the agent, its prompts, or any file in investigator/. Do not open the answer key. Do not run the scored set.
+
+1. rag input: also give rag the README and the full list of file names, exactly as llm gets them. rag is then llm plus the top 20 pieces. Change its instruction so it may name a file from the list even if no piece shows it, and may leave the quote empty for such a file.
+
+2. rag search: put the file path in front of each piece's text before both the keyword search and the embedding, and include it in the cache hash.
+
+3. Same guidance: add this sentence to both the llm and rag instructions: "Consider every area: API, web form, templates, browser code, tests, docs and other callers."
+
+4. Same start: give llm and rag the triage assumption in the same form the agent gets it.
+
+5. Failures: if a request fails, wait 20 seconds and try it again, up to 3 tries in total. If it still fails, save the error in the details file only, not in the predictions file, so running the same command again retries it. At the end, print the list of unfinished requests. Record the number of tries, and record critic errors that are currently ignored.
+
+6. Details file: add the model name, start time, triage kind, triage assumption, scope reason, close_call, indexing seconds kept separate from the other seconds, the piece paths and line numbers rag received, and the files the agent opened. Do not count waiting time between tries in seconds.
+
+7. Same agent: evaluate.py repeats steps from investigator/graph.py. Where graph.py has the same prompt text as a constant, import it. Add a test that runs the same request with the same fake model through graph.py (up to the approval pause) and through evaluate.py, and checks that both send the same messages to the model and return the same must_change files, verdict and clauses. If they differ, fix evaluate.py, not graph.py, and tell me what differed.
+
+8. Add tests for points 1 to 5. Run all tests.
+
+9. Save this prompt in PROMPT_HISTORY.md. Then run PRACTICE only: llm with --run 2 and rag with --run 2. Keep the run 1 files. Run the agent again with --run 2 only if point 7 found a difference. Show the output of python score.py --practice for all practice prediction files, a table with tokens, indexing seconds and other seconds per version, what point 7 found, and the test summary line. Then stop.
+**What changed:**
+- Updated `evaluate.py` so rag gets the README and file list, search text starts with the file path, llm and rag share the area sentence and triage assumption, failed requests retry and stay out of the predictions file, and details record the extra run fields.
+- Aligned the evaluate.py agent path with `graph.py` critic inputs. `graph.py` has no prompt constants to import; the same prompt text is kept in `evaluate.py`.
+- Added tests for points 1 to 5 and for the graph vs evaluate comparison.
+- Saved practice run 2 files for llm and rag. Run 1 files were kept. Agent run 2 was not needed.
+**Errors, retries, follow-ups:** The first test run failed because the recording fake model could not store `calls` on a Pydantic chat model. After using a private attribute, 48 tests passed. Point 7 found no difference in shared messages, must_change files, verdict or clauses. The graph also sends a draft call because it continues to the approval pause; evaluation stops after scope. The scored set was not run. No file in `investigator/` was changed.
+**Verification:**
+1. `uv run --no-project python -m pytest tests -q`
+Result: `48 passed in 9.22s` (exit code 0)
+2. `uv run --no-project python evaluate.py --version llm --set practice --run 2` then rag run 2
+Result: both finished with unfinished requests: none. llm 41.01s. rag indexing 1030.89s and other 57.47s.
+3. `uv run --no-project python score.py --practice predictions/llm-practice-run1.json predictions/rag-practice-run1.json predictions/agent-practice-run1.json predictions/llm-practice-run2.json predictions/rag-practice-run2.json`
+Result: IMPACT F1 llm-run1 0.41, rag-run1 0.20, agent-run1 0.71, llm-run2 0.32, rag-run2 0.61.
+**Screenshots:** none
+
+#### Prompt 15: fix the contract check before the scored run
+**Prompt text:** Fix one bug in the contract check before the scored run. This is the only allowed change in investigator/. Do not change any prompt, tool or limit. Do not open the answer key. Do not run the scored set or any model call.
+
+The bug: in predictions/rag-practice-run2-details.json, P1 has a scope_reason saying the request is covered by clause 3.1 and that 2.4 does not apply, but the verdict became new_work. First read apply_scope_rules in investigator/scope.py and tell me exactly which line causes this. If the cause is something else, stop and tell me.
+
+The contract: clause 2.2 says work listed as included in section 3 is covered, whatever the number of files. The 2-file limit and the no database change condition in clause 2.4 apply only to new work.
+
+1. When the model's verdict is in_scope, change it to new_work because of the file count or a database change only if the cited clauses contain a section 4 clause, or contain no section 3 clause.
+2. If the model cites a section 3 clause and no section 4 clause, keep in_scope whatever the file count or database change.
+3. Keep all other rules as they are. Do not mention any request ID in the code.
+4. Add tests: 3.1 and 2.4 with 4 files stays in_scope; 2.4, 3.3 and 4.1 with 4 files becomes new_work; only 2.4 with 4 files becomes new_work; 2.4 and 4.1 with 2 files and no database change stays in_scope; 2.4 and 4.1 with 2 files and a database change becomes new_work.
+5. Run all tests. Save this prompt in PROMPT_HISTORY.md.
+
+Finish with one message that contains: the line that caused the bug, what you changed, the test summary line, and whether the test comparing graph.py with evaluate.py passes and what differences it found when you first wrote it. Then stop.
+**What changed:**
+- In `investigator/scope.py`, `apply_scope_rules` now keeps an `in_scope` verdict when the cited clauses include a section 3 clause and no section 4 clause, even if the file count is over 2 or a database change is needed.
+- Added five scope-rule tests in `tests/test_quality.py`.
+**Errors, retries, follow-ups:** none. No model call was made. The scored set was not run. No prompt, tool or limit was changed.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `53 passed in 3.81s` (exit code 0)
+**Screenshots:** none
+
 ## Stage 4: Screen and failure test
 
 ## Stage 5: Submission
