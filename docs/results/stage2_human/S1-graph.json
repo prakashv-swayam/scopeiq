@@ -1,0 +1,1013 @@
+{
+  "id": "S1",
+  "run_id": "S1-20261226-212141",
+  "thread_id": "S1-20261226-212141",
+  "status": "paused",
+  "pause": {
+    "kind": "approve",
+    "draft": {
+      "title": "Change Request: Include Project Name in SMS Alerts",
+      "asked": "Improve confusing alerts for the night team; the stated assumed change is to include the project name in SMS alert messages.",
+      "coverage": "In scope under clause 2.4 (small change allowance): the change affects one Application file and no database change is identified. The content change is otherwise outside the baseline behavior described by clause 3.3 and is not included as an existing SMS integration behavior under clause 4.1. Clause 1.3 distinguishes Application files from test files; the test-file impact does not increase the Application file count. This is a close call based on the supplied assessment.",
+      "affects": "Evidence identifies hc/integrations/sms/templates/sms_message.html (line 3), the shared SMS body template, with current text `{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN`; it must change to include the project name. hc/integrations/sms/tests/test_notify.py (line 59) asserts the rendered SMS body and should be updated. hc/integrations/sms/transport.py (line 49) supplies the check context and is check-only; likely no change. The WhatsApp monthly-limit notice also uses the shared template (hc/integrations/whatsapp/transport.py, line 64), and its related test (hc/integrations/whatsapp/tests/test_notify.py, line 136) should be checked for acceptable wording. SMS setup/edit tests and hc/front/templatetags/hc_extras.py are identified as check-only, with no apparent changes required.",
+      "assumptions": "No broken assumptions were identified in the supplied assessment. The scope assessment relies on the change being limited to one Application file and requiring no database change; the test file is not an Application file under clause 1.3.",
+      "unknown": "Unconfirmed: handling of blank project names (omit or fallback), special-character treatment in SMS output, and whether documentation specifies the exact SMS format. The supplied impact review also says API, web form, templates, browser code, and tests were not verified; this request’s template and test impacts are therefore not a complete verification of those areas.",
+      "body": "Asked: Improve confusing alerts for the night team; the stated assumed change is to include the project name in SMS alert messages.\n\nCoverage: In scope under clause 2.4 (small change allowance): the change affects one Application file and no database change is identified. The content change is otherwise outside the baseline behavior described by clause 3.3 and is not included as an existing SMS integration behavior under clause 4.1. Clause 1.3 distinguishes Application files from test files; the test-file impact does not increase the Application file count. This is a close call based on the supplied assessment.\n\nAffects: Evidence identifies hc/integrations/sms/templates/sms_message.html (line 3), the shared SMS body template, with current text `{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN`; it must change to include the project name. hc/integrations/sms/tests/test_notify.py (line 59) asserts the rendered SMS body and should be updated. hc/integrations/sms/transport.py (line 49) supplies the check context and is check-only; likely no change. The WhatsApp monthly-limit notice also uses the shared template (hc/integrations/whatsapp/transport.py, line 64), and its related test (hc/integrations/whatsapp/tests/test_notify.py, line 136) should be checked for acceptable wording. SMS setup/edit tests and hc/front/templatetags/hc_extras.py are identified as check-only, with no apparent changes required.\n\nAssumptions: No broken assumptions were identified in the supplied assessment. The scope assessment relies on the change being limited to one Application file and requiring no database change; the test file is not an Application file under clause 1.3.\n\nUnknown: Unconfirmed: handling of blank project names (omit or fallback), special-character treatment in SMS output, and whether documentation specifies the exact SMS format. The supplied impact review also says API, web form, templates, browser code, and tests were not verified; this request’s template and test impacts are therefore not a complete verification of those areas.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4",
+        "3.3",
+        "4.1",
+        "1.3"
+      ],
+      "broken_assumptions": [],
+      "reason": "Adding the project name changes message content for an existing SMS integration, which is not included under 4.1 and differs from the Baseline behavior described by 3.3. However, the stated change affects only one Application file and requires no database change, so it qualifies for the small change allowance in 2.4. The test file is not an Application file under 1.3.",
+      "unknown": "",
+      "close_call": "true",
+      "application_file_count": "1"
+    },
+    "pause_reason": ""
+  },
+  "state": {
+    "request_id": "S1",
+    "run_id": "S1-20261226-212141",
+    "request": "The alerts are confusing for our night team. Can you improve them?",
+    "project_dir": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\snapshots\\S1",
+    "use_memory": "true",
+    "memory_db": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\runs\\memory.sqlite",
+    "triage_kind": "defect_or_change",
+    "clarify_question": "",
+    "clarify_count": "1",
+    "human_answer": "The SMS alerts do not say which project the check belongs to. Please add the project name to the SMS message.",
+    "assumed": "Change: include the project name in SMS alert messages.",
+    "impacts": [
+      {
+        "file": "hc/integrations/sms/templates/sms_message.html",
+        "area": "SMS alert message body",
+        "reason": "This shared template formats the alert body. Add the project name here so the rendered SMS identifies its project.",
+        "quote": "{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN",
+        "line": 3,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "area": "SMS notification tests",
+        "reason": "The tests assert the rendered SMS body and should cover that it includes the project name.",
+        "quote": "self.assertIn(\"\"\"The check \"Foo\" is DOWN\"\"\", payload[\"Body\"])",
+        "line": 59,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/sms/transport.py",
+        "area": "SMS template context",
+        "reason": "This transport renders the shared template and already passes the check, which provides access to its project; likely no transport change is needed.",
+        "quote": "check=flip.owner,",
+        "line": 49,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/whatsapp/transport.py",
+        "area": "Shared template usage",
+        "reason": "WhatsApp uses the SMS template only to create a substitute alert for its monthly-limit notice, so the template change may alter that email notice's wording as well.",
+        "quote": "\"sms_message.html\",",
+        "line": 64,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/whatsapp/tests/test_notify.py",
+        "area": "WhatsApp monthly-limit notice tests",
+        "reason": "These tests cover the email generated from the shared SMS template; verify the wording remains acceptable after the shared template changes.",
+        "quote": "self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")",
+        "line": 136,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_add.py",
+        "area": "SMS integration setup tests",
+        "reason": "These tests cover SMS integration setup and configuration, not the content of rendered notification messages; no change appears needed.",
+        "quote": "self.assertContains(r, \"Get a SMS message\")",
+        "line": 20,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_edit.py",
+        "area": "SMS integration settings tests",
+        "reason": "These tests cover SMS integration settings, not the content of rendered notification messages; no change appears needed.",
+        "quote": "self.assertContains(r, \"Get a SMS message\")",
+        "line": 29,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/front/templatetags/hc_extras.py",
+        "area": "Template tag helpers",
+        "reason": "This helper supplies the site name rather than the project name. The SMS template has the check context for accessing the associated project, so this helper likely needs no change.",
+        "quote": "def site_name() -> str:\n    return settings.SITE_NAME",
+        "line": 56,
+        "change_needed": "check_only"
+      }
+    ],
+    "first_impacts": [
+      {
+        "file": "hc/integrations/sms/templates/sms_message.html",
+        "area": "SMS alert message body",
+        "reason": "This shared template formats the alert body. Add the project name here so the rendered SMS identifies its project.",
+        "quote": "{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN",
+        "line": 3,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "area": "SMS notification tests",
+        "reason": "The tests assert the rendered SMS body and should cover that it includes the project name.",
+        "quote": "self.assertIn(\"\"\"The check \"Foo\" is DOWN\"\"\", payload[\"Body\"])",
+        "line": 59,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/integrations/sms/transport.py",
+        "area": "SMS template context",
+        "reason": "This transport renders the shared template and already passes the check, which provides access to its project; likely no transport change is needed.",
+        "quote": "check=flip.owner,",
+        "line": 49,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/whatsapp/transport.py",
+        "area": "Shared template usage",
+        "reason": "WhatsApp uses the SMS template only to create a substitute alert for its monthly-limit notice, so the template change may alter that email notice's wording as well.",
+        "quote": "\"sms_message.html\",",
+        "line": 64,
+        "change_needed": "check_only"
+      },
+      {
+        "file": "hc/integrations/whatsapp/tests/test_notify.py",
+        "area": "WhatsApp monthly-limit notice tests",
+        "reason": "These tests cover the email generated from the shared SMS template; verify the wording remains acceptable after the shared template changes.",
+        "quote": "self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")",
+        "line": 136,
+        "change_needed": "check_only"
+      }
+    ],
+    "not_verified": [
+      "Whether blank project names should be omitted or replaced by a fallback.",
+      "Whether special characters in project names require special handling in SMS output.",
+      "Whether documentation specifies the exact SMS message format.",
+      "API",
+      "web form",
+      "templates",
+      "browser code",
+      "tests"
+    ],
+    "summary": "Add the project name in the shared SMS message template and update SMS notification tests to assert it. The existing transport passes the check to the template, allowing access to its project. Because WhatsApp also uses this template for a monthly-limit email notice, review that shared-template effect.",
+    "database_change": "no",
+    "database_change_reason": "The project name already exists as a project field; this request changes message rendering only and requires no schema or persisted-data change.",
+    "opened_files": [
+      "hc/integrations/sms/transport.py",
+      "hc/api/models.py",
+      "hc/integrations/sms/templates/sms_message.html",
+      "hc/integrations/sms/tests/test_notify.py",
+      "hc/integrations/whatsapp/transport.py",
+      "hc/accounts/models.py",
+      "hc/integrations/googlechat/transport.py",
+      "hc/integrations/slack/transport.py",
+      "hc/test.py",
+      "hc/api/transports.py",
+      "hc/integrations/sms/tests/test_add.py",
+      "hc/integrations/sms/tests/test_edit.py",
+      "hc/front/templatetags/hc_extras.py"
+    ],
+    "read_ranges": [
+      "hc/integrations/sms/transport.py:1",
+      "hc/api/models.py:1350",
+      "hc/integrations/sms/templates/sms_message.html:1",
+      "hc/integrations/sms/tests/test_notify.py:1",
+      "hc/integrations/whatsapp/transport.py:1",
+      "hc/api/models.py:192",
+      "hc/integrations/sms/tests/test_notify.py:197",
+      "hc/accounts/models.py:470",
+      "hc/integrations/googlechat/transport.py:1",
+      "hc/integrations/slack/transport.py:1",
+      "hc/integrations/sms/tests/test_notify.py:42",
+      "hc/test.py:25",
+      "hc/api/transports.py:1",
+      "hc/integrations/sms/tests/test_add.py:1",
+      "hc/integrations/sms/tests/test_edit.py:1",
+      "hc/front/templatetags/hc_extras.py:1",
+      "hc/integrations/googlechat/transport.py:20",
+      "hc/integrations/slack/transport.py:52",
+      "hc/integrations/sms/tests/test_notify.py:50"
+    ],
+    "tool_log": [
+      {
+        "id": "call_1ced38321430474884ed7f408780c47d",
+        "name": "search_code",
+        "args": {
+          "text": "SMS",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/accounts/admin.py:94:         \"sms\",\nhc/accounts/admin.py:129:         \"sms_limit\",\nhc/accounts/admin.py:130:         \"sms_sent\",\nhc/accounts/admin.py:131:         \"last_sms_date\",\nhc/accounts/admin.py:207:     def sms(self, obj: Profile) -> str:\nhc/accounts/admin.py:208:         return f\"{obj.sms_sent} of {obj.sms_limit}\"\nhc/accounts/migrations/0009_auto_20170714_1734.py:12:             name=\"last_sms_date\",\nhc/accounts/migrations/0009_auto_20170714_1734.py:16:             model_name=\"profile\", name=\"sms_limit\", field=models.IntegerField(default=0)\nhc/accounts/migrations/0009_auto_20170714_1734.py:19:             model_name=\"profile\", name=\"sms_sent\", field=models.IntegerField(default=0)\nhc/accounts/migrations/0028_auto_20191119_1346.py:19:             name=\"sms_limit\",\nhc/accounts/migrations/0053_alter_profile_sms_limit.py:15:             name='sms_limit',\nhc/accounts/migrations/0054_profile_totp_last_timecode.py:9:         ('accounts', '0053_alter_profile_sms_limit'),\nhc/accounts/models.py:77:                 profile.sms_limit = 10000\nhc/accounts/models.py:93:     last_sms_date = models.DateTimeField(null=True, blank=True)\nhc/accounts/models.py:94:     sms_limit = models.IntegerField(default=0)\nhc/accounts/models.py:95:     sms_sent = models.IntegerField(default=0)\nhc/accounts/models.py:314:     def sms_sent_this_month(self) -> int:\nhc/accounts/models.py:315:         # IF last_sms_date was never set, we have not sent any messages yet.\nhc/accounts/models.py:316:         if not self.last_sms_date:\nhc/accounts/models.py:320:         if month(now()) > month(self.last_sms_date):\nhc/accounts/models.py:323:         return self.sms_sent\nhc/accounts/models.py:325:     def authorize_sms(self) -> bool:\nhc/accounts/models.py:328:         sent_this_month = self.sms_sent_this_month()\nhc/accounts/models.py:329:         if sent_this_month >= self.sms_limit:\nhc/accounts/models.py:332:         self.sms_sent = sent_this_month + 1\nhc/accounts/models.py:333:         self.last_sms_date = now()\nhc/accounts/tests/test_sendinactivitynotices.py:33:         self.profile.sms_limit = 5\nhc/accounts/tests/test_signup.py:33:         self.assertEqual(profile.sms_limit, 10000)\nhc/accounts/tests/test_signup.py:80:         self.assertEqual(profile.sms_limit, 0)\nhc/api/migrations/0033_auto_20170714_1715.py:26:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0034_auto_20171227_1530.py:27:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0035_auto_20171229_2008.py:27:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0042_auto_20181029_1522.py:27:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0044_auto_20181120_2004.py:14:     for channel in Channel.objects.filter(kind=\"sms\"):\nhc/api/migrations/0058_auto_20190312_1716.py:27:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0059_auto_20190314_1744.py:28:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0062_auto_20190720_1350.py:31:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0063_auto_20190903_0901.py:35:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0064_auto_20191119_1346.py:30:                     (\"sms\", \"SMS\"),\nhc/api/migrations/0065_auto_20191127_1240.py:35:                     (\"sms\", \"SMS\"),\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_3fb5d3a897c14297a6e9909b874685be",
+        "name": "search_code",
+        "args": {
+          "text": "send_sms",
+          "file_pattern": "**/*.py"
+        },
+        "result": "hc/api/models.py:1128:     def send_sms_limit_notice(self, transport: str, message: str) -> None:\nhc/integrations/sms/transport.py:56:             self.channel.send_sms_limit_notice(\"SMS\", text)\nhc/integrations/whatsapp/transport.py:71:             self.channel.send_sms_limit_notice(\"WhatsApp\", text)"
+      },
+      {
+        "id": "call_6495898f22db47238fea07f61bf017d8",
+        "name": "search_code",
+        "args": {
+          "text": "alert",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/tests/test_senddeletionscheduled.py:31:         self.channel.value = \"alerts@example.org\"\nhc/api/management/commands/sendalerts.py:53:     statsd.timing(\"hc.sendalerts.dwellTime\", send_start - flip.created)\nhc/api/management/commands/sendalerts.py:54:     statsd.timing(\"hc.sendalerts.sendTime\", now() - send_start)\nhc/api/management/commands/sendalerts.py:59:     help = \"Sends UP/DOWN email alerts\"\nhc/api/management/commands/sendalerts.py:115:             # Nothing got updated: another sendalerts process got there first.\nhc/api/management/commands/sendalerts.py:118:         statsd.incr(\"hc.sendalerts.processFlip\")\nhc/api/management/commands/sendalerts.py:126:         1. Find a check with alert_after in the past, and status other than \"down\".\nhc/api/management/commands/sendalerts.py:128:         3. If calculation throws an exception, push alert_after forward and re-raise.\nhc/api/management/commands/sendalerts.py:129:         4. If the current status is not \"down\", update alert_after and return.\nhc/api/management/commands/sendalerts.py:135:         q = Check.objects.filter(alert_after__lt=now()).exclude(status=\"down\")\nhc/api/management/commands/sendalerts.py:136:         # Sort by alert_after, to avoid unnecessary sorting by id:\nhc/api/management/commands/sendalerts.py:137:         check = q.order_by(\"alert_after\").first()\nhc/api/management/commands/sendalerts.py:148:             # Otherwise sendalerts may end up in a crash loop.\nhc/api/management/commands/sendalerts.py:149:             q.update(alert_after=now() + td(hours=1))\nhc/api/management/commands/sendalerts.py:154:             # It is not down yet. Update alert_after\nhc/api/management/commands/sendalerts.py:155:             q.update(alert_after=check.going_down_after())\nhc/api/management/commands/sendalerts.py:165:         num_updated = q.update(alert_after=None, status=\"down\")\nhc/api/management/commands/sendalerts.py:181:         self.stdout.write(f\"sendalerts was sent {desc}!\\n\")\nhc/api/management/commands/sendalerts.py:187:             db[\"OPTIONS\"][\"application_name\"] = \"sendalerts\"\nhc/api/management/commands/sendalerts.py:200:         self.stdout.write(\"sendalerts is now running\\n\")\nhc/api/management/commands/sendalerts.py:216:         return \"sendalerts stopped\"\nhc/api/migrations/0002_auto_20150616_0732.py:12:             name=\"alert_after\",\nhc/api/migrations/0003_auto_20150616_1249.py:17:             name=\"alert_after\",\nhc/api/migrations/0062_auto_20190720_1350.py:54:                 fields=[\"alert_after\"],\nhc/api/models.py:222:     alert_after = models.DateTimeField(null=True, blank=True, editable=False)\nhc/api/models.py:230:             # Index for the alert_after field. Exclude rows with status=down.\nhc/api/models.py:231:             # Used in the sendalerts management command.\nhc/api/models.py:233:                 fields=[\"alert_after\"],\nhc/api/models.py:505:         # There's a possible race condition where the \"sendalerts\" command sees\nhc/api/models.py:541:             self.alert_after = self.going_down_after()\nhc/api/models.py:659:           wwww process, a separate \"sendalerts\" process picks it up and processes it)\nhc/api/models.py:1084:         signer = TimestampSigner(salt=\"alerts\")\nhc/api/models.py:1087:         return absolute_reverse(\"hc-unsubscribe-alerts\", args=args)\nhc/api/models.py:1089:     def send_signal_captcha_alert(self, challenge: str, raw: str) -> None:\nhc/api/models.py:1375:             # Used in the sendalerts management command.\nhc/api/models.py:1403:         # Don't send alerts on new->up and paused->up transitions\nhc/api/tests/test_create_check.py:131:         channel = Channel.objects.create(project=self.project, name=\"alerts\")\nhc/api/tests/test_create_check.py:133:         r = self.post({\"channels\": \"alerts\"})\nhc/api/tests/test_flip_model.py:42:     def test_send_alerts_handles_new_up_transition(self) -> None:\nhc/api/tests/test_pause.py:33:         # should be marked as processed from the beginning, so sendalerts ignores it\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_c600ca73d2fa4842ae15f251b053ebd2",
+        "name": "search_code",
+        "args": {
+          "text": "send_message",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "No matches for 'send_message' in 'hc/**/*.py'."
+      },
+      {
+        "id": "call_ebf88cf7316a4f02a3ae61c89d61ea64",
+        "name": "search_code",
+        "args": {
+          "text": "text =",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/tests/test_profile_model.py:25: NAG_TEXT = \"\"\"Hello,\nhc/api/management/commands/smtpd.py:78:         text = _to_text(message, check.filter_subject, check.filter_body)\nhc/api/views.py:237:         body_text = body.decode()\nhc/front/management/commands/populate_searchdb.py:38:             text = html2text(\"\\n\".join(lines[1:]), skip_pre=True)\nhc/front/management/commands/render_docs.py:39:                 text = src_path.open(\"r\", encoding=\"utf-8\").read()\nhc/front/views.py:94:             text = f\"{down_counts[tag]} of {counts[tag]} down\"\nhc/front/views.py:97:             text = f\"{counts[tag]} up\"\nhc/integrations/discord/tests/test_add_complete.py:28:         mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/discord/tests/test_add_complete.py:48:         mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/discord/tests/test_add_complete.py:64:             mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/googlechat/transport.py:26:         text = self.tmpl(\"googlechat_message.html\", **ctx)\nhc/integrations/msteamsw/tests/test_notify.py:87:         text = payload[\"attachments\"][0][\"content\"][\"body\"][0][\"text\"]\nhc/integrations/msteamsw/transport.py:27:         text = self.tmpl(\"msteamsw_message.html\", **ctx)\nhc/integrations/po/transport.py:80:         text = self.tmpl(\"pushover_message.html\", **ctx)\nhc/integrations/pushbullet/transport.py:16:         text = self.tmpl(\nhc/integrations/rocketchat/tests/test_notify.py:51:         text = mock_post.call_args.kwargs[\"json\"][\"text\"]\nhc/integrations/rocketchat/tests/test_notify.py:68:         text = mock_post.call_args.kwargs[\"json\"][\"text\"]\nhc/integrations/rocketchat/tests/test_notify.py:83:         text = mock_post.call_args.kwargs[\"json\"][\"text\"]\nhc/integrations/rocketchat/tests/test_notify.py:94:         text = mock_post.call_args.kwargs[\"json\"][\"text\"]\nhc/integrations/rocketchat/transport.py:52:                 text = f\"{body_size} {bytes_str}, [show body]({ping_url})\"\nhc/integrations/signal/transport.py:175:         text = self.tmpl(\"signal_message.html\", **ctx)\nhc/integrations/slack/tests/test_add_complete.py:26:         mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/slack/tests/test_add_complete.py:65:         mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/slack/tests/test_add_complete.py:86:         mock_post.return_value.text = json.dumps(oauth_response)\nhc/integrations/slack/transport.py:36:         text = None\nhc/integrations/slack/transport.py:38:             text = f\"Reason: {flip.reason_long()}.\" if flip.reason else None\nhc/integrations/slack/transport.py:41:             text = f\"The downtime lasted {formatted_duration}.\"\nhc/integrations/sms/transport.py:46:         text = self.tmpl(\nhc/integrations/telegram/transport.py:84:         text = self.tmpl(\"telegram_message.html\", **ctx)\nhc/integrations/whatsapp/transport.py:63:             text = self.tmpl(\nhc/lib/html.py:56:     text = \"\""
+      },
+      {
+        "id": "call_3e3d87f2f5bd4c75a7bd449f91ce6f68",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/transport.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: from typing import NoReturn\n5: \n6: from django.conf import settings\n7: from pydantic import BaseModel, ValidationError\n8: \n9: from hc.api.models import Flip, Notification\n10: from hc.api.transports import HttpTransport, TransportError\n11: from hc.lib import curl\n12: \n13: logger = logging.getLogger(__name__)\n14: \n15: \n16: class Sms(HttpTransport):\n17:     URL = \"https://api.twilio.com/2010-04-01/Accounts/%s/Messages.json\"\n18: \n19:     class ErrorModel(BaseModel):\n20:         code: int\n21: \n22:     @classmethod\n23:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n24:         if response.status_code == 400:\n25:             try:\n26:                 doc = Sms.ErrorModel.model_validate_json(response.content, strict=True)\n27:                 if doc.code == 21211:\n28:                     raise TransportError(\"Invalid phone number\", permanent=True)\n29:             except ValidationError:\n30:                 pass\n31: \n32:             logger.debug(\"Twilio Messages HTTP 400 with body: %s\", response.content)\n33: \n34:         raise TransportError(f\"Received status code {response.status_code}\")\n35: \n36:     def is_noop(self, status: str) -> bool:\n37:         if status == \"down\":\n38:             return not self.channel.phone.notify_down\n39:         else:\n40:             return not self.channel.phone.notify_up\n41: \n42:     def notify(self, flip: Flip, notification: Notification) -> None:\n43:         if not settings.TWILIO_ACCOUNT or not settings.TWILIO_AUTH:\n44:             raise TransportError(\"SMS notifications are not enabled\")\n45: \n46:         text = self.tmpl(\n47:             \"sms_message.html\",\n48:             flip=flip,\n49:             check=flip.owner,\n50:             status=flip.new_status,\n51:             site_name=settings.SITE_NAME,\n52:         )\n53: \n54:         profile = self.channel.project.owner_profile\n55:         if not profile.authorize_sms():\n56:             self.channel.send_sms_limit_notice(\"SMS\", text)\n57:             raise TransportError(\"Monthly SMS limit exceeded\")\n58: \n59:         url = self.URL % settings.TWILIO_ACCOUNT\n60:         auth = (settings.TWILIO_ACCOUNT, settings.TWILIO_AUTH)\n61: \n62:         data = {\n63:             \"To\": self.channel.phone.value,\n64:             \"Body\": text,\n65:             \"StatusCallback\": notification.status_url(),\n66:             \"RiskCheck\": \"disable\",\n67:         }\n68: \n69:         if settings.TWILIO_MESSAGING_SERVICE_SID:\n70:             data[\"MessagingServiceSid\"] = settings.TWILIO_MESSAGING_SERVICE_SID\n71:         else:\n72:             assert settings.TWILIO_FROM\n73:             data[\"From\"] = settings.TWILIO_FROM\n74: \n75:         self.post(url, data=data, auth=auth)"
+      },
+      {
+        "id": "call_da03046928e243b7a9334f23b8467d78",
+        "name": "list_files",
+        "args": {
+          "pattern": "hc/integrations/sms/**/*"
+        },
+        "result": "hc/integrations/sms/__init__.py\nhc/integrations/sms/templates/sms_form.html\nhc/integrations/sms/templates/sms_message.html\nhc/integrations/sms/tests/__init__.py\nhc/integrations/sms/tests/test_add.py\nhc/integrations/sms/tests/test_edit.py\nhc/integrations/sms/tests/test_notify.py\nhc/integrations/sms/transport.py\nhc/integrations/sms/urls.py\nhc/integrations/sms/views.py"
+      },
+      {
+        "id": "call_20745d083d4b47bca61d09755175145d",
+        "name": "search_code",
+        "args": {
+          "text": "SMS",
+          "file_pattern": "hc/integrations/sms/**/*"
+        },
+        "result": "hc/integrations/sms/templates/sms_form.html:6: Add SMS Integration - {% site_name %}\nhc/integrations/sms/templates/sms_form.html:8: SMS Settings - {% site_name %}\nhc/integrations/sms/templates/sms_form.html:15:     <h1>SMS</h1>\nhc/integrations/sms/templates/sms_form.html:16:     <p>Get a SMS message to the specified phone number when a check goes down.</p>\nhc/integrations/sms/templates/sms_form.html:18:         {{ site_name }} uses a third-party service, Twilio, to send SMS messages.\nhc/integrations/sms/templates/sms_form.html:24:     {% if show_pricing and profile.sms_limit == 0 %}\nhc/integrations/sms/templates/sms_form.html:27:         SMS messaging is not available on the free plan–sending the messages\nhc/integrations/sms/templates/sms_form.html:29:         <a href=\"{% url 'hc-billing' %}\">paid plan</a> to enable SMS messaging.\nhc/integrations/sms/tests/test_add.py:10: class AddSmsTestCase(BaseTestCase):\nhc/integrations/sms/tests/test_add.py:14:         self.url = f\"/projects/{self.project.code}/add_sms/\"\nhc/integrations/sms/tests/test_add.py:19:         self.assertContains(r, \"Add SMS Integration\")\nhc/integrations/sms/tests/test_add.py:20:         self.assertContains(r, \"Get a SMS message\")\nhc/integrations/sms/tests/test_add.py:24:         self.profile.sms_limit = 0\nhc/integrations/sms/tests/test_add.py:39:         self.assertEqual(c.kind, \"sms\")\nhc/integrations/sms/tests/test_edit.py:12: class EditSmsTestCase(BaseTestCase):\nhc/integrations/sms/tests/test_edit.py:17:         self.channel = Channel(project=self.project, kind=\"sms\")\nhc/integrations/sms/tests/test_edit.py:28:         self.assertContains(r, \"SMS Settings\")\nhc/integrations/sms/tests/test_edit.py:29:         self.assertContains(r, \"Get a SMS message\")\nhc/integrations/sms/tests/test_notify.py:16: class NotifySmsTestCase(BaseTestCase):\nhc/integrations/sms/tests/test_notify.py:20:         self.profile.sms_limit = 50\nhc/integrations/sms/tests/test_notify.py:37:         self.channel = Channel(project=self.project, kind=\"sms\")\nhc/integrations/sms/tests/test_notify.py:66:         # sent SMS counter should go up\nhc/integrations/sms/tests/test_notify.py:68:         self.assertEqual(self.profile.sms_sent, 1)\nhc/integrations/sms/tests/test_notify.py:105:         self.assertEqual(n.error, \"SMS notifications are not enabled\")\nhc/integrations/sms/tests/test_notify.py:122:         self.profile.last_sms_date = now()\nhc/integrations/sms/tests/test_notify.py:123:         self.profile.sms_sent = 50\nhc/integrations/sms/tests/test_notify.py:130:         self.assertTrue(\"Monthly SMS limit exceeded\" in n.error)\nhc/integrations/sms/tests/test_notify.py:138:         self.assertEqual(email.subject, \"Monthly SMS Limit Reached\")\nhc/integrations/sms/tests/test_notify.py:153:         self.profile.last_sms_date = now()\nhc/integrations/sms/tests/test_notify.py:154:         self.profile.sms_sent = 50\nhc/integrations/sms/tests/test_notify.py:167:         self.profile.sms_sent = 50\nhc/integrations/sms/tests/test_notify.py:168:         self.profile.last_sms_date = now() - td(days=100)\nhc/integrations/sms/transport.py:16: class Sms(HttpTransport):\nhc/integrations/sms/transport.py:26:                 doc = Sms.ErrorModel.model_validate_json(response.content, strict=True)\nhc/integrations/sms/transport.py:44:             raise TransportError(\"SMS notifications are not enabled\")\nhc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/sms/transport.py:55:         if not profile.authorize_sms():\nhc/integrations/sms/transport.py:56:             self.channel.send_sms_limit_notice(\"SMS\", text)\nhc/integrations/sms/transport.py:57:             raise TransportError(\"Monthly SMS limit exceeded\")\nhc/integrations/sms/urls.py:5: from hc.integrations.sms import views\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_c2f31bd30a7f4fb082016a720fe97143",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/models.py",
+          "start_line": 1350
+        },
+        "result": "1350: \n1351:     class Meta:\n1352:         get_latest_by = \"created\"\n1353: \n1354:     def status_url(self) -> str:\n1355:         return absolute_reverse(\"hc-api-notification-status\", args=[self.code])\n1356: \n1357: \n1358: class FlipDict(TypedDict):\n1359:     timestamp: str\n1360:     up: int\n1361: \n1362: \n1363: class Flip(models.Model):\n1364:     id = models.BigAutoField(primary_key=True)\n1365:     owner = models.ForeignKey(Check, models.CASCADE)\n1366:     created = models.DateTimeField()\n1367:     processed = models.DateTimeField(null=True, blank=True)\n1368:     old_status = models.CharField(max_length=8, choices=STATUSES)\n1369:     new_status = models.CharField(max_length=8, choices=STATUSES)\n1370:     reason = models.CharField(max_length=8, choices=REASONS, default=\"\")\n1371: \n1372:     class Meta:\n1373:         indexes = (\n1374:             # For quickly looking up unprocessed flips.\n1375:             # Used in the sendalerts management command.\n1376:             models.Index(\n1377:                 fields=[\"processed\"],\n1378:                 name=\"api_flip_not_processed\",\n1379:                 condition=models.Q(processed=None),\n1380:             ),\n1381:             # For efficiently selecting flips in hc.front.views._get_events\n1382:             models.Index(\n1383:                 fields=[\"owner\", \"created\"],\n1384:                 name=\"api_flip_owner_created\",\n1385:             ),\n1386:         )\n1387: \n1388:     def to_dict(self) -> FlipDict:\n1389:         return {\n1390:             \"timestamp\": self.created.replace(microsecond=0).isoformat(),\n1391:             \"up\": 1 if self.new_status == \"up\" else 0,\n1392:         }\n1393: \n1394:     def select_channels(self) -> list[Channel]:\n1395:         \"\"\"Return a list of channels that need to be notified.\n1396: \n1397:         * Exclude all channels for new->up and paused->up transitions.\n1398:         * Exclude disabled channels\n1399:         * Exclude channels where transport.is_noop(status) returns True\n1400:         * Sort channels by last_notify_duration (shorter durations first)\n1401:         \"\"\"\n1402: \n1403:         # Don't send alerts on new->up and paused->up transitions\n1404:         if self.new_status == \"up\" and self.old_status in (\"new\", \"paused\"):\n1405:             return []\n1406: \n1407:         if self.new_status not in (\"up\", \"down\"):\n1408:             raise NotImplementedError(f\"Unexpected status: {self.new_status}\")\n1409: \n1410:         q = self.owner.channel_set.exclude(disabled=True)\n1411:         q = q.order_by(F(\"last_notify_duration\").asc(nulls_last=True))\n1412:         return [ch for ch in q if not ch.transport.is_noop(self.new_status)]\n1413: \n1414:     def reason_long(self) -> str | None:\n1415:         if self.reason == \"timeout\":\n1416:             return \"success signal did not arrive on time, grace time passed\"\n1417:         if self.reason == \"fail\":\n1418:             return \"received a failure signal\"\n1419:         return None\n1420: \n1421:     @cached_property\n1422:     def down_duration(self) -> td | None:\n1423:         \"\"\"For going-up flips, calculate the downtime duration.\"\"\"\n1424: \n1425:         if not self.owner.id:\n1426:             # The check is not saved yet. This is the case when sending a\n1427:             # test notification.\n1428:             return None\n1429: \n1430:         assert self.old_status == \"down\"\n1431: \n1432:         q = self.owner.flip_set.filter(created__lt=self.created).order_by(\"-created\")\n1433:         prev_flip = q.first()\n1434:         if prev_flip and prev_flip.new_status == \"down\":\n1435:             return self.created - prev_flip.created\n1436: \n1437:         return None\n1438: \n1439: \n1440: class TokenBucket(models.Model):\n1441:     value = models.CharField(max_length=80, unique=True)\n1442:     tokens = models.FloatField(default=1.0)\n1443:     updated = models.DateTimeField(default=now)\n1444: \n1445:     @staticmethod\n1446:     def authorize(\n1447:         value: str, capacity: int, refill_time_secs: int, force: bool = False\n1448:     ) -> bool:\n1449:         frozen_now = now()\n1450:         obj, created = TokenBucket.objects.get_or_create(value=value)\n1451: \n1452:         if not created:\n1453:             # Top up the bucket:\n1454:             duration_secs = (frozen_now - obj.updated).total_seconds()\n1455:             obj.tokens = min(1.0, obj.tokens + duration_secs / refill_time_secs)\n1456: \n1457:         obj.tokens -= 1.0 / capacity\n1458:         if obj.tokens < 0 and not force:\n1459:             # Not enough tokens\n1460:             return False\n1461: \n1462:         # Race condition: two concurrent authorize calls can overwrite each\n1463:         # other's changes. It's OK to be a little inexact here for the sake\n1464:         # of simplicity.\n1465:         obj.updated = frozen_now\n1466:         obj.save()\n1467: \n1468:         return True\n1469: \n1470:     @staticmethod\n1471:     def authorize_auth_ip(request: HttpRequest) -> bool:\n1472:         headers = request.META\n1473:         remote_addr = headers.get(\"HTTP_X_FORWARDED_FOR\", headers[\"REMOTE_ADDR\"])\n1474:         remote_addr = remote_addr.split(\",\")[0]\n1475:         if \".\" in remote_addr and \":\" in remote_addr:\n1476:             # If remote_addr is in a ipv4address:port format\n1477:             # (like in Azure App Service), remove the port:\n1478:             remote_addr = remote_addr.split(\":\")[0]\n1479: \n1480:         value = f\"auth-ip-{remote_addr}\"\n1481:         # 20 signup/login attempts for a single IP per hour:\n1482:         return TokenBucket.authorize(value, 20, 3600)\n1483: \n1484:     @staticmethod\n1485:     def authorize_login_email(email: str) -> bool:\n1486:         # remove dots and alias:\n1487:         mailbox, domain = email.split(\"@\")\n1488:         mailbox = mailbox.replace(\".\", \"\")\n1489:         mailbox = mailbox.split(\"+\")[0]\n1490:         email = mailbox + \"@\" + domain\n1491: \n1492:         salted_encoded = (email + settings.SECRET_KEY).encode()\n1493:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1494: \n1495:         # 10 login attempts for a single email per hour:\n1496:         return TokenBucket.authorize(f\"em-{hashed}\", 10, 3600)\n1497: \n1498:     @staticmethod\n1499:     def authorize_invite(user: User) -> bool:\n1500:         value = f\"invite-{user.id}\"\n1501: \n1502:         # 20 invites per day\n1503:         return TokenBucket.authorize(value, 20, 3600 * 24)\n1504: \n1505:     @staticmethod\n1506:     def authorize_login_password(email: str) -> bool:\n1507:         salted_encoded = (email + settings.SECRET_KEY).encode()\n1508:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1509: \n1510:         # 20 password attempts per day\n1511:         return TokenBucket.authorize(f\"pw-{hashed}\", 20, 3600 * 24)\n1512: \n1513:     @staticmethod\n1514:     def authorize_telegram(telegram_id: int) -> bool:\n1515:         # 6 messages for a single chat per minute:\n1516:         return TokenBucket.authorize(f\"tg-{telegram_id}\", 6, 60)\n1517: \n1518:     @staticmethod\n1519:     def authorize_signal(phone: str) -> bool:\n1520:         salted_encoded = (phone + settings.SECRET_KEY).encode()\n1521:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1522: \n1523:         # 6 messages for a single recipient per minute:\n1524:         return TokenBucket.authorize(f\"signal-{hashed}\", 6, 60)\n1525: \n1526:     @staticmethod\n1527:     def authorize_signal_verification(user: User) -> bool:\n1528:         value = f\"signal-verify-{user.id}\"\n1529: \n1530:         # 50 signal recipient verifications per day\n1531:         return TokenBucket.authorize(value, 50, 3600 * 24)\n1532: \n1533:     @staticmethod\n1534:     def authorize_pushover(user_key: str) -> bool:\n1535:         salted_encoded = (user_key + settings.SECRET_KEY).encode()\n1536:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1537: \n1538:         # 6 messages for a single user key per minute:\n1539:         return TokenBucket.authorize(f\"po-{hashed}\", 6, 60)\n1540: \n1541:     @staticmethod\n1542:     def authorize_ntfy(server: str, topic: str) -> bool:\n1543:         salted_encoded = f\"{server}-{topic}-{settings.SECRET_KEY}\".encode()\n1544:         hashed = hashlib.sha1(salted_encoded).hexdigest()\n1545: \n1546:         # 6 messages for a single topic per minute:\n1547:         return TokenBucket.authorize(f\"ntfy-{hashed}\", 6, 60)\n1548: \n1549:     @staticmethod\nStopped after 200 lines. Call again with start_line=1550 to continue."
+      },
+      {
+        "id": "call_25d90040c4a14038be9b837cab5ed5f7",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/templates/sms_message.html"
+        },
+        "result": "1: {% load hc_extras humanize %}\n2: {% if status == \"down\" %}\n3:     {{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.\n4: {% else %}\n5:     {{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is UP.{% if flip.down_duration %} The downtime lasted {{ flip.down_duration|hc_duration_for_sentence }}.{% endif %}\n6: {% endif %}"
+      },
+      {
+        "id": "call_131a9947ab9b434193e2301c69251397",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_notify.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: from datetime import timedelta as td\n5: from unittest.mock import Mock, patch\n6: \n7: from django.core import mail\n8: from django.test.utils import override_settings\n9: from django.utils.timezone import now\n10: \n11: from hc.api.models import Channel, Check, Flip, Notification, Ping\n12: from hc.test import BaseTestCase\n13: \n14: \n15: @override_settings(TWILIO_ACCOUNT=\"test\", TWILIO_AUTH=\"dummy\")\n16: class NotifySmsTestCase(BaseTestCase):\n17:     def setUp(self) -> None:\n18:         super().setUp()\n19: \n20:         self.profile.sms_limit = 50\n21:         self.profile.save()\n22: \n23:         self.check = Check(project=self.project)\n24:         self.check.name = \"Foo\"\n25:         # Transport classes should use flip.new_status,\n26:         # so the status \"paused\" should not appear anywhere\n27:         self.check.status = \"paused\"\n28:         self.check.last_ping = now()\n29:         self.check.save()\n30: \n31:         self.ping = Ping(owner=self.check)\n32:         self.ping.created = now() - td(minutes=10)\n33:         self.ping.n = 112233\n34:         self.ping.save()\n35: \n36:         spec = {\"value\": \"+1234567890\", \"up\": False, \"down\": True}\n37:         self.channel = Channel(project=self.project, kind=\"sms\")\n38:         self.channel.value = json.dumps(spec)\n39:         self.channel.save()\n40:         self.channel.checks.add(self.check)\n41: \n42:         self.flip = Flip(owner=self.check)\n43:         self.flip.created = now()\n44:         self.flip.old_status = \"new\"\n45:         self.flip.new_status = \"down\"\n46:         self.flip.reason = \"timeout\"\n47: \n48:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n49:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n50:     def test_it_works(self, mock_post: Mock) -> None:\n51:         mock_post.return_value.status_code = 200\n52: \n53:         self.channel.notify(self.flip)\n54: \n55:         payload = mock_post.call_args.kwargs[\"data\"]\n56:         self.assertEqual(payload[\"To\"], \"+1234567890\")\n57:         self.assertEqual(payload[\"From\"], \"+000\")\n58:         self.assertNotIn(\"\\xa0\", payload[\"Body\"])\n59:         self.assertIn(\"\"\"The check \"Foo\" is DOWN\"\"\", payload[\"Body\"])\n60:         self.assertIn(\"grace time passed\", payload[\"Body\"])\n61: \n62:         n = Notification.objects.get()\n63:         callback_path = f\"/api/v3/notifications/{n.code}/status\"\n64:         self.assertTrue(payload[\"StatusCallback\"].endswith(callback_path))\n65: \n66:         # sent SMS counter should go up\n67:         self.profile.refresh_from_db()\n68:         self.assertEqual(self.profile.sms_sent, 1)\n69: \n70:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n71:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n72:     def test_it_handles_reason_fail(self, mock_post: Mock) -> None:\n73:         mock_post.return_value.status_code = 200\n74: \n75:         self.flip.reason = \"fail\"\n76:         self.channel.notify(self.flip)\n77: \n78:         payload = mock_post.call_args.kwargs[\"data\"]\n79:         self.assertIn(\"received a failure signal\", payload[\"Body\"])\n80: \n81:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n82:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n83:     def test_it_reports_down_duration(self, mock_post: Mock) -> None:\n84:         mock_post.return_value.status_code = 200\n85: \n86:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n87:         self.channel.value = json.dumps(payload)\n88: \n89:         self.flip.save()\n90: \n91:         up_flip = Flip(owner=self.check)\n92:         up_flip.created = self.flip.created + td(minutes=90)\n93:         up_flip.old_status = \"down\"\n94:         up_flip.new_status = \"up\"\n95:         self.channel.notify(up_flip)\n96: \n97:         payload = mock_post.call_args.kwargs[\"data\"]\n98:         self.assertIn(\"The downtime lasted 1 hour, 30 minutes.\", payload[\"Body\"])\n99: \n100:     @override_settings(TWILIO_ACCOUNT=None)\n101:     def test_it_requires_twilio_configuration(self) -> None:\n102:         self.channel.notify(self.flip)\n103: \n104:         n = Notification.objects.get()\n105:         self.assertEqual(n.error, \"SMS notifications are not enabled\")\n106: \n107:     @override_settings(TWILIO_MESSAGING_SERVICE_SID=\"dummy-sid\")\n108:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n109:     def test_it_uses_messaging_service(self, mock_post: Mock) -> None:\n110:         self.check.last_ping = now() - td(hours=2)\n111:         mock_post.return_value.status_code = 200\n112: \n113:         self.channel.notify(self.flip)\n114: \n115:         payload = mock_post.call_args.kwargs[\"data\"]\n116:         self.assertEqual(payload[\"MessagingServiceSid\"], \"dummy-sid\")\n117:         self.assertFalse(\"From\" in payload)\n118: \n119:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n120:     def test_it_enforces_limit(self, mock_post: Mock) -> None:\n121:         # At limit already:\n122:         self.profile.last_sms_date = now()\n123:         self.profile.sms_sent = 50\n124:         self.profile.save()\n125: \n126:         self.channel.notify(self.flip)\n127:         mock_post.assert_not_called()\n128: \n129:         n = Notification.objects.get()\n130:         self.assertTrue(\"Monthly SMS limit exceeded\" in n.error)\n131: \n132:         # And email should have been sent\n133:         self.assertEqual(len(mail.outbox), 1)\n134: \n135:         email = mail.outbox[0]\n136:         self.assertEqual(email.to[0], \"alice@example.org\")\n137:         self.assertEqual(email.to[1], \"bob@example.org\")\n138:         self.assertEqual(email.subject, \"Monthly SMS Limit Reached\")\n139: \n140:         # Account's owner should be mentioned in the message body\n141:         self.assertEmailContains(\"alice@example.org\")\n142: \n143:         # The alert content itself should be in the message body\n144:         self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")\n145:         self.assertEmailContainsHtml(\"\"\"The check &quot;Foo&quot; is DOWN\"\"\")\n146: \n147:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n148:     def test_limit_notice_handles_escaping(self, mock_post: Mock) -> None:\n149:         self.check.name = \"Foo & Bar\"\n150:         self.check.save()\n151: \n152:         # At limit already:\n153:         self.profile.last_sms_date = now()\n154:         self.profile.sms_sent = 50\n155:         self.profile.save()\n156: \n157:         self.channel.notify(self.flip)\n158:         mock_post.assert_not_called()\n159: \n160:         self.assertEmailContainsText(\"\"\"The check \"Foo & Bar\" is DOWN\"\"\")\n161:         self.assertEmailContainsHtml(\"The check &quot;Foo &amp; Bar&quot; is DOWN\")\n162: \n163:     @override_settings(TWILIO_FROM=\"+000\")\n164:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n165:     def test_it_resets_limit_next_month(self, mock_post: Mock) -> None:\n166:         # At limit, but also into a new month\n167:         self.profile.sms_sent = 50\n168:         self.profile.last_sms_date = now() - td(days=100)\n169:         self.profile.save()\n170: \n171:         mock_post.return_value.status_code = 200\n172: \n173:         self.channel.notify(self.flip)\n174:         mock_post.assert_called_once()\n175: \n176:     @override_settings(TWILIO_FROM=\"+000\")\n177:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n178:     def test_it_does_not_escape_special_characters(self, mock_post: Mock) -> None:\n179:         self.check.name = \"Foo > Bar & Co\"\n180:         self.check.last_ping = now() - td(hours=2)\n181: \n182:         mock_post.return_value.status_code = 200\n183: \n184:         self.channel.notify(self.flip)\n185: \n186:         payload = mock_post.call_args.kwargs[\"data\"]\n187:         self.assertIn(\"Foo > Bar & Co\", payload[\"Body\"])\n188: \n189:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n190:     def test_it_handles_disabled_down_notification(self, mock_post: Mock) -> None:\n191:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n192:         self.channel.value = json.dumps(payload)\n193: \n194:         self.channel.notify(self.flip)\n195:         mock_post.assert_not_called()\n196: \n197:     @override_settings(TWILIO_FROM=\"+000\")\n198:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n199:     def test_it_sends_up_notification(self, mock_post: Mock) -> None:\n200:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_ed22816d21984c46badd770bfeab4ea1",
+        "name": "search_code",
+        "args": {
+          "text": "class Check",
+          "file_pattern": "hc/api/models.py"
+        },
+        "result": "hc/api/models.py:117: class CheckDict(TypedDict):\nhc/api/models.py:192: class Check(models.Model):"
+      },
+      {
+        "id": "call_71c61b383f544b34bd855c23767c2dce",
+        "name": "search_code",
+        "args": {
+          "text": "project.name",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/migrations/0018_auto_20190112_1426.py:17:         project.name = profile.team_name\nhc/accounts/tests/test_profile_model.py:177:         self.project.name = \"Alice & Friends\"\nhc/accounts/tests/test_project.py:120:         self.project.name = \"Alice's Project\"\nhc/accounts/tests/test_project.py:271:         self.project.name = \"https://example.org\"\nhc/accounts/tests/test_project.py:343:         self.assertEqual(self.project.name, \"Alpha Team\")\nhc/accounts/tests/test_transfer_project.py:38:         self.project.name = \"https://example.org\"\nhc/accounts/views.py:355:     project.name = form.cleaned_data[\"name\"]\nhc/accounts/views.py:466:                 project.name = name_form.cleaned_data[\"name\"]\nhc/api/admin.py:58:         name = obj.project.name or \"Default\"\nhc/integrations/googlechat/transport.py:29:         if check.project.name:\nhc/integrations/googlechat/transport.py:30:             fields.add(\"Project\", check.project.name)\nhc/integrations/msteamsw/transport.py:71:         if check.project.name:\nhc/integrations/msteamsw/transport.py:72:             fields.add(\"Project:\", check.project.name)\nhc/integrations/ntfy/tests/test_notify.py:117:         self.project.name = \"Alice & Bob > Charlie\"\nhc/integrations/opsgenie/transport.py:52:             details[\"Project\"] = check.project.name\nhc/integrations/pd/transport.py:20:             \"Project\": check.project.name,\nhc/integrations/rocketchat/transport.py:33:         if check.project.name:\nhc/integrations/rocketchat/transport.py:34:             fields.add(\"Project\", check.project.name)\nhc/integrations/signal/tests/test_notify.py:214:         self.project.name = \"Alice & Friends\"\nhc/integrations/slack/transport.py:62:         if check.project.name:\nhc/integrations/slack/transport.py:63:             fields.add(\"Project\", check.project.name)\nhc/test.py:36:         self.project.name = \"Alices Project\""
+      },
+      {
+        "id": "call_ea69940e4e4649d2ad73f1520681b879",
+        "name": "search_code",
+        "args": {
+          "text": "sms_message.html",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "id": "call_1de3dd3784b941e38ceba0bc8f0196bb",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/whatsapp/transport.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: import logging\n5: from typing import NoReturn\n6: \n7: from django.conf import settings\n8: from pydantic import BaseModel, ValidationError\n9: \n10: from hc.api.models import Flip, Notification\n11: from hc.api.transports import HttpTransport, TransportError\n12: from hc.lib import curl\n13: \n14: logger = logging.getLogger(__name__)\n15: \n16: \n17: class WhatsApp(HttpTransport):\n18:     URL = \"https://api.twilio.com/2010-04-01/Accounts/%s/Messages.json\"\n19: \n20:     class ErrorModel(BaseModel):\n21:         code: int\n22: \n23:     @classmethod\n24:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n25:         if response.status_code == 400:\n26:             try:\n27:                 doc = WhatsApp.ErrorModel.model_validate_json(\n28:                     response.content, strict=True\n29:                 )\n30:                 if doc.code == 21211:\n31:                     raise TransportError(\"Invalid phone number\", permanent=True)\n32:             except ValidationError:\n33:                 pass\n34: \n35:             logger.debug(\"WhatsApp HTTP 400 with body: %s\", response.content)\n36: \n37:         raise TransportError(f\"Received status code {response.status_code}\")\n38: \n39:     def is_noop(self, status: str) -> bool:\n40:         if status == \"down\":\n41:             return not self.channel.phone.notify_down\n42:         else:\n43:             return not self.channel.phone.notify_up\n44: \n45:     def notify(self, flip: Flip, notification: Notification) -> None:\n46:         for key in (\n47:             \"TWILIO_USE_WHATSAPP\",\n48:             \"TWILIO_ACCOUNT\",\n49:             \"TWILIO_AUTH\",\n50:             \"TWILIO_FROM\",\n51:             \"TWILIO_MESSAGING_SERVICE_SID\",\n52:             \"WHATSAPP_DOWN_CONTENT_SID\",\n53:             \"WHATSAPP_UP_CONTENT_SID\",\n54:         ):\n55:             if not getattr(settings, key):\n56:                 raise TransportError(\"WhatsApp notifications are not enabled\")\n57: \n58:         profile = self.channel.project.owner_profile\n59:         if not profile.authorize_sms():\n60:             # We don't know the precise message content (the message templates\n61:             # are defined and live in Twilio). Use the SMS template as a\n62:             # \"close enough\" substitute:\n63:             text = self.tmpl(\n64:                 \"sms_message.html\",\n65:                 flip=flip,\n66:                 check=flip.owner,\n67:                 status=flip.new_status,\n68:                 site_name=settings.SITE_NAME,\n69:             )\n70: \n71:             self.channel.send_sms_limit_notice(\"WhatsApp\", text)\n72:             raise TransportError(\"Monthly message limit exceeded\")\n73: \n74:         url = self.URL % settings.TWILIO_ACCOUNT\n75:         assert settings.TWILIO_ACCOUNT and settings.TWILIO_AUTH\n76:         auth = (settings.TWILIO_ACCOUNT, settings.TWILIO_AUTH)\n77:         if flip.new_status == \"down\":\n78:             content_sid = settings.WHATSAPP_DOWN_CONTENT_SID\n79:         else:\n80:             content_sid = settings.WHATSAPP_UP_CONTENT_SID\n81: \n82:         data = {\n83:             \"To\": f\"whatsapp:{self.channel.phone.value}\",\n84:             \"From\": f\"whatsapp:{settings.TWILIO_FROM}\",\n85:             \"MessagingServiceSid\": settings.TWILIO_MESSAGING_SERVICE_SID,\n86:             \"ContentSid\": content_sid,\n87:             \"ContentVariables\": json.dumps({1: flip.owner.name_then_code()}),\n88:             \"StatusCallback\": notification.status_url(),\n89:         }\n90: \n91:         self.post(url, data=data, auth=auth)"
+      },
+      {
+        "id": "call_796e09a034e3441f948b089a4254d49b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/models.py",
+          "start_line": 192
+        },
+        "result": "192: class Check(models.Model):\n193:     name = models.CharField(max_length=100, blank=True)\n194:     slug = models.CharField(max_length=100, blank=True)\n195:     tags = models.CharField(max_length=500, blank=True)\n196:     code = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)\n197:     desc = models.TextField(blank=True)\n198:     project = models.ForeignKey(Project, models.CASCADE)\n199:     created = models.DateTimeField(default=now)\n200:     kind = models.CharField(max_length=10, default=\"simple\", choices=CHECK_KINDS)\n201:     timeout = models.DurationField(default=DEFAULT_TIMEOUT)\n202:     grace = models.DurationField(default=DEFAULT_GRACE)\n203:     schedule = models.CharField(max_length=100, default=\"* * * * *\")\n204:     tz = models.CharField(max_length=36, default=\"UTC\")\n205:     filter_subject = models.BooleanField(default=False)\n206:     filter_body = models.BooleanField(default=False)\n207:     filter_http_body = models.BooleanField(default=False)\n208:     filter_default_fail = models.BooleanField(default=False)\n209:     start_kw = models.CharField(max_length=200, blank=True)\n210:     success_kw = models.CharField(max_length=200, blank=True)\n211:     failure_kw = models.CharField(max_length=200, blank=True)\n212:     methods = models.CharField(max_length=30, blank=True)\n213:     manual_resume = models.BooleanField(default=False)\n214:     badge_key = models.UUIDField(default=uuid.uuid4, unique=True)\n215: \n216:     n_pings = models.IntegerField(default=0)\n217:     last_ping = models.DateTimeField(null=True, blank=True)\n218:     last_start = models.DateTimeField(null=True, blank=True)\n219:     last_start_rid = models.UUIDField(null=True)\n220:     last_duration = models.DurationField(null=True, blank=True)\n221:     has_confirmation_link = models.BooleanField(default=False)\n222:     alert_after = models.DateTimeField(null=True, blank=True, editable=False)\n223:     status = models.CharField(max_length=6, choices=STATUSES, default=\"new\")\n224: \n225:     # Used to pass downtime data to report templates. Not persisted to db.\n226:     past_downtimes: list[DowntimeRecord] | None = None\n227: \n228:     class Meta:\n229:         indexes = (\n230:             # Index for the alert_after field. Exclude rows with status=down.\n231:             # Used in the sendalerts management command.\n232:             models.Index(\n233:                 fields=[\"alert_after\"],\n234:                 name=\"api_check_aa_not_down\",\n235:                 condition=~models.Q(status=\"down\"),\n236:             ),\n237:             models.Index(fields=[\"project_id\", \"slug\"], name=\"api_check_project_slug\"),\n238:         )\n239: \n240:     def __str__(self) -> str:\n241:         return \"%s (%d)\" % (self.name or self.code, self.id)\n242: \n243:     def name_then_code(self) -> str:\n244:         if self.name:\n245:             return self.name\n246: \n247:         return str(self.code)\n248: \n249:     def url(self) -> str | None:\n250:         \"\"\"Return check's ping url in user's preferred style.\n251: \n252:         Note: this method reads self.project. If project is not loaded already,\n253:         this causes a SQL query.\n254: \n255:         \"\"\"\n256: \n257:         if self.project_id and self.project.show_slugs:\n258:             if not self.slug:\n259:                 return None\n260: \n261:             # If ping_key is not set, use dummy placeholder\n262:             key = self.project.ping_key or \"{ping_key}\"\n263:             return settings.PING_ENDPOINT + key + \"/\" + self.slug\n264: \n265:         return settings.PING_ENDPOINT + str(self.code)\n266: \n267:     def details_url(self, full: bool = True) -> str:\n268:         if not full:\n269:             return reverse(\"hc-details\", args=[self.code])\n270:         return absolute_reverse(\"hc-details\", args=[self.code])\n271: \n272:     def get_absolute_url(self) -> str:\n273:         return self.details_url(full=False)\n274: \n275:     def cloaked_url(self) -> str:\n276:         return absolute_reverse(\"hc-uncloak\", args=[self.unique_key])\n277: \n278:     def email(self) -> str | None:\n279:         \"\"\"Return check's ping email address in user's preferred style.\n280: \n281:         Note: this method reads self.project. If project is not loaded already,\n282:         this causes a SQL query.\n283: \n284:         \"\"\"\n285:         if self.project_id and self.project.show_slugs:\n286:             if not self.slug:\n287:                 return None\n288: \n289:             # If ping_key is not set, use dummy placeholder\n290:             key = self.project.ping_key or \"{ping_key}\"\n291:             return f\"{key}+{self.slug}@{settings.PING_EMAIL_DOMAIN}\"\n292: \n293:         return f\"{self.code}@{settings.PING_EMAIL_DOMAIN}\"\n294: \n295:     def clamped_last_duration(self) -> td | None:\n296:         if self.last_duration and self.last_duration < MAX_DURATION:\n297:             return self.last_duration\n298:         return None\n299: \n300:     def get_grace_start(self, *, with_started: bool = True) -> datetime | None:\n301:         \"\"\"Return the datetime when the grace period starts.\n302: \n303:         If the check is currently new, paused or down, return None.\n304:         \"\"\"\n305:         # NEVER is a constant sentinel value (year 3000).\n306:         # Using None instead would make the min() logic clunky.\n307:         result = NEVER\n308: \n309:         if self.kind == \"simple\" and self.status == \"up\":\n310:             assert self.last_ping is not None\n311:             result = self.last_ping + self.timeout\n312:         elif self.kind == \"cron\" and self.status == \"up\":\n313:             assert self.last_ping is not None\n314:             # The complex case, next ping is expected based on cron schedule.\n315:             # Don't convert to naive datetimes (and so avoid ambiguities around\n316:             # DST transitions). cronsim will handle the timezone-aware datetimes.\n317:             last_local = self.last_ping.astimezone(ZoneInfo(self.tz))\n318:             result = next(CronSim(self.schedule, last_local))\n319:             # Important: convert from the local timezone back to UTC.\n320:             # If the result is kept in the local timezone, adding\n321:             # a timedelta to it later (in `going_down_after` and in `get_status`)\n322:             # may yield incorrect results during DST transitions.\n323:             result = result.astimezone(timezone.utc)\n324:         elif self.kind == \"oncalendar\" and self.status == \"up\":\n325:             assert self.last_ping is not None\n326:             last_local = self.last_ping.astimezone(ZoneInfo(self.tz))\n327:             try:\n328:                 result = next(OnCalendar(self.schedule, last_local))\n329:                 # Same as for cron, convert back to UTC:\n330:                 result = result.astimezone(timezone.utc)\n331:             except StopIteration:\n332:                 result = NEVER\n333: \n334:         if with_started and self.last_start and self.status != \"down\":\n335:             result = min(result, self.last_start)\n336: \n337:         return result if result != NEVER else None\n338: \n339:     def going_down_after(self) -> datetime | None:\n340:         \"\"\"Return the datetime when the check goes down.\n341: \n342:         If the check is new or paused, and not currently running, return None.\n343:         If the check is already down, also return None.\n344:         \"\"\"\n345:         grace_start = self.get_grace_start()\n346:         if grace_start is not None:\n347:             return grace_start + self.grace\n348: \n349:         return None\n350: \n351:     @cached_property\n352:     def cached_status(self) -> str:\n353:         return self.get_status()\n354: \n355:     def get_status(self, *, with_started: bool = False) -> str:\n356:         \"\"\"Return current status for display.\"\"\"\n357:         frozen_now = now()\n358: \n359:         if self.last_start:\n360:             if frozen_now >= self.last_start + self.grace:\n361:                 return \"down\"\n362:             elif with_started:\n363:                 return \"started\"\n364: \n365:         if self.status in (\"new\", \"paused\", \"down\"):\n366:             return self.status\n367: \n368:         grace_start = self.get_grace_start(with_started=False)\n369:         if grace_start is None:\n370:             # next elapse is \"never\", so this check will stay up indefinitely\n371:             return \"up\"\n372: \n373:         grace_end = grace_start + self.grace\n374:         if frozen_now >= grace_end:\n375:             return \"down\"\n376: \n377:         if frozen_now >= grace_start:\n378:             return \"grace\"\n379: \n380:         return \"up\"\n381: \n382:     def rename_and_delete(self) -> None:\n383:         \"\"\"Change check's code and slug, then delete the check.\n384: \n385:         Without changing code and slug first, the check can get pinged during\n386:         deletion. The deletion would then fail due to foreign key violation.\n387: \n388:         This function:\n389: \n390:         1. Updates check's code and slug to a random value\n391:         2. Deletes the check. This step can still fail if a separate process inserts\nStopped after 200 lines. Call again with start_line=392 to continue."
+      },
+      {
+        "id": "call_b0d6924206de4997a41da764409f0a79",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_notify.py",
+          "start_line": 197
+        },
+        "result": "197:     @override_settings(TWILIO_FROM=\"+000\")\n198:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n199:     def test_it_sends_up_notification(self, mock_post: Mock) -> None:\n200:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n201:         self.channel.value = json.dumps(payload)\n202: \n203:         self.flip.old_status = \"down\"\n204:         self.flip.new_status = \"up\"\n205:         mock_post.return_value.status_code = 200\n206: \n207:         self.channel.notify(self.flip)\n208: \n209:         payload = mock_post.call_args.kwargs[\"data\"]\n210:         assert isinstance(payload[\"Body\"], str)\n211:         self.assertIn(\"is UP\", payload[\"Body\"])\n212: \n213:     @override_settings(TWILIO_FROM=\"+000\")\n214:     @patch(\"hc.api.transports.logger.debug\", autospec=True)\n215:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n216:     def test_it_disables_channel_on_21211(self, mock_post: Mock, debug: Mock) -> None:\n217:         # Twilio's error 21211 is \"Invalid 'To' Phone Number\"\n218:         mock_post.return_value.status_code = 400\n219:         mock_post.return_value.content = b\"\"\"{\"code\": 21211}\"\"\"\n220: \n221:         self.channel.notify(self.flip)\n222: \n223:         # Make sure the HTTP request was made only once (no retries):\n224:         self.channel.refresh_from_db()\n225:         self.assertTrue(self.channel.disabled)\n226: \n227:         n = Notification.objects.get()\n228:         self.assertEqual(n.error, \"Invalid phone number\")\n229: \n230:         # It should give up after the first try\n231:         self.assertEqual(mock_post.call_count, 1)\n232: \n233:         # It should not log this event\n234:         self.assertFalse(debug.called)\n235: \n236:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n237:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n238:     def test_it_handles_no_last_ping(self, mock_post: Mock) -> None:\n239:         self.ping.delete()\n240:         mock_post.return_value.status_code = 200\n241: \n242:         self.channel.notify(self.flip)\n243: \n244:         payload = mock_post.call_args.kwargs[\"data\"]\n245:         self.assertNotIn(\"\"\"Last ping was\"\"\", payload[\"Body\"])"
+      },
+      {
+        "id": "call_88e4d24ede304c449456a2f459a5aaa9",
+        "name": "search_code",
+        "args": {
+          "text": "class Project",
+          "file_pattern": "hc/accounts/models.py"
+        },
+        "result": "hc/accounts/models.py:424: class ProjectManager(models.Manager[\"Project\"]):\nhc/accounts/models.py:470: class Project(models.Model):"
+      },
+      {
+        "id": "call_a842b9a45c6348b0a2ed6c3593a34a83",
+        "name": "search_code",
+        "args": {
+          "text": "sms_message",
+          "file_pattern": "hc/integrations/whatsapp/**/*"
+        },
+        "result": "hc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "id": "call_06191d0ce0e54d4eb2bc34670974cfd0",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/models.py",
+          "start_line": 470
+        },
+        "result": "470: class Project(models.Model):\n471:     code = models.UUIDField(default=uuid.uuid4, unique=True)\n472:     name = models.CharField(max_length=200, blank=True)\n473:     owner = models.ForeignKey(User, models.CASCADE)\n474:     api_key = models.CharField(max_length=128, blank=True, db_index=True)\n475:     api_key_readonly = models.CharField(max_length=128, blank=True, db_index=True)\n476:     badge_key = models.CharField(max_length=150, unique=True)\n477:     ping_key = models.CharField(max_length=128, blank=True, null=True, unique=True)\n478:     show_slugs = models.BooleanField(default=False)\n479: \n480:     objects = ProjectManager()\n481:     # used in hc.front.views to cache the aggregate status of all checks in the project\n482:     overall_status: str\n483:     any_started: bool\n484: \n485:     def __str__(self) -> str:\n486:         return self.name or self.owner.email\n487: \n488:     @property\n489:     def owner_profile(self) -> Profile:\n490:         return Profile.objects.for_user(self.owner)\n491: \n492:     def num_checks_available(self) -> int:\n493:         return self.owner_profile.num_checks_available()\n494: \n495:     def invite_suggestions(self) -> QuerySet[User]:\n496:         q = User.objects.filter(memberships__project__owner_id=self.owner_id)\n497:         q = q.exclude(memberships__project=self)\n498:         return q.distinct().order_by(\"email\")\n499: \n500:     def invite(self, user: User, role: str) -> bool:\n501:         if Member.objects.filter(user=user, project=self).exists():\n502:             return False\n503: \n504:         if self.owner_id == user.id:\n505:             return False\n506: \n507:         m = Member.objects.create(user=user, project=self, role=role)\n508:         checks_url = reverse(\"hc-checks\", args=[self.code])\n509: \n510:         if settings.MAILERS:\n511:             profile = Profile.objects.for_user(user)\n512:             profile.send_instant_login_link(membership=m, redirect_url=checks_url)\n513:         return True\n514: \n515:     def update_next_nag_dates(self) -> None:\n516:         \"\"\"Update next_nag_date on profiles of all members of this project.\"\"\"\n517: \n518:         # Use an UNION of two simple queries to look up project's user ids.\n519:         # On PostgreSQL this is much faster than using JOIN.\n520:         owner_id = User.objects.filter(id=self.owner_id).values_list(\"id\")\n521:         member_ids = Member.objects.filter(project=self).values_list(\"user_id\")\n522:         user_ids = owner_id.union(member_ids)\n523: \n524:         q = Profile.objects.filter(user_id__in=user_ids).exclude(nag_period=NO_NAG)\n525:         for profile in q:\n526:             profile.update_next_nag_date()\n527: \n528:     def get_n_down(self) -> int:\n529:         result = 0\n530:         for check in self.check_set.all():\n531:             if check.get_status() == \"down\":\n532:                 result += 1\n533: \n534:         return result\n535: \n536:     def have_channel_issues(self) -> bool:\n537:         errors = list(self.channel_set.values_list(\"last_error\", flat=True))\n538: \n539:         # It's a problem if a project has no integrations at all\n540:         if len(errors) == 0:\n541:             return True\n542: \n543:         # It's a problem if any integration has a logged error\n544:         return any(errors)\n545: \n546:     def transfer_request(self) -> Member | None:\n547:         return self.member_set.filter(transfer_request_date__isnull=False).first()\n548: \n549:     def dashboard_url(self) -> str | None:\n550:         if not self.api_key_readonly:\n551:             return None\n552: \n553:         frag = urlencode({self.api_key_readonly: str(self)}, quote_via=quote)\n554:         return reverse(\"hc-dashboard\", fragment=frag)\n555: \n556:     def checks_url(self) -> str:\n557:         return absolute_reverse(\"hc-checks\", args=[self.code])\n558: \n559:     def auth_metrics_url(self) -> str:\n560:         return absolute_reverse(\"hc-auth-metrics\", args=[self.code])\n561: \n562:     def get_absolute_url(self) -> str:\n563:         return reverse(\"hc-checks\", args=[self.code])\n564: \n565:     def _make_api_key(self, prefix: str) -> tuple[str, str]:\n566:         \"\"\"Generate an API key with specified prefix, return (key, key_hash) tuple.\n567: \n568:         * `key` is what will be presented to the user,\n569:         * `key_hash` will be stored in the database.\n570: \n571:         `key_hash` consists of two parts:\n572:         * first 8 characters: the first 8 characters of plain text key\n573:           (for efficiently looking up project in the database by its API key)\n574:         * next 64 characters: HMAC(SECRET_KEY, key)\n575:         \"\"\"\n576:         while True:\n577:             secret = token_urlsafe(21)\n578:             if \"-\" not in secret and \"_\" not in secret:\n579:                 break\n580: \n581:         key = f\"{prefix}{secret}\"\n582:         digest = hmac.digest(settings.SECRET_KEY.encode(), key.encode(), \"sha256\")\n583:         return key, secret[:8] + \".\" + digest.hex()\n584: \n585:     def set_api_key(self) -> str:\n586:         key, key_hash = self._make_api_key(\"hcw_\")\n587:         self.api_key = key_hash\n588:         return key\n589: \n590:     def set_api_key_readonly(self) -> str:\n591:         key, key_hash = self._make_api_key(\"hcr_\")\n592:         self.api_key_readonly = key_hash\n593:         return key\n594: \n595:     def set_ping_key(self) -> str:\n596:         # The ping key will be:\n597:         # - 22 characters long, consisting of [a-z0-9]\n598:         # - no \"_\" or \"-\" characters for aesthetic reasons\n599:         # - no uppercase characters to avoid case-sensitivity issues\n600:         #   in email addresses.\n601:         # The ping key will have ~113 bits of entropy.\n602:         while True:\n603:             self.ping_key = token_urlsafe(16).lower()\n604:             if \"_\" not in self.ping_key and \"-\" not in self.ping_key:\n605:                 break\n606:         return self.ping_key\n607: \n608:     def compare_api_key(self, key: str) -> bool:\n609:         if key.startswith(\"hcr_\"):\n610:             expected = self.api_key_readonly\n611:         else:\n612:             expected = self.api_key\n613: \n614:         # Only calculate and compare digest if db key length is 8 + 64 = 72\n615:         if \".\" not in expected:\n616:             return False\n617:         _, key_hash = expected.split(\".\", maxsplit=1)\n618: \n619:         digest = hmac.digest(settings.SECRET_KEY.encode(), key.encode(), \"sha256\")\n620:         return hmac.compare_digest(digest.hex(), key_hash)\n621: \n622:     def team_emails(self) -> list[str]:\n623:         q = User.objects.filter(memberships__project=self).order_by(\"email\")\n624:         member_emails = list(q.values_list(\"email\", flat=True))\n625:         return [self.owner.email] + member_emails\n626: \n627: \n628: class Member(models.Model):\n629:     class Role(models.TextChoices):\n630:         READONLY = \"r\", \"Read-only\"\n631:         REGULAR = \"w\", \"Member\"\n632:         MANAGER = \"m\", \"Manager\"\n633: \n634:     user = models.ForeignKey(User, models.CASCADE, related_name=\"memberships\")\n635:     project = models.ForeignKey(Project, models.CASCADE)\n636:     transfer_request_date = models.DateTimeField(null=True, blank=True)\n637:     role = models.CharField(max_length=1, default=Role.REGULAR, choices=Role.choices)\n638: \n639:     class Meta:\n640:         constraints = (\n641:             models.UniqueConstraint(\n642:                 fields=[\"user\", \"project\"], name=\"accounts_member_no_duplicates\"\n643:             ),\n644:         )\n645: \n646:     def can_accept(self) -> bool:\n647:         return self.user.profile.can_accept(self.project)\n648: \n649:     @property\n650:     def is_rw(self) -> bool:\n651:         return self.role in (Member.Role.REGULAR, Member.Role.MANAGER)\n652: \n653: \n654: class Credential(models.Model):\n655:     code = models.UUIDField(default=uuid.uuid4, unique=True)\n656:     name = models.CharField(max_length=100)\n657:     user = models.ForeignKey(User, models.CASCADE, related_name=\"credentials\")\n658:     created = models.DateTimeField(auto_now_add=True)\n659:     data = models.BinaryField()"
+      },
+      {
+        "id": "call_57410da3fcf047a5b6dabdbe7f764ebc",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/googlechat/transport.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.conf import settings\n4: \n5: from hc.api.models import Flip, Notification\n6: from hc.api.transports import HttpTransport\n7: from hc.lib.date import format_duration\n8: from hc.lib.typealias import JSONValue\n9: \n10: \n11: class GoogleChatFields(list[JSONValue]):\n12:     \"\"\"Helper class for preparing [{\"title\": ..., \"value\": ... }, ...] structures.\"\"\"\n13: \n14:     def add(self, title: str, value: str) -> None:\n15:         self.append({\"decoratedText\": {\"topLabel\": title, \"text\": value}})\n16: \n17: \n18: class GoogleChat(HttpTransport):\n19:     def notify(self, flip: Flip, notification: Notification) -> None:\n20:         ping = self.last_ping(flip)\n21:         check = flip.owner\n22: \n23:         fields = GoogleChatFields()\n24: \n25:         ctx = {\"flip\": flip, \"check\": check, \"status\": flip.new_status}\n26:         text = self.tmpl(\"googlechat_message.html\", **ctx)\n27:         fields.append({\"textParagraph\": {\"text\": text}})\n28: \n29:         if check.project.name:\n30:             fields.add(\"Project\", check.project.name)\n31: \n32:         if tags := check.tags_list():\n33:             fields.add(\"Tags\", \", \".join(tags))\n34: \n35:         if check.kind == \"simple\":\n36:             fields.add(\"Period\", format_duration(check.timeout))\n37: \n38:         if check.kind in (\"cron\", \"oncalendar\"):\n39:             fields.add(\"Schedule\", check.schedule)\n40:             fields.add(\"Time Zone\", check.tz)\n41: \n42:         if ping := self.last_ping(flip):\n43:             fields.add(\"Total Pings\", str(ping.n))\n44:             fields.add(\"Last Ping\", ping.formatted_kind_created())\n45:         else:\n46:             fields.add(\"Total Pings\", \"0\")\n47:             fields.add(\"Last Ping\", \"Never\")\n48: \n49:         fields.append(\n50:             {\n51:                 \"buttonList\": {\n52:                     \"buttons\": [\n53:                         {\n54:                             \"text\": f\"View in {settings.SITE_NAME}\",\n55:                             \"type\": \"FILLED\",\n56:                             \"onClick\": {\"openLink\": {\"url\": check.cloaked_url()}},\n57:                         },\n58:                     ]\n59:                 }\n60:             }\n61:         )\n62: \n63:         payload = {\n64:             \"cardsV2\": [\n65:                 {\n66:                     \"card\": {\n67:                         \"sections\": {\n68:                             \"collapsible\": True,\n69:                             \"uncollapsibleWidgetsCount\": 1,\n70:                             \"widgets\": fields,\n71:                         }\n72:                     }\n73:                 }\n74:             ]\n75:         }\n76: \n77:         self.post(self.channel.value, json=payload)"
+      },
+      {
+        "id": "call_f2470e8c53424dbf92d165bb5f05621e",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/slack/transport.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: from typing import NoReturn\n5: \n6: from django.conf import settings\n7: \n8: from hc.api.models import Flip, Notification\n9: from hc.api.transports import HttpTransport, TransportError, get_ping_body\n10: from hc.front.templatetags.hc_extras import absolute_site_logo_url\n11: from hc.lib import curl\n12: from hc.lib.date import format_duration, format_duration_for_sentence\n13: from hc.lib.typealias import JSONDict, JSONValue\n14: \n15: logger = logging.getLogger(__name__)\n16: \n17: \n18: class SlackFields(list[JSONValue]):\n19:     \"\"\"Helper class for preparing [{\"title\": ..., \"value\": ... }, ...] structures.\"\"\"\n20: \n21:     def add(self, title: str, value: str, short: bool = True) -> None:\n22:         field: JSONDict = {\"title\": title, \"value\": value}\n23:         if short:\n24:             field[\"short\"] = True\n25:         self.append(field)\n26: \n27: \n28: class Slackalike(HttpTransport):\n29:     \"\"\"Base class for transports that use Slack-compatible incoming webhooks.\"\"\"\n30: \n31:     def payload(self, flip: Flip) -> JSONDict:\n32:         \"\"\"Prepare JSON-serializable payload for Slack-compatible incoming webhook.\"\"\"\n33:         check = flip.owner\n34:         name = check.name_then_code()\n35:         fields = SlackFields()\n36:         text = None\n37:         if flip.reason:\n38:             text = f\"Reason: {flip.reason_long()}.\" if flip.reason else None\n39:         elif flip.new_status == \"up\" and flip.down_duration:\n40:             formatted_duration = format_duration_for_sentence(flip.down_duration)\n41:             text = f\"The downtime lasted {formatted_duration}.\"\n42: \n43:         result: JSONDict = {\n44:             \"username\": settings.SITE_NAME,\n45:             \"icon_url\": absolute_site_logo_url(),\n46:             \"attachments\": [\n47:                 {\n48:                     \"color\": \"good\" if flip.new_status == \"up\" else \"danger\",\n49:                     \"fallback\": f'The check \"{name}\" is {flip.new_status.upper()}.',\n50:                     \"mrkdwn_in\": [\"fields\"],\n51:                     \"title\": f\"“{name}” is {flip.new_status.upper()}.\",\n52:                     \"title_link\": check.cloaked_url(),\n53:                     \"text\": text,\n54:                     \"fields\": fields,\n55:                 }\n56:             ],\n57:         }\n58: \n59:         if check.desc:\n60:             fields.add(\"Description\", check.desc, short=False)\n61: \n62:         if check.project.name:\n63:             fields.add(\"Project\", check.project.name)\n64: \n65:         if tags := check.tags_list():\n66:             fields.add(\"Tags\", \" \".join(f\"`{tag}`\" for tag in tags))\n67: \n68:         if check.kind == \"simple\":\n69:             fields.add(\"Period\", format_duration(check.timeout))\n70: \n71:         if check.kind in (\"cron\", \"oncalendar\"):\n72:             fields.add(\"Schedule\", self.fix_asterisks(check.schedule))\n73:             fields.add(\"Time Zone\", check.tz)\n74: \n75:         if ping := self.last_ping(flip):\n76:             fields.add(\"Total Pings\", str(ping.n))\n77:             fields.add(\"Last Ping\", ping.formatted_kind_created())\n78:         else:\n79:             fields.add(\"Total Pings\", \"0\")\n80:             fields.add(\"Last Ping\", \"Never\")\n81: \n82:         body = get_ping_body(ping, maxlen=1000)\n83:         if body and \"```\" not in body:\n84:             fields.add(\"Last Ping Body\", f\"```\\n{body}\\n```\", short=False)\n85: \n86:         return result\n87: \n88:     def fix_asterisks(self, s: str) -> str:\n89:         \"\"\"Escape asterisks so that they are not recognized as Markdown syntax.\"\"\"\n90: \n91:         # The base implementation prepends asterisks with \"Combining Grapheme Joiner\"\n92:         # characters but subclasses can override this function and escape\n93:         # asterisks differently\n94:         return s.replace(\"*\", \"\\u034f*\")\n95: \n96:     def notify(self, flip: Flip, notification: Notification) -> None:\n97:         self.post(self.channel.slack_webhook_url, json=self.payload(flip))\n98: \n99: \n100: class Slack(Slackalike):\n101:     @classmethod\n102:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n103:         message = f\"Received status code {response.status_code}\"\n104:         permanent = False\n105:         if response.status_code == 404:\n106:             # If Slack returns 404, this endpoint is unlikely to ever work again\n107:             # https://api.slack.com/messaging/webhooks#handling_errors\n108:             permanent = True\n109:         elif response.status_code == 400:\n110:             if response.content == b\"invalid_token\":\n111:                 # If Slack returns 400 with \"invalid_token\" in response body,\n112:                 # we're using a deactivated user's token to post to a private channel.\n113:                 # In theory this condition can recover (a deactivated user can be\n114:                 # activated), but in practice it is unlikely to happen.\n115:                 permanent = True\n116:             else:\n117:                 # Log it for later inspection\n118:                 logger.debug(\"Slack returned HTTP 400 with body: %s\", response.content)\n119: \n120:         raise TransportError(message, permanent=permanent)\n121: \n122:     def notify(self, flip: Flip, notification: Notification) -> None:\n123:         if not settings.SLACK_ENABLED:\n124:             raise TransportError(\"Slack notifications are not enabled.\")\n125: \n126:         self.post(self.channel.slack_webhook_url, json=self.payload(flip))"
+      },
+      {
+        "id": "call_869c1967132b41e99c418e58e8134c11",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_notify.py",
+          "start_line": 42
+        },
+        "result": "42:         self.flip = Flip(owner=self.check)\n43:         self.flip.created = now()\n44:         self.flip.old_status = \"new\"\n45:         self.flip.new_status = \"down\"\n46:         self.flip.reason = \"timeout\"\n47: \n48:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n49:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n50:     def test_it_works(self, mock_post: Mock) -> None:\n51:         mock_post.return_value.status_code = 200\n52: \n53:         self.channel.notify(self.flip)\n54: \n55:         payload = mock_post.call_args.kwargs[\"data\"]\n56:         self.assertEqual(payload[\"To\"], \"+1234567890\")\n57:         self.assertEqual(payload[\"From\"], \"+000\")\n58:         self.assertNotIn(\"\\xa0\", payload[\"Body\"])\n59:         self.assertIn(\"\"\"The check \"Foo\" is DOWN\"\"\", payload[\"Body\"])\n60:         self.assertIn(\"grace time passed\", payload[\"Body\"])\n61: \n62:         n = Notification.objects.get()\n63:         callback_path = f\"/api/v3/notifications/{n.code}/status\"\n64:         self.assertTrue(payload[\"StatusCallback\"].endswith(callback_path))\n65: \n66:         # sent SMS counter should go up\n67:         self.profile.refresh_from_db()\n68:         self.assertEqual(self.profile.sms_sent, 1)\n69: \n70:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n71:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n72:     def test_it_handles_reason_fail(self, mock_post: Mock) -> None:\n73:         mock_post.return_value.status_code = 200\n74: \n75:         self.flip.reason = \"fail\"\n76:         self.channel.notify(self.flip)\n77: \n78:         payload = mock_post.call_args.kwargs[\"data\"]\n79:         self.assertIn(\"received a failure signal\", payload[\"Body\"])\n80: \n81:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n82:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n83:     def test_it_reports_down_duration(self, mock_post: Mock) -> None:\n84:         mock_post.return_value.status_code = 200\n85: \n86:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n87:         self.channel.value = json.dumps(payload)\n88: \n89:         self.flip.save()\n90: \n91:         up_flip = Flip(owner=self.check)\n92:         up_flip.created = self.flip.created + td(minutes=90)\n93:         up_flip.old_status = \"down\"\n94:         up_flip.new_status = \"up\"\n95:         self.channel.notify(up_flip)\n96: \n97:         payload = mock_post.call_args.kwargs[\"data\"]\n98:         self.assertIn(\"The downtime lasted 1 hour, 30 minutes.\", payload[\"Body\"])\n99: \n100:     @override_settings(TWILIO_ACCOUNT=None)\n101:     def test_it_requires_twilio_configuration(self) -> None:\n102:         self.channel.notify(self.flip)\n103: \n104:         n = Notification.objects.get()\n105:         self.assertEqual(n.error, \"SMS notifications are not enabled\")\n106: \n107:     @override_settings(TWILIO_MESSAGING_SERVICE_SID=\"dummy-sid\")\n108:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n109:     def test_it_uses_messaging_service(self, mock_post: Mock) -> None:\n110:         self.check.last_ping = now() - td(hours=2)\n111:         mock_post.return_value.status_code = 200\n112: \n113:         self.channel.notify(self.flip)\n114: \n115:         payload = mock_post.call_args.kwargs[\"data\"]\n116:         self.assertEqual(payload[\"MessagingServiceSid\"], \"dummy-sid\")\n117:         self.assertFalse(\"From\" in payload)\n118: \n119:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n120:     def test_it_enforces_limit(self, mock_post: Mock) -> None:\n121:         # At limit already:\n122:         self.profile.last_sms_date = now()\n123:         self.profile.sms_sent = 50\n124:         self.profile.save()\n125: \n126:         self.channel.notify(self.flip)\n127:         mock_post.assert_not_called()\n128: \n129:         n = Notification.objects.get()\n130:         self.assertTrue(\"Monthly SMS limit exceeded\" in n.error)\n131: \n132:         # And email should have been sent\n133:         self.assertEqual(len(mail.outbox), 1)\n134: \n135:         email = mail.outbox[0]\n136:         self.assertEqual(email.to[0], \"alice@example.org\")\n137:         self.assertEqual(email.to[1], \"bob@example.org\")\n138:         self.assertEqual(email.subject, \"Monthly SMS Limit Reached\")\n139: \n140:         # Account's owner should be mentioned in the message body\n141:         self.assertEmailContains(\"alice@example.org\")\n142: \n143:         # The alert content itself should be in the message body\n144:         self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")\n145:         self.assertEmailContainsHtml(\"\"\"The check &quot;Foo&quot; is DOWN\"\"\")\n146: \n147:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n148:     def test_limit_notice_handles_escaping(self, mock_post: Mock) -> None:\n149:         self.check.name = \"Foo & Bar\"\n150:         self.check.save()\n151: \n152:         # At limit already:\n153:         self.profile.last_sms_date = now()\n154:         self.profile.sms_sent = 50\n155:         self.profile.save()\n156: \n157:         self.channel.notify(self.flip)\n158:         mock_post.assert_not_called()\n159: \n160:         self.assertEmailContainsText(\"\"\"The check \"Foo & Bar\" is DOWN\"\"\")\n161:         self.assertEmailContainsHtml(\"The check &quot;Foo &amp; Bar&quot; is DOWN\")\n162: \n163:     @override_settings(TWILIO_FROM=\"+000\")\n164:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n165:     def test_it_resets_limit_next_month(self, mock_post: Mock) -> None:\n166:         # At limit, but also into a new month\n167:         self.profile.sms_sent = 50\n168:         self.profile.last_sms_date = now() - td(days=100)\n169:         self.profile.save()\n170: \n171:         mock_post.return_value.status_code = 200\n172: \n173:         self.channel.notify(self.flip)\n174:         mock_post.assert_called_once()\n175: \n176:     @override_settings(TWILIO_FROM=\"+000\")\n177:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n178:     def test_it_does_not_escape_special_characters(self, mock_post: Mock) -> None:\n179:         self.check.name = \"Foo > Bar & Co\"\n180:         self.check.last_ping = now() - td(hours=2)\n181: \n182:         mock_post.return_value.status_code = 200\n183: \n184:         self.channel.notify(self.flip)\n185: \n186:         payload = mock_post.call_args.kwargs[\"data\"]\n187:         self.assertIn(\"Foo > Bar & Co\", payload[\"Body\"])\n188: \n189:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n190:     def test_it_handles_disabled_down_notification(self, mock_post: Mock) -> None:\n191:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n192:         self.channel.value = json.dumps(payload)\n193: \n194:         self.channel.notify(self.flip)\n195:         mock_post.assert_not_called()\n196: \n197:     @override_settings(TWILIO_FROM=\"+000\")\n198:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n199:     def test_it_sends_up_notification(self, mock_post: Mock) -> None:\n200:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n201:         self.channel.value = json.dumps(payload)\n202: \n203:         self.flip.old_status = \"down\"\n204:         self.flip.new_status = \"up\"\n205:         mock_post.return_value.status_code = 200\n206: \n207:         self.channel.notify(self.flip)\n208: \n209:         payload = mock_post.call_args.kwargs[\"data\"]\n210:         assert isinstance(payload[\"Body\"], str)\n211:         self.assertIn(\"is UP\", payload[\"Body\"])\n212: \n213:     @override_settings(TWILIO_FROM=\"+000\")\n214:     @patch(\"hc.api.transports.logger.debug\", autospec=True)\n215:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n216:     def test_it_disables_channel_on_21211(self, mock_post: Mock, debug: Mock) -> None:\n217:         # Twilio's error 21211 is \"Invalid 'To' Phone Number\"\n218:         mock_post.return_value.status_code = 400\n219:         mock_post.return_value.content = b\"\"\"{\"code\": 21211}\"\"\"\n220: \n221:         self.channel.notify(self.flip)\n222: \n223:         # Make sure the HTTP request was made only once (no retries):\n224:         self.channel.refresh_from_db()\n225:         self.assertTrue(self.channel.disabled)\n226: \n227:         n = Notification.objects.get()\n228:         self.assertEqual(n.error, \"Invalid phone number\")\n229: \n230:         # It should give up after the first try\n231:         self.assertEqual(mock_post.call_count, 1)\n232: \n233:         # It should not log this event\n234:         self.assertFalse(debug.called)\n235: \n236:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n237:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n238:     def test_it_handles_no_last_ping(self, mock_post: Mock) -> None:\n239:         self.ping.delete()\n240:         mock_post.return_value.status_code = 200\n241: \nStopped after 200 lines. Call again with start_line=242 to continue."
+      },
+      {
+        "id": "call_ea0dc32ed074405f8d2ee0bfbc57eff9",
+        "name": "search_code",
+        "args": {
+          "text": "The check",
+          "file_pattern": "hc/integrations/whatsapp/**/*"
+        },
+        "result": "hc/integrations/whatsapp/tests/test_notify.py:136:         self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")\nhc/integrations/whatsapp/tests/test_notify.py:137:         self.assertEmailContainsHtml(\"\"\"The check &quot;Foo&quot; is DOWN\"\"\")"
+      },
+      {
+        "id": "call_6d6ef3c952ed4e0a836b9566b35418ac",
+        "name": "search_code",
+        "args": {
+          "text": "Monthly message limit exceeded",
+          "file_pattern": "hc/integrations/whatsapp/**/*"
+        },
+        "result": "hc/integrations/whatsapp/tests/test_notify.py:122:         self.assertTrue(\"Monthly message limit exceeded\" in n.error)\nhc/integrations/whatsapp/transport.py:72:             raise TransportError(\"Monthly message limit exceeded\")"
+      },
+      {
+        "id": "call_ea0c4ee8705c4100b932bb052acb209c",
+        "name": "search_code",
+        "args": {
+          "text": "sms_message.html",
+          "file_pattern": "**/*"
+        },
+        "result": "You already did this. Try something different.\nhc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "id": "call_2b7381b8040245aa94932497bfe55303",
+        "name": "read_file",
+        "args": {
+          "path": "hc/test.py",
+          "start_line": 25
+        },
+        "result": "25:     def setUp(self) -> None:\n26:         super().setUp()\n27: \n28:         self.csrf_client = Client(enforce_csrf_checks=True)\n29: \n30:         # Alice is a normal user for tests. Alice has team access enabled.\n31:         self.alice = User(username=\"alice\", email=\"alice@example.org\")\n32:         self.alice.set_password(\"password\")\n33:         self.alice.save()\n34: \n35:         self.project = Project(owner=self.alice, api_key=\"X\" * 32)\n36:         self.project.name = \"Alices Project\"\n37:         self.project.badge_key = self.alice.username\n38:         self.project.ping_key = \"p\" * 22\n39:         self.project.save()\n40: \n41:         self.profile = Profile(user=self.alice)\n42:         self.profile.save()\n43: \n44:         # Bob is on Alice's team and should have access to her stuff\n45:         self.bob = User(username=\"bob\", email=\"bob@example.org\")\n46:         self.bob.set_password(\"password\")\n47:         self.bob.save()\n48: \n49:         self.bobs_project = Project(owner=self.bob)\n50:         self.bobs_project.badge_key = self.bob.username\n51:         self.bobs_project.save()\n52: \n53:         self.bobs_profile = Profile(user=self.bob)\n54:         self.bobs_profile.save()\n55: \n56:         self.bobs_membership = Member.objects.create(\n57:             user=self.bob, project=self.project, role=Member.Role.REGULAR\n58:         )\n59: \n60:         # Charlie should have no access to Alice's stuff\n61:         self.charlie = User(username=\"charlie\", email=\"charlie@example.org\")\n62:         self.charlie.set_password(\"password\")\n63:         self.charlie.save()\n64: \n65:         self.charlies_project = Project(owner=self.charlie)\n66:         self.charlies_project.badge_key = self.charlie.username\n67:         self.charlies_project.save()\n68: \n69:         self.charlies_profile = Profile(user=self.charlie)\n70:         self.charlies_profile.save()\n71: \n72:         self.channels_url = f\"/projects/{self.project.code}/integrations/\"\n73: \n74:     def set_sudo_flag(self) -> None:\n75:         session = self.client.session\n76:         session[\"sudo\"] = TimestampSigner().sign(\"active\")\n77:         session.save()\n78: \n79:     def assertEmailContainsText(self, fragment: str) -> None:\n80:         \"\"\"Test if fragment appears in email body.\"\"\"\n81: \n82:         self.assertIn(fragment, mail.outbox[0].body)\n83: \n84:     def assertEmailContainsHtml(self, fragment: str) -> None:\n85:         \"\"\"Test if fragment appears in email's HTML content.\"\"\"\n86: \n87:         email = mail.outbox[0]\n88:         assert isinstance(email, EmailMultiAlternatives)\n89:         html_content, _ = email.alternatives[0]\n90:         assert isinstance(html_content, str)\n91:         self.assertIn(fragment, html_content)\n92: \n93:     def assertEmailContains(self, fragment: str) -> None:\n94:         \"\"\"Test if fragment appears in email's plain text *and* HTML content.\"\"\"\n95: \n96:         self.assertEmailContainsText(fragment)\n97:         self.assertEmailContainsHtml(fragment)\n98: \n99:     def assertEmailNotContains(self, fragment: str) -> None:\n100:         \"\"\"Test if fragment is absent from both plain text *and* HTML content.\"\"\"\n101: \n102:         email = mail.outbox[0]\n103:         self.assertNotIn(fragment, email.body)\n104: \n105:         assert isinstance(email, EmailMultiAlternatives)\n106:         html_content, _ = email.alternatives[0]\n107:         assert isinstance(html_content, str)\n108:         self.assertNotIn(fragment, html_content)"
+      },
+      {
+        "id": "call_074556d944674464951c1d38f0b2589e",
+        "name": "read_file",
+        "args": {
+          "path": "hc/api/transports.py",
+          "start_line": 1
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: import time\n5: from typing import TYPE_CHECKING, Any, NoReturn\n6: \n7: from django.template.loader import render_to_string\n8: \n9: from hc.front.templatetags.hc_extras import sortchecks\n10: from hc.lib import curl\n11: \n12: if TYPE_CHECKING:\n13:     from hc.api.models import Channel, Check, Flip, Notification, Ping\n14: \n15: \n16: logger = logging.getLogger(__name__)\n17: \n18: \n19: def get_ping_body_bytes(ping: Ping | None) -> bytes | None:\n20:     \"\"\"Return ping body as bytes for a given Ping object.\n21: \n22:     If body has not been uploaded to object storage yet, wait 5 seconds\n23:     and try to fetch it again.\n24:     \"\"\"\n25:     from hc.api.models import Ping\n26: \n27:     if ping and ping.has_body():\n28:         try:\n29:             if result := ping.get_body_bytes():\n30:                 return result\n31: \n32:             if ping.object_size:\n33:                 # If the ping object has an object size but get_body_bytes returns\n34:                 # None then body is not uploaded to the object storage yet.\n35:                 # When sending notifications we can afford to wait a little\n36:                 # bit and retry.\n37:                 time.sleep(5)\n38:                 return ping.get_body_bytes()\n39:         except Ping.GetBodyError:\n40:             pass\n41: \n42:     return None\n43: \n44: \n45: def get_ping_body(ping: Ping | None, maxlen: int | None = None) -> str | None:\n46:     \"\"\"Return ping body for a given Ping object.\"\"\"\n47:     body = None\n48:     if body_bytes := get_ping_body_bytes(ping):\n49:         body = body_bytes.decode(errors=\"replace\")\n50:         if maxlen and len(body) > maxlen:\n51:             body = body[:maxlen] + \"\\n[truncated]\"\n52: \n53:     return body\n54: \n55: \n56: class TransportError(Exception):\n57:     def __init__(self, message: str, permanent: bool = False) -> None:\n58:         self.message = message\n59:         self.permanent = permanent\n60: \n61: \n62: class Transport:\n63:     def __init__(self, channel: Channel):\n64:         self.channel = channel\n65: \n66:     def notify(self, flip: Flip, notification: Notification) -> None:\n67:         \"\"\"Send notification about current status of the check.\n68: \n69:         This method raises TransportError on error, and returns None\n70:         on success.\n71: \n72:         \"\"\"\n73: \n74:         raise NotImplementedError()\n75: \n76:     def is_noop(self, status: str) -> bool:\n77:         \"\"\"Return True if transport will ignore check's current status.\n78: \n79:         This method is overridden in Webhook subclass where the user can\n80:         configure webhook urls for \"up\" and \"down\" events, and both are\n81:         optional.\n82: \n83:         \"\"\"\n84: \n85:         return False\n86: \n87:     def down_checks(self, check: Check) -> list[Check] | None:\n88:         \"\"\"Return a sorted list of other checks in the same project that are down.\n89: \n90:         If there are no other hecks in the project, return None instead of empty list.\n91:         Templates can check for None to decide whether to show or not show the\n92:         \"All other checks are up\" note.\n93: \n94:         \"\"\"\n95: \n96:         siblings = self.channel.project.check_set.exclude(id=check.id)\n97:         if not siblings.exists():\n98:             return None\n99: \n100:         down_siblings = list(siblings.filter(status=\"down\"))\n101:         sortchecks(down_siblings, \"name\")\n102: \n103:         return down_siblings\n104: \n105:     def last_ping(self, flip: Flip) -> Ping | None:\n106:         \"\"\"Return the last Ping object received before this flip.\"\"\"\n107: \n108:         if not flip.owner.pk:\n109:             return None\n110: \n111:         # Sort by \"created\". Sorting by \"id\" can cause postgres to pick api_ping.id\n112:         # index (slow if the api_ping table is big)\n113:         q = flip.owner.ping_set.order_by(\"created\")\n114:         # Make sure we're not selecting pings that occurred after the flip\n115:         q = q.filter(created__lte=flip.created)\n116: \n117:         return q.last()\n118: \n119:     def tmpl(self, template_name: str, **ctx: Any) -> str:\n120:         # \\xa0 is non-breaking space. It causes SMS messages to use UCS2 encoding\n121:         # and cost twice the money.\n122:         return render_to_string(template_name, ctx).strip().replace(\"\\xa0\", \" \")\n123: \n124: \n125: class RemovedTransport(Transport):\n126:     \"\"\"Dummy transport class for obsolete integrations.\"\"\"\n127: \n128:     def is_noop(self, status: str) -> bool:\n129:         return True\n130: \n131: \n132: class HttpTransport(Transport):\n133:     @classmethod\n134:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n135:         # Subclasses can override this method to produce a more specific message.\n136:         raise TransportError(f\"Received status code {response.status_code}\")\n137: \n138:     @classmethod\n139:     def _request(\n140:         cls,\n141:         method: str,\n142:         url: str,\n143:         *,\n144:         params: curl.Params,\n145:         data: curl.Data,\n146:         json: Any,\n147:         headers: curl.Headers,\n148:         auth: curl.Auth,\n149:     ) -> None:\n150:         try:\n151:             r = curl.request(\n152:                 method,\n153:                 url,\n154:                 params=params,\n155:                 data=data,\n156:                 json=json,\n157:                 headers=headers,\n158:                 auth=auth,\n159:                 timeout=30,\n160:             )\n161:             if r.status_code not in (200, 201, 202, 204, 205):\n162:                 cls.raise_for_response(r)\n163:         except curl.CurlError as e:\n164:             raise TransportError(e.message)\n165: \n166:     @classmethod\n167:     def request(\n168:         cls,\n169:         method: str,\n170:         url: str,\n171:         *,\n172:         retry: bool,\n173:         params: curl.Params = None,\n174:         data: curl.Data = None,\n175:         json: Any = None,\n176:         headers: curl.Headers = None,\n177:         auth: curl.Auth = None,\n178:     ) -> None:\n179:         tries_left = 3 if retry else 1\n180:         while True:\n181:             try:\n182:                 return cls._request(\n183:                     method,\n184:                     url,\n185:                     params=params,\n186:                     data=data,\n187:                     json=json,\n188:                     headers=headers,\n189:                     auth=auth,\n190:                 )\n191:             except TransportError as e:\n192:                 tries_left = 0 if e.permanent else tries_left - 1\n193:                 # If we have no tries left then abort the retry loop by re-raising\n194:                 # the exception:\n195:                 if tries_left == 0:\n196:                     raise\n197: \n198:     # Convenience wrapper around self.request for making \"POST\" requests\n199:     @classmethod\n200:     def post(\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_74aed665969b4ab9af872aa8ef94d2cd",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_add.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.api.models import Channel, Check\n6: from hc.test import BaseTestCase\n7: \n8: \n9: @override_settings(TWILIO_ACCOUNT=\"foo\", TWILIO_AUTH=\"foo\", TWILIO_FROM=\"123\")\n10: class AddSmsTestCase(BaseTestCase):\n11:     def setUp(self) -> None:\n12:         super().setUp()\n13:         self.check = Check.objects.create(project=self.project)\n14:         self.url = f\"/projects/{self.project.code}/add_sms/\"\n15: \n16:     def test_instructions_work(self) -> None:\n17:         self.client.login(username=\"alice@example.org\", password=\"password\")\n18:         r = self.client.get(self.url)\n19:         self.assertContains(r, \"Add SMS Integration\")\n20:         self.assertContains(r, \"Get a SMS message\")\n21: \n22:     @override_settings(USE_PAYMENTS=True)\n23:     def test_it_warns_about_limits(self) -> None:\n24:         self.profile.sms_limit = 0\n25:         self.profile.save()\n26: \n27:         self.client.login(username=\"alice@example.org\", password=\"password\")\n28:         r = self.client.get(self.url)\n29:         self.assertContains(r, \"upgrade to a\")\n30: \n31:     def test_it_creates_channel(self) -> None:\n32:         form = {\"label\": \"My Phone\", \"phone\": \"+1234567890\", \"down\": True}\n33: \n34:         self.client.login(username=\"alice@example.org\", password=\"password\")\n35:         r = self.client.post(self.url, form)\n36:         self.assertRedirects(r, self.channels_url)\n37: \n38:         c = Channel.objects.get()\n39:         self.assertEqual(c.kind, \"sms\")\n40:         self.assertEqual(c.phone.value, \"+1234567890\")\n41:         self.assertEqual(c.name, \"My Phone\")\n42:         self.assertTrue(c.phone.notify_down)\n43:         self.assertFalse(c.phone.notify_up)\n44:         self.assertEqual(c.project, self.project)\n45: \n46:         # Make sure it calls assign_all_checks\n47:         self.assertEqual(c.checks.count(), 1)\n48: \n49:     def test_it_rejects_bad_number(self) -> None:\n50:         for v in [\"not a phone number\", False, 15, \"+123456789A\"]:\n51:             form = {\"phone\": v}\n52:             self.client.login(username=\"alice@example.org\", password=\"password\")\n53:             r = self.client.post(self.url, form)\n54:             self.assertContains(r, \"Invalid phone number format.\")\n55: \n56:     @override_settings(TWILIO_AUTH=None)\n57:     def test_it_requires_credentials(self) -> None:\n58:         self.client.login(username=\"alice@example.org\", password=\"password\")\n59:         r = self.client.get(self.url)\n60:         self.assertEqual(r.status_code, 404)\n61: \n62:     def test_it_requires_rw_access(self) -> None:\n63:         self.bobs_membership.role = \"r\"\n64:         self.bobs_membership.save()\n65: \n66:         self.client.login(username=\"bob@example.org\", password=\"password\")\n67:         r = self.client.get(self.url)\n68:         self.assertEqual(r.status_code, 403)\n69: \n70:     def test_it_strips_invisible_formatting_characters(self) -> None:\n71:         form = {\"phone\": \"\\u202c+1234567890\\u202c\", \"down\": True}\n72: \n73:         self.client.login(username=\"alice@example.org\", password=\"password\")\n74:         r = self.client.post(self.url, form)\n75:         self.assertRedirects(r, self.channels_url)\n76: \n77:         c = Channel.objects.get()\n78:         self.assertEqual(c.phone.value, \"+1234567890\")\n79: \n80:     def test_it_strips_hyphens(self) -> None:\n81:         form = {\"phone\": \"+123-4567890\", \"down\": True}\n82: \n83:         self.client.login(username=\"alice@example.org\", password=\"password\")\n84:         r = self.client.post(self.url, form)\n85:         self.assertRedirects(r, self.channels_url)\n86: \n87:         c = Channel.objects.get()\n88:         self.assertEqual(c.phone.value, \"+1234567890\")\n89: \n90:     def test_it_strips_spaces(self) -> None:\n91:         form = {\"phone\": \"   +123 45 678 90   \", \"down\": True}\n92: \n93:         self.client.login(username=\"alice@example.org\", password=\"password\")\n94:         r = self.client.post(self.url, form)\n95:         self.assertRedirects(r, self.channels_url)\n96: \n97:         c = Channel.objects.get()\n98:         self.assertEqual(c.phone.value, \"+1234567890\")\n99: \n100:     def test_it_handles_down_false_up_true(self) -> None:\n101:         form = {\"phone\": \"+1234567890\", \"up\": True}\n102: \n103:         self.client.login(username=\"alice@example.org\", password=\"password\")\n104:         self.client.post(self.url, form)\n105: \n106:         c = Channel.objects.get()\n107:         self.assertFalse(c.phone.notify_down)\n108:         self.assertTrue(c.phone.notify_up)\n109: \n110:     def test_it_rejects_unchecked_up_and_down(self) -> None:\n111:         form = {\"phone\": \"+1234567890\"}\n112: \n113:         self.client.login(username=\"alice@example.org\", password=\"password\")\n114:         r = self.client.post(self.url, form)\n115:         self.assertContains(r, \"Please select at least one.\")"
+      },
+      {
+        "id": "call_66a1d5f20f0e4168a2a242a644b7e639",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_edit.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: \n5: from django.test.utils import override_settings\n6: \n7: from hc.api.models import Channel, Check\n8: from hc.test import BaseTestCase\n9: \n10: \n11: @override_settings(TWILIO_ACCOUNT=\"foo\", TWILIO_AUTH=\"foo\", TWILIO_FROM=\"123\")\n12: class EditSmsTestCase(BaseTestCase):\n13:     def setUp(self) -> None:\n14:         super().setUp()\n15:         self.check = Check.objects.create(project=self.project)\n16: \n17:         self.channel = Channel(project=self.project, kind=\"sms\")\n18:         self.channel.value = json.dumps(\n19:             {\"value\": \"+12345678\", \"up\": True, \"down\": True}\n20:         )\n21:         self.channel.save()\n22: \n23:         self.url = f\"/integrations/{self.channel.code}/edit/\"\n24: \n25:     def test_instructions_work(self) -> None:\n26:         self.client.login(username=\"alice@example.org\", password=\"password\")\n27:         r = self.client.get(self.url)\n28:         self.assertContains(r, \"SMS Settings\")\n29:         self.assertContains(r, \"Get a SMS message\")\n30:         self.assertContains(r, \"+12345678\")\n31: \n32:     def test_it_updates_channel(self) -> None:\n33:         form = {\"label\": \"My Phone\", \"phone\": \"+1234567890\", \"down\": True}\n34: \n35:         self.client.login(username=\"alice@example.org\", password=\"password\")\n36:         r = self.client.post(self.url, form)\n37:         self.assertRedirects(r, self.channels_url)\n38: \n39:         self.channel.refresh_from_db()\n40:         self.assertEqual(self.channel.phone.value, \"+1234567890\")\n41:         self.assertEqual(self.channel.name, \"My Phone\")\n42:         self.assertTrue(self.channel.phone.notify_down)\n43:         self.assertFalse(self.channel.phone.notify_up)\n44: \n45:         # Make sure it does not call assign_all_checks\n46:         self.assertFalse(self.channel.checks.exists())\n47: \n48:     @override_settings(TWILIO_AUTH=None)\n49:     def test_it_requires_credentials(self) -> None:\n50:         self.client.login(username=\"alice@example.org\", password=\"password\")\n51:         r = self.client.get(self.url)\n52:         self.assertEqual(r.status_code, 404)\n53: \n54:     def test_it_requires_rw_access(self) -> None:\n55:         self.bobs_membership.role = \"r\"\n56:         self.bobs_membership.save()\n57: \n58:         self.client.login(username=\"bob@example.org\", password=\"password\")\n59:         r = self.client.get(self.url)\n60:         self.assertEqual(r.status_code, 403)"
+      },
+      {
+        "id": "call_55447ddec4a246158a28b0e9ccf8a371",
+        "name": "read_file",
+        "args": {
+          "path": "hc/front/templatetags/hc_extras.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: import re\n4: from datetime import datetime, timedelta\n5: from typing import TYPE_CHECKING, Any\n6: from urllib.parse import urlparse\n7: from uuid import UUID\n8: \n9: from django import template\n10: from django.conf import settings\n11: from django.http import HttpRequest\n12: from django.templatetags.static import static\n13: from django.utils.html import escape, format_html\n14: from django.utils.safestring import SafeString, mark_safe\n15: from django.utils.timezone import now\n16: \n17: from hc.lib.date import (\n18:     format_approx_duration,\n19:     format_duration,\n20:     format_duration_for_sentence,\n21:     format_hms,\n22: )\n23: from hc.lib.urls import absolute_url\n24: \n25: if TYPE_CHECKING:\n26:     from hc.api.models import Check\n27: \n28: \n29: register = template.Library()\n30: \n31: \n32: @register.filter\n33: def hc_duration(d: timedelta) -> str:\n34:     return format_duration(d)\n35: \n36: \n37: @register.filter\n38: def hc_approx_duration(d: timedelta) -> str:\n39:     return format_approx_duration(d)\n40: \n41: \n42: @register.filter\n43: def hc_duration_for_sentence(d: timedelta) -> str:\n44:     return format_duration_for_sentence(d)\n45: \n46: \n47: @register.filter\n48: def hms(d: datetime | timedelta) -> str:\n49:     if isinstance(d, datetime):\n50:         return format_hms(now() - d)\n51: \n52:     return format_hms(d)\n53: \n54: \n55: @register.simple_tag\n56: def site_name() -> str:\n57:     return settings.SITE_NAME\n58: \n59: \n60: @register.simple_tag\n61: def obfuscated_support_email() -> str:\n62:     \"\"\"Return settings.SUPPORT_EMAIL, encoded as HTML entities for obfuscation.\"\"\"\n63:     if settings.SUPPORT_EMAIL:\n64:         return mark_safe(\"\".join(f\"&#{ord(c)};\" for c in settings.SUPPORT_EMAIL))\n65:     return \"\"\n66: \n67: \n68: @register.simple_tag\n69: def absolute_site_logo_url() -> str:\n70:     \"\"\"Return absolute URL to site's logo.\n71: \n72:     Uses settings.SITE_LOGO_URL if set, uses\n73:     /static/img/logo.png as fallback.\n74:     \"\"\"\n75:     url = settings.SITE_LOGO_URL or static(\"img/logo.png\")\n76:     if url.startswith(\"/\"):\n77:         url = absolute_url(url)\n78: \n79:     return url\n80: \n81: \n82: @register.filter\n83: def mangle_link(s: str) -> SafeString:\n84:     # escape() returns SafeString, but SafeString.replace() returns str.\n85:     # To avoid flip-flopping between str and SafeString in the loop, convert it to\n86:     # str in the beginning, and mark_safe() it at the very end.\n87:     escaped = str(escape(s))\n88:     for fragment in (\".\", \"://\"):\n89:         escaped = escaped.replace(fragment, f\"<span>{fragment}</span>\")\n90: \n91:     return mark_safe(escaped)\n92: \n93: \n94: @register.simple_tag\n95: def site_root() -> str:\n96:     return settings.SITE_ROOT\n97: \n98: \n99: @register.simple_tag\n100: def site_hostname() -> str:\n101:     return urlparse(settings.SITE_ROOT).netloc\n102: \n103: \n104: @register.simple_tag\n105: def site_version() -> str:\n106:     return settings.VERSION\n107: \n108: \n109: @register.simple_tag\n110: def debug_warning() -> str:\n111:     if settings.DEBUG:\n112:         return mark_safe(\n113:             \"\"\"\n114:             <div id=\"debug-warning\">\n115:             Running in debug mode, do not use in production.\n116:             </div>\n117:         \"\"\"\n118:         )\n119: \n120:     if settings.SECRET_KEY == \"---\":\n121:         return mark_safe(\n122:             \"\"\"\n123:             <div id=\"debug-warning\">\n124:             Running with an insecure SECRET_KEY value, do not use in production.\n125:             </div>\n126:         \"\"\"\n127:         )\n128: \n129:     return \"\"\n130: \n131: \n132: def naturalize_int_match(match: re.Match[str]) -> str:\n133:     n = int(match.group(0))\n134:     return f\"{n:08}\"\n135: \n136: \n137: def natural_name_key(check: Check) -> str:\n138:     s = check.name.lower().strip()\n139:     return re.sub(r\"\\d+\", naturalize_int_match, s)\n140: \n141: \n142: def last_ping_key(check: Check) -> str:\n143:     return check.last_ping.isoformat() if check.last_ping else \"9999\"\n144: \n145: \n146: def not_down_key(check: Check) -> bool:\n147:     return check.cached_status != \"down\"\n148: \n149: \n150: @register.filter\n151: def sortchecks(checks: list[Check], key: str) -> list[Check]:\n152:     \"\"\"Sort the list of checks in-place by given key, then by status=down.\"\"\"\n153: \n154:     if key == \"created\":\n155:         checks.sort(key=lambda check: check.created)\n156:     elif key.endswith(\"name\"):\n157:         checks.sort(key=natural_name_key, reverse=key.startswith(\"-\"))\n158:     elif key.endswith(\"last_ping\"):\n159:         checks.sort(key=last_ping_key, reverse=key.startswith(\"-\"))\n160: \n161:     # Move failed checks to the beginning. Sorts in python are stable\n162:     # so this does not mess up the previous sort.\n163:     checks.sort(key=not_down_key)\n164: \n165:     return checks\n166: \n167: \n168: def downtime_key(check: Check) -> timedelta:\n169:     assert check.past_downtimes\n170:     return check.past_downtimes[-1].duration\n171: \n172: \n173: @register.filter\n174: def sortbydowntime(checks: list[Check]) -> list[Check]:\n175:     \"\"\"Sort the list of checks in-place by downtime (descending), then by name.\"\"\"\n176: \n177:     checks.sort(key=natural_name_key)\n178:     checks.sort(key=downtime_key, reverse=True)\n179:     return checks\n180: \n181: \n182: @register.filter\n183: def num_down_title(num_down: int) -> str:\n184:     if num_down:\n185:         return f\"{num_down} down – {settings.SITE_NAME}\"\n186:     else:\n187:         return settings.SITE_NAME\n188: \n189: \n190: @register.filter\n191: def down_title(check: Check) -> str:\n192:     \"\"\"Prepare title tag for the Details page.\n193: \n194:     If the check is down, return \"DOWN - Name - site_name\".\n195:     Otherwise, return \"Name - site_name\".\n196: \n197:     \"\"\"\n198: \n199:     s = \"%s – %s\" % (check.name_then_code(), settings.SITE_NAME)\n200:     if check.get_status() == \"down\":\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_94f22d514ef84565a35f8771bb35badd",
+        "name": "search_code",
+        "args": {
+          "text": "sms_message.html",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "id": "call_57bff81d8cfd4b10aab109db86c8016b",
+        "name": "search_code",
+        "args": {
+          "text": "project.name",
+          "file_pattern": "hc/integrations/sms/**"
+        },
+        "result": "No matches for 'project.name' in 'hc/integrations/sms/**'."
+      },
+      {
+        "id": "call_360b823833284e6cb6ae473919844e79",
+        "name": "search_code",
+        "args": {
+          "text": "class Project",
+          "file_pattern": "hc/api/models.py"
+        },
+        "result": "No matches for 'class Project' in 'hc/api/models.py'."
+      },
+      {
+        "id": "call_1bdfb70559df42878e585a7bc9dd9589",
+        "name": "search_code",
+        "args": {
+          "text": "sms_message",
+          "file_pattern": "hc/**"
+        },
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "id": "call_6022edcc838a4e5caea5a92380a7320b",
+        "name": "search_code",
+        "args": {
+          "text": "class Project",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/admin.py:252: class ProjectAnnotations(TypedDict):\nhc/accounts/admin.py:259: class ProjectAdmin(ModelAdmin[Project]):\nhc/accounts/forms.py:154: class ProjectNameForm(forms.Form):\nhc/accounts/models.py:424: class ProjectManager(models.Manager[\"Project\"]):\nhc/accounts/models.py:470: class Project(models.Model):\nhc/accounts/tests/test_project.py:13: class ProjectTestCase(BaseTestCase):\nhc/accounts/tests/test_project_model.py:8: class ProjectModelTestCase(BaseTestCase):\nhc/front/tests/test_projects_menu.py:6: class ProjectsMenuTestCase(BaseTestCase):\nhc/front/views.py:362: class ProjectStatus(TypedDict):"
+      },
+      {
+        "id": "call_085923c7616b43a6ac2b1b4be8975894",
+        "name": "search_code",
+        "args": {
+          "text": "project.name",
+          "file_pattern": "hc/**/*.py"
+        },
+        "result": "hc/accounts/migrations/0018_auto_20190112_1426.py:17:         project.name = profile.team_name\nhc/accounts/tests/test_profile_model.py:177:         self.project.name = \"Alice & Friends\"\nhc/accounts/tests/test_project.py:120:         self.project.name = \"Alice's Project\"\nhc/accounts/tests/test_project.py:271:         self.project.name = \"https://example.org\"\nhc/accounts/tests/test_project.py:343:         self.assertEqual(self.project.name, \"Alpha Team\")\nhc/accounts/tests/test_transfer_project.py:38:         self.project.name = \"https://example.org\"\nhc/accounts/views.py:355:     project.name = form.cleaned_data[\"name\"]\nhc/accounts/views.py:466:                 project.name = name_form.cleaned_data[\"name\"]\nhc/api/admin.py:58:         name = obj.project.name or \"Default\"\nhc/integrations/googlechat/transport.py:29:         if check.project.name:\nhc/integrations/googlechat/transport.py:30:             fields.add(\"Project\", check.project.name)\nhc/integrations/msteamsw/transport.py:71:         if check.project.name:\nhc/integrations/msteamsw/transport.py:72:             fields.add(\"Project:\", check.project.name)\nhc/integrations/ntfy/tests/test_notify.py:117:         self.project.name = \"Alice & Bob > Charlie\"\nhc/integrations/opsgenie/transport.py:52:             details[\"Project\"] = check.project.name\nhc/integrations/pd/transport.py:20:             \"Project\": check.project.name,\nhc/integrations/rocketchat/transport.py:33:         if check.project.name:\nhc/integrations/rocketchat/transport.py:34:             fields.add(\"Project\", check.project.name)\nhc/integrations/signal/tests/test_notify.py:214:         self.project.name = \"Alice & Friends\"\nhc/integrations/slack/transport.py:62:         if check.project.name:\nhc/integrations/slack/transport.py:63:             fields.add(\"Project\", check.project.name)\nhc/test.py:36:         self.project.name = \"Alices Project\""
+      },
+      {
+        "id": "call_4b33d20e4dcd4d3dbe20733ebc48094b",
+        "name": "search_code",
+        "args": {
+          "text": "name_then_code",
+          "file_pattern": "hc/api/models.py"
+        },
+        "result": "hc/api/models.py:243:     def name_then_code(self) -> str:"
+      },
+      {
+        "id": "call_61b67c1517bc4365bae68da4ec047b21",
+        "name": "list_files",
+        "args": {
+          "pattern": "hc/integrations/sms/**"
+        },
+        "result": "hc/integrations/sms/__init__.py\nhc/integrations/sms/templates/sms_form.html\nhc/integrations/sms/templates/sms_message.html\nhc/integrations/sms/tests/__init__.py\nhc/integrations/sms/tests/test_add.py\nhc/integrations/sms/tests/test_edit.py\nhc/integrations/sms/tests/test_notify.py\nhc/integrations/sms/transport.py\nhc/integrations/sms/urls.py\nhc/integrations/sms/views.py"
+      },
+      {
+        "id": "call_ebc46521c56e4080b2bc4560fe34fd7f",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/googlechat/transport.py",
+          "start_line": 20
+        },
+        "result": "Searching is over. The tool budget is used up. You must now submit ImpactReport. Do not call list_files, search_code, read_file, search_docs, past_decisions, or any other search tool."
+      },
+      {
+        "id": "call_cf71d8fea5b44746873d8ed1058c54ab",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/slack/transport.py",
+          "start_line": 52
+        },
+        "result": "52:                     \"title_link\": check.cloaked_url(),\n53:                     \"text\": text,\n54:                     \"fields\": fields,\n55:                 }\n56:             ],\n57:         }\n58: \n59:         if check.desc:\n60:             fields.add(\"Description\", check.desc, short=False)\n61: \n62:         if check.project.name:\n63:             fields.add(\"Project\", check.project.name)\n64: \n65:         if tags := check.tags_list():\n66:             fields.add(\"Tags\", \" \".join(f\"`{tag}`\" for tag in tags))\n67: \n68:         if check.kind == \"simple\":\n69:             fields.add(\"Period\", format_duration(check.timeout))\n70: \n71:         if check.kind in (\"cron\", \"oncalendar\"):\n72:             fields.add(\"Schedule\", self.fix_asterisks(check.schedule))\n73:             fields.add(\"Time Zone\", check.tz)\n74: \n75:         if ping := self.last_ping(flip):\n76:             fields.add(\"Total Pings\", str(ping.n))\n77:             fields.add(\"Last Ping\", ping.formatted_kind_created())\n78:         else:\n79:             fields.add(\"Total Pings\", \"0\")\n80:             fields.add(\"Last Ping\", \"Never\")\n81: \n82:         body = get_ping_body(ping, maxlen=1000)\n83:         if body and \"```\" not in body:\n84:             fields.add(\"Last Ping Body\", f\"```\\n{body}\\n```\", short=False)\n85: \n86:         return result\n87: \n88:     def fix_asterisks(self, s: str) -> str:\n89:         \"\"\"Escape asterisks so that they are not recognized as Markdown syntax.\"\"\"\n90: \n91:         # The base implementation prepends asterisks with \"Combining Grapheme Joiner\"\n92:         # characters but subclasses can override this function and escape\n93:         # asterisks differently\n94:         return s.replace(\"*\", \"\\u034f*\")\n95: \n96:     def notify(self, flip: Flip, notification: Notification) -> None:\n97:         self.post(self.channel.slack_webhook_url, json=self.payload(flip))\n98: \n99: \n100: class Slack(Slackalike):\n101:     @classmethod\n102:     def raise_for_response(cls, response: curl.Response) -> NoReturn:\n103:         message = f\"Received status code {response.status_code}\"\n104:         permanent = False\n105:         if response.status_code == 404:\n106:             # If Slack returns 404, this endpoint is unlikely to ever work again\n107:             # https://api.slack.com/messaging/webhooks#handling_errors\n108:             permanent = True\n109:         elif response.status_code == 400:\n110:             if response.content == b\"invalid_token\":\n111:                 # If Slack returns 400 with \"invalid_token\" in response body,\n112:                 # we're using a deactivated user's token to post to a private channel.\n113:                 # In theory this condition can recover (a deactivated user can be\n114:                 # activated), but in practice it is unlikely to happen.\n115:                 permanent = True\n116:             else:\n117:                 # Log it for later inspection\n118:                 logger.debug(\"Slack returned HTTP 400 with body: %s\", response.content)\n119: \n120:         raise TransportError(message, permanent=permanent)\n121: \n122:     def notify(self, flip: Flip, notification: Notification) -> None:\n123:         if not settings.SLACK_ENABLED:\n124:             raise TransportError(\"Slack notifications are not enabled.\")\n125: \n126:         self.post(self.channel.slack_webhook_url, json=self.payload(flip))"
+      },
+      {
+        "id": "call_737d5d7706394e9ea4a4de8da704bb28",
+        "name": "read_file",
+        "args": {
+          "path": "hc/integrations/sms/tests/test_notify.py",
+          "start_line": 50
+        },
+        "result": "50:     def test_it_works(self, mock_post: Mock) -> None:\n51:         mock_post.return_value.status_code = 200\n52: \n53:         self.channel.notify(self.flip)\n54: \n55:         payload = mock_post.call_args.kwargs[\"data\"]\n56:         self.assertEqual(payload[\"To\"], \"+1234567890\")\n57:         self.assertEqual(payload[\"From\"], \"+000\")\n58:         self.assertNotIn(\"\\xa0\", payload[\"Body\"])\n59:         self.assertIn(\"\"\"The check \"Foo\" is DOWN\"\"\", payload[\"Body\"])\n60:         self.assertIn(\"grace time passed\", payload[\"Body\"])\n61: \n62:         n = Notification.objects.get()\n63:         callback_path = f\"/api/v3/notifications/{n.code}/status\"\n64:         self.assertTrue(payload[\"StatusCallback\"].endswith(callback_path))\n65: \n66:         # sent SMS counter should go up\n67:         self.profile.refresh_from_db()\n68:         self.assertEqual(self.profile.sms_sent, 1)\n69: \n70:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n71:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n72:     def test_it_handles_reason_fail(self, mock_post: Mock) -> None:\n73:         mock_post.return_value.status_code = 200\n74: \n75:         self.flip.reason = \"fail\"\n76:         self.channel.notify(self.flip)\n77: \n78:         payload = mock_post.call_args.kwargs[\"data\"]\n79:         self.assertIn(\"received a failure signal\", payload[\"Body\"])\n80: \n81:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n82:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n83:     def test_it_reports_down_duration(self, mock_post: Mock) -> None:\n84:         mock_post.return_value.status_code = 200\n85: \n86:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n87:         self.channel.value = json.dumps(payload)\n88: \n89:         self.flip.save()\n90: \n91:         up_flip = Flip(owner=self.check)\n92:         up_flip.created = self.flip.created + td(minutes=90)\n93:         up_flip.old_status = \"down\"\n94:         up_flip.new_status = \"up\"\n95:         self.channel.notify(up_flip)\n96: \n97:         payload = mock_post.call_args.kwargs[\"data\"]\n98:         self.assertIn(\"The downtime lasted 1 hour, 30 minutes.\", payload[\"Body\"])\n99: \n100:     @override_settings(TWILIO_ACCOUNT=None)\n101:     def test_it_requires_twilio_configuration(self) -> None:\n102:         self.channel.notify(self.flip)\n103: \n104:         n = Notification.objects.get()\n105:         self.assertEqual(n.error, \"SMS notifications are not enabled\")\n106: \n107:     @override_settings(TWILIO_MESSAGING_SERVICE_SID=\"dummy-sid\")\n108:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n109:     def test_it_uses_messaging_service(self, mock_post: Mock) -> None:\n110:         self.check.last_ping = now() - td(hours=2)\n111:         mock_post.return_value.status_code = 200\n112: \n113:         self.channel.notify(self.flip)\n114: \n115:         payload = mock_post.call_args.kwargs[\"data\"]\n116:         self.assertEqual(payload[\"MessagingServiceSid\"], \"dummy-sid\")\n117:         self.assertFalse(\"From\" in payload)\n118: \n119:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n120:     def test_it_enforces_limit(self, mock_post: Mock) -> None:\n121:         # At limit already:\n122:         self.profile.last_sms_date = now()\n123:         self.profile.sms_sent = 50\n124:         self.profile.save()\n125: \n126:         self.channel.notify(self.flip)\n127:         mock_post.assert_not_called()\n128: \n129:         n = Notification.objects.get()\n130:         self.assertTrue(\"Monthly SMS limit exceeded\" in n.error)\n131: \n132:         # And email should have been sent\n133:         self.assertEqual(len(mail.outbox), 1)\n134: \n135:         email = mail.outbox[0]\n136:         self.assertEqual(email.to[0], \"alice@example.org\")\n137:         self.assertEqual(email.to[1], \"bob@example.org\")\n138:         self.assertEqual(email.subject, \"Monthly SMS Limit Reached\")\n139: \n140:         # Account's owner should be mentioned in the message body\n141:         self.assertEmailContains(\"alice@example.org\")\n142: \n143:         # The alert content itself should be in the message body\n144:         self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")\n145:         self.assertEmailContainsHtml(\"\"\"The check &quot;Foo&quot; is DOWN\"\"\")\n146: \n147:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n148:     def test_limit_notice_handles_escaping(self, mock_post: Mock) -> None:\n149:         self.check.name = \"Foo & Bar\"\n150:         self.check.save()\n151: \n152:         # At limit already:\n153:         self.profile.last_sms_date = now()\n154:         self.profile.sms_sent = 50\n155:         self.profile.save()\n156: \n157:         self.channel.notify(self.flip)\n158:         mock_post.assert_not_called()\n159: \n160:         self.assertEmailContainsText(\"\"\"The check \"Foo & Bar\" is DOWN\"\"\")\n161:         self.assertEmailContainsHtml(\"The check &quot;Foo &amp; Bar&quot; is DOWN\")\n162: \n163:     @override_settings(TWILIO_FROM=\"+000\")\n164:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n165:     def test_it_resets_limit_next_month(self, mock_post: Mock) -> None:\n166:         # At limit, but also into a new month\n167:         self.profile.sms_sent = 50\n168:         self.profile.last_sms_date = now() - td(days=100)\n169:         self.profile.save()\n170: \n171:         mock_post.return_value.status_code = 200\n172: \n173:         self.channel.notify(self.flip)\n174:         mock_post.assert_called_once()\n175: \n176:     @override_settings(TWILIO_FROM=\"+000\")\n177:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n178:     def test_it_does_not_escape_special_characters(self, mock_post: Mock) -> None:\n179:         self.check.name = \"Foo > Bar & Co\"\n180:         self.check.last_ping = now() - td(hours=2)\n181: \n182:         mock_post.return_value.status_code = 200\n183: \n184:         self.channel.notify(self.flip)\n185: \n186:         payload = mock_post.call_args.kwargs[\"data\"]\n187:         self.assertIn(\"Foo > Bar & Co\", payload[\"Body\"])\n188: \n189:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n190:     def test_it_handles_disabled_down_notification(self, mock_post: Mock) -> None:\n191:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n192:         self.channel.value = json.dumps(payload)\n193: \n194:         self.channel.notify(self.flip)\n195:         mock_post.assert_not_called()\n196: \n197:     @override_settings(TWILIO_FROM=\"+000\")\n198:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n199:     def test_it_sends_up_notification(self, mock_post: Mock) -> None:\n200:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n201:         self.channel.value = json.dumps(payload)\n202: \n203:         self.flip.old_status = \"down\"\n204:         self.flip.new_status = \"up\"\n205:         mock_post.return_value.status_code = 200\n206: \n207:         self.channel.notify(self.flip)\n208: \n209:         payload = mock_post.call_args.kwargs[\"data\"]\n210:         assert isinstance(payload[\"Body\"], str)\n211:         self.assertIn(\"is UP\", payload[\"Body\"])\n212: \n213:     @override_settings(TWILIO_FROM=\"+000\")\n214:     @patch(\"hc.api.transports.logger.debug\", autospec=True)\n215:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n216:     def test_it_disables_channel_on_21211(self, mock_post: Mock, debug: Mock) -> None:\n217:         # Twilio's error 21211 is \"Invalid 'To' Phone Number\"\n218:         mock_post.return_value.status_code = 400\n219:         mock_post.return_value.content = b\"\"\"{\"code\": 21211}\"\"\"\n220: \n221:         self.channel.notify(self.flip)\n222: \n223:         # Make sure the HTTP request was made only once (no retries):\n224:         self.channel.refresh_from_db()\n225:         self.assertTrue(self.channel.disabled)\n226: \n227:         n = Notification.objects.get()\n228:         self.assertEqual(n.error, \"Invalid phone number\")\n229: \n230:         # It should give up after the first try\n231:         self.assertEqual(mock_post.call_count, 1)\n232: \n233:         # It should not log this event\n234:         self.assertFalse(debug.called)\n235: \n236:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n237:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n238:     def test_it_handles_no_last_ping(self, mock_post: Mock) -> None:\n239:         self.ping.delete()\n240:         mock_post.return_value.status_code = 200\n241: \n242:         self.channel.notify(self.flip)\n243: \n244:         payload = mock_post.call_args.kwargs[\"data\"]\n245:         self.assertNotIn(\"\"\"Last ping was\"\"\", payload[\"Body\"])"
+      },
+      {
+        "id": "call_7f6d077e6cf84f34b1a46c8dc623394c",
+        "name": "search_docs",
+        "args": {
+          "question": "SMS alerts message project name notification formatting"
+        },
+        "result": "Searching is over. The tool budget is used up. You must now submit ImpactReport. Do not call list_files, search_code, read_file, search_docs, past_decisions, or any other search tool."
+      }
+    ],
+    "critic_loops": "1",
+    "second_pass_done": "yes",
+    "critic_gaps": [],
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4",
+        "3.3",
+        "4.1",
+        "1.3"
+      ],
+      "broken_assumptions": [],
+      "reason": "Adding the project name changes message content for an existing SMS integration, which is not included under 4.1 and differs from the Baseline behavior described by 3.3. However, the stated change affects only one Application file and requires no database change, so it qualifies for the small change allowance in 2.4. The test file is not an Application file under 1.3.",
+      "unknown": "",
+      "close_call": "true",
+      "application_file_count": "1"
+    },
+    "application_file_count": "1",
+    "close_call": "true",
+    "tokens": {
+      "input_tokens": 122793,
+      "output_tokens": 5100,
+      "model_calls": 17
+    },
+    "draft": {
+      "title": "Change Request: Include Project Name in SMS Alerts",
+      "asked": "Improve confusing alerts for the night team; the stated assumed change is to include the project name in SMS alert messages.",
+      "coverage": "In scope under clause 2.4 (small change allowance): the change affects one Application file and no database change is identified. The content change is otherwise outside the baseline behavior described by clause 3.3 and is not included as an existing SMS integration behavior under clause 4.1. Clause 1.3 distinguishes Application files from test files; the test-file impact does not increase the Application file count. This is a close call based on the supplied assessment.",
+      "affects": "Evidence identifies hc/integrations/sms/templates/sms_message.html (line 3), the shared SMS body template, with current text `{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN`; it must change to include the project name. hc/integrations/sms/tests/test_notify.py (line 59) asserts the rendered SMS body and should be updated. hc/integrations/sms/transport.py (line 49) supplies the check context and is check-only; likely no change. The WhatsApp monthly-limit notice also uses the shared template (hc/integrations/whatsapp/transport.py, line 64), and its related test (hc/integrations/whatsapp/tests/test_notify.py, line 136) should be checked for acceptable wording. SMS setup/edit tests and hc/front/templatetags/hc_extras.py are identified as check-only, with no apparent changes required.",
+      "assumptions": "No broken assumptions were identified in the supplied assessment. The scope assessment relies on the change being limited to one Application file and requiring no database change; the test file is not an Application file under clause 1.3.",
+      "unknown": "Unconfirmed: handling of blank project names (omit or fallback), special-character treatment in SMS output, and whether documentation specifies the exact SMS format. The supplied impact review also says API, web form, templates, browser code, and tests were not verified; this request’s template and test impacts are therefore not a complete verification of those areas.",
+      "body": "Asked: Improve confusing alerts for the night team; the stated assumed change is to include the project name in SMS alert messages.\n\nCoverage: In scope under clause 2.4 (small change allowance): the change affects one Application file and no database change is identified. The content change is otherwise outside the baseline behavior described by clause 3.3 and is not included as an existing SMS integration behavior under clause 4.1. Clause 1.3 distinguishes Application files from test files; the test-file impact does not increase the Application file count. This is a close call based on the supplied assessment.\n\nAffects: Evidence identifies hc/integrations/sms/templates/sms_message.html (line 3), the shared SMS body template, with current text `{{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN`; it must change to include the project name. hc/integrations/sms/tests/test_notify.py (line 59) asserts the rendered SMS body and should be updated. hc/integrations/sms/transport.py (line 49) supplies the check context and is check-only; likely no change. The WhatsApp monthly-limit notice also uses the shared template (hc/integrations/whatsapp/transport.py, line 64), and its related test (hc/integrations/whatsapp/tests/test_notify.py, line 136) should be checked for acceptable wording. SMS setup/edit tests and hc/front/templatetags/hc_extras.py are identified as check-only, with no apparent changes required.\n\nAssumptions: No broken assumptions were identified in the supplied assessment. The scope assessment relies on the change being limited to one Application file and requiring no database change; the test file is not an Application file under clause 1.3.\n\nUnknown: Unconfirmed: handling of blank project names (omit or fallback), special-character treatment in SMS output, and whether documentation specifies the exact SMS format. The supplied impact review also says API, web form, templates, browser code, and tests were not verified; this request’s template and test impacts are therefore not a complete verification of those areas.\n\nClose call: at the small change limit. Confirm the file list before treating this as covered."
+    },
+    "pause_reason": "",
+    "trail": [
+      {
+        "time": "2026-12-26T15:51:42.986070+00:00",
+        "step": "triage",
+        "tool": "",
+        "input": "The alerts are confusing for our night team. Can you improve them?",
+        "result": "unclear: What specifically is confusing about the alerts for the night team, and what would you like changed?"
+      },
+      {
+        "time": "2026-12-27T03:21:05.979170+00:00",
+        "step": "clarify",
+        "tool": "",
+        "input": "What specifically is confusing about the alerts for the night team, and what would you like changed?",
+        "result": "The SMS alerts do not say which project the check belongs to. Please add the project name to the SMS message."
+      },
+      {
+        "time": "2026-12-27T03:21:08.297653+00:00",
+        "step": "triage",
+        "tool": "",
+        "input": "The alerts are confusing for our night team. Can you improve them?",
+        "result": "defect_or_change: Change: include the project name in SMS alert messages."
+      },
+      {
+        "time": "2026-12-27T03:21:53.113800+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=25",
+        "result": "28 tool calls"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113834+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"SMS\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/accounts/admin.py:94:         \"sms\",\nhc/accounts/admin.py:129:         \"sms_limit\",\nhc/accounts/admin.py:130:         \"sms_sent\",\nhc/accounts/admin.py:131:         \"last_sms_date\",\nhc/accounts/admin.py:207:     def sms(self, obj: Profile) -> str:\nhc/accounts/admin.py:208:         return f\"{obj.sm"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113844+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"send_sms\", \"file_pattern\": \"**/*.py\"}",
+        "result": "hc/api/models.py:1128:     def send_sms_limit_notice(self, transport: str, message: str) -> None:\nhc/integrations/sms/transport.py:56:             self.channel.send_sms_limit_notice(\"SMS\", text)\nhc/integrations/whatsapp/transport.py:71:             self.channel.send_sms_limit_notice(\"WhatsApp\", text"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113852+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"alert\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/tests/test_senddeletionscheduled.py:31:         self.channel.value = \"alerts@example.org\"\nhc/api/management/commands/sendalerts.py:53:     statsd.timing(\"hc.sendalerts.dwellTime\", send_start - flip.created)\nhc/api/management/commands/sendalerts.py:54:     statsd.timing(\"hc.sendalerts.sen"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113858+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"send_message\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "No matches for 'send_message' in 'hc/**/*.py'."
+      },
+      {
+        "time": "2026-12-27T03:21:53.113863+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"text =\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/tests/test_profile_model.py:25: NAG_TEXT = \"\"\"Hello,\nhc/api/management/commands/smtpd.py:78:         text = _to_text(message, check.filter_subject, check.filter_body)\nhc/api/views.py:237:         body_text = body.decode()\nhc/front/management/commands/populate_searchdb.py:38:             "
+      },
+      {
+        "time": "2026-12-27T03:21:53.113868+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/transport.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: from typing import NoReturn\n5: \n6: from django.conf import settings\n7: from pydantic import BaseModel, ValidationError\n8: \n9: from hc.api.models import Flip, Notification\n10: from hc.api.transports import HttpTransport, TransportError\n11"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113873+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"hc/integrations/sms/**/*\"}",
+        "result": "hc/integrations/sms/__init__.py\nhc/integrations/sms/templates/sms_form.html\nhc/integrations/sms/templates/sms_message.html\nhc/integrations/sms/tests/__init__.py\nhc/integrations/sms/tests/test_add.py\nhc/integrations/sms/tests/test_edit.py\nhc/integrations/sms/tests/test_notify.py\nhc/integrations/sms/t"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113885+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"SMS\", \"file_pattern\": \"hc/integrations/sms/**/*\"}",
+        "result": "hc/integrations/sms/templates/sms_form.html:6: Add SMS Integration - {% site_name %}\nhc/integrations/sms/templates/sms_form.html:8: SMS Settings - {% site_name %}\nhc/integrations/sms/templates/sms_form.html:15:     <h1>SMS</h1>\nhc/integrations/sms/templates/sms_form.html:16:     <p>Get a SMS message"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113891+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/models.py\", \"start_line\": 1350}",
+        "result": "1350: \n1351:     class Meta:\n1352:         get_latest_by = \"created\"\n1353: \n1354:     def status_url(self) -> str:\n1355:         return absolute_reverse(\"hc-api-notification-status\", args=[self.code])\n1356: \n1357: \n1358: class FlipDict(TypedDict):\n1359:     timestamp: str\n1360:     up: int\n1361: \n13"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113896+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/templates/sms_message.html\"}",
+        "result": "1: {% load hc_extras humanize %}\n2: {% if status == \"down\" %}\n3:     {{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is DOWN{% if flip.reason %} ({{ flip.reason_long }}){% endif %}.\n4: {% else %}\n5:     {{ site_name }}: The check \"{{ check.name_then_code|safe }}\" is UP.{% if flip.down_d"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113901+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_notify.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: from datetime import timedelta as td\n5: from unittest.mock import Mock, patch\n6: \n7: from django.core import mail\n8: from django.test.utils import override_settings\n9: from django.utils.timezone import now\n10: \n11: from hc.api.models import"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113906+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class Check\", \"file_pattern\": \"hc/api/models.py\"}",
+        "result": "hc/api/models.py:117: class CheckDict(TypedDict):\nhc/api/models.py:192: class Check(models.Model):"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113912+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"project.name\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/migrations/0018_auto_20190112_1426.py:17:         project.name = profile.team_name\nhc/accounts/tests/test_profile_model.py:177:         self.project.name = \"Alice & Friends\"\nhc/accounts/tests/test_project.py:120:         self.project.name = \"Alice's Project\"\nhc/accounts/tests/test_projec"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113917+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"sms_message.html\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "time": "2026-12-27T03:21:53.113922+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/whatsapp/transport.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: import logging\n5: from typing import NoReturn\n6: \n7: from django.conf import settings\n8: from pydantic import BaseModel, ValidationError\n9: \n10: from hc.api.models import Flip, Notification\n11: from hc.api.transports import HttpTransport, T"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113927+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/models.py\", \"start_line\": 192}",
+        "result": "192: class Check(models.Model):\n193:     name = models.CharField(max_length=100, blank=True)\n194:     slug = models.CharField(max_length=100, blank=True)\n195:     tags = models.CharField(max_length=500, blank=True)\n196:     code = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)\n197"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113932+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_notify.py\", \"start_line\": 197}",
+        "result": "197:     @override_settings(TWILIO_FROM=\"+000\")\n198:     @patch(\"hc.api.transports.curl.request\", autospec=True)\n199:     def test_it_sends_up_notification(self, mock_post: Mock) -> None:\n200:         payload = {\"value\": \"+123123123\", \"up\": True, \"down\": False}\n201:         self.channel.value = json"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113938+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class Project\", \"file_pattern\": \"hc/accounts/models.py\"}",
+        "result": "hc/accounts/models.py:424: class ProjectManager(models.Manager[\"Project\"]):\nhc/accounts/models.py:470: class Project(models.Model):"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113943+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"sms_message\", \"file_pattern\": \"hc/integrations/whatsapp/**/*\"}",
+        "result": "hc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "time": "2026-12-27T03:21:53.113948+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/models.py\", \"start_line\": 470}",
+        "result": "470: class Project(models.Model):\n471:     code = models.UUIDField(default=uuid.uuid4, unique=True)\n472:     name = models.CharField(max_length=200, blank=True)\n473:     owner = models.ForeignKey(User, models.CASCADE)\n474:     api_key = models.CharField(max_length=128, blank=True, db_index=True)\n475"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113953+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/googlechat/transport.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.conf import settings\n4: \n5: from hc.api.models import Flip, Notification\n6: from hc.api.transports import HttpTransport\n7: from hc.lib.date import format_duration\n8: from hc.lib.typealias import JSONValue\n9: \n10: \n11: class GoogleChatFields(li"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113959+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/slack/transport.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: from typing import NoReturn\n5: \n6: from django.conf import settings\n7: \n8: from hc.api.models import Flip, Notification\n9: from hc.api.transports import HttpTransport, TransportError, get_ping_body\n10: from hc.front.templatetags.hc_extra"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113964+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_notify.py\", \"start_line\": 42}",
+        "result": "42:         self.flip = Flip(owner=self.check)\n43:         self.flip.created = now()\n44:         self.flip.old_status = \"new\"\n45:         self.flip.new_status = \"down\"\n46:         self.flip.reason = \"timeout\"\n47: \n48:     @override_settings(TWILIO_FROM=\"+000\", TWILIO_MESSAGING_SERVICE_SID=None)\n49: "
+      },
+      {
+        "time": "2026-12-27T03:21:53.113969+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"The check\", \"file_pattern\": \"hc/integrations/whatsapp/**/*\"}",
+        "result": "hc/integrations/whatsapp/tests/test_notify.py:136:         self.assertEmailContainsText(\"\"\"The check \"Foo\" is DOWN\"\"\")\nhc/integrations/whatsapp/tests/test_notify.py:137:         self.assertEmailContainsHtml(\"\"\"The check &quot;Foo&quot; is DOWN\"\"\")"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113975+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"Monthly message limit exceeded\", \"file_pattern\": \"hc/integrations/whatsapp/**/*\"}",
+        "result": "hc/integrations/whatsapp/tests/test_notify.py:122:         self.assertTrue(\"Monthly message limit exceeded\" in n.error)\nhc/integrations/whatsapp/transport.py:72:             raise TransportError(\"Monthly message limit exceeded\")"
+      },
+      {
+        "time": "2026-12-27T03:21:53.113980+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"sms_message.html\", \"file_pattern\": \"**/*\"}",
+        "result": "You already did this. Try something different.\nhc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "time": "2026-12-27T03:21:53.113986+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/test.py\", \"start_line\": 25}",
+        "result": "25:     def setUp(self) -> None:\n26:         super().setUp()\n27: \n28:         self.csrf_client = Client(enforce_csrf_checks=True)\n29: \n30:         # Alice is a normal user for tests. Alice has team access enabled.\n31:         self.alice = User(username=\"alice\", email=\"alice@example.org\")\n32:        "
+      },
+      {
+        "time": "2026-12-27T03:21:53.113991+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/api/transports.py\", \"start_line\": 1}",
+        "result": "1: from __future__ import annotations\n2: \n3: import logging\n4: import time\n5: from typing import TYPE_CHECKING, Any, NoReturn\n6: \n7: from django.template.loader import render_to_string\n8: \n9: from hc.front.templatetags.hc_extras import sortchecks\n10: from hc.lib import curl\n11: \n12: if TYPE_CHECKING"
+      },
+      {
+        "time": "2026-12-27T03:21:54.707538+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 5, removed 0"
+      },
+      {
+        "time": "2026-12-27T03:21:54.707548+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "hc/integrations/sms/tests/test_add.py, hc/integrations/sms/tests/test_edit.py, hc/front/templatetags/hc_extras.py"
+      },
+      {
+        "time": "2026-12-27T03:21:54.707551+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763694+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=12",
+        "result": "15 tool calls"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763740+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_add.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.test.utils import override_settings\n4: \n5: from hc.api.models import Channel, Check\n6: from hc.test import BaseTestCase\n7: \n8: \n9: @override_settings(TWILIO_ACCOUNT=\"foo\", TWILIO_AUTH=\"foo\", TWILIO_FROM=\"123\")\n10: class AddSmsTestCase(BaseTest"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763761+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_edit.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import json\n4: \n5: from django.test.utils import override_settings\n6: \n7: from hc.api.models import Channel, Check\n8: from hc.test import BaseTestCase\n9: \n10: \n11: @override_settings(TWILIO_ACCOUNT=\"foo\", TWILIO_AUTH=\"foo\", TWILIO_FROM=\"123\")\n12: class Ed"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763779+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/front/templatetags/hc_extras.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: import re\n4: from datetime import datetime, timedelta\n5: from typing import TYPE_CHECKING, Any\n6: from urllib.parse import urlparse\n7: from uuid import UUID\n8: \n9: from django import template\n10: from django.conf import settings\n11: from django.http impor"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763796+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"sms_message.html\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "time": "2026-12-27T03:22:26.763812+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"project.name\", \"file_pattern\": \"hc/integrations/sms/**\"}",
+        "result": "No matches for 'project.name' in 'hc/integrations/sms/**'."
+      },
+      {
+        "time": "2026-12-27T03:22:26.763828+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class Project\", \"file_pattern\": \"hc/api/models.py\"}",
+        "result": "No matches for 'class Project' in 'hc/api/models.py'."
+      },
+      {
+        "time": "2026-12-27T03:22:26.763842+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"sms_message\", \"file_pattern\": \"hc/**\"}",
+        "result": "hc/integrations/sms/transport.py:47:             \"sms_message.html\",\nhc/integrations/whatsapp/transport.py:64:                 \"sms_message.html\","
+      },
+      {
+        "time": "2026-12-27T03:22:26.763857+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class Project\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/admin.py:252: class ProjectAnnotations(TypedDict):\nhc/accounts/admin.py:259: class ProjectAdmin(ModelAdmin[Project]):\nhc/accounts/forms.py:154: class ProjectNameForm(forms.Form):\nhc/accounts/models.py:424: class ProjectManager(models.Manager[\"Project\"]):\nhc/accounts/models.py:470: class "
+      },
+      {
+        "time": "2026-12-27T03:22:26.763872+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"project.name\", \"file_pattern\": \"hc/**/*.py\"}",
+        "result": "hc/accounts/migrations/0018_auto_20190112_1426.py:17:         project.name = profile.team_name\nhc/accounts/tests/test_profile_model.py:177:         self.project.name = \"Alice & Friends\"\nhc/accounts/tests/test_project.py:120:         self.project.name = \"Alice's Project\"\nhc/accounts/tests/test_projec"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763886+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"name_then_code\", \"file_pattern\": \"hc/api/models.py\"}",
+        "result": "hc/api/models.py:243:     def name_then_code(self) -> str:"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763900+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"hc/integrations/sms/**\"}",
+        "result": "hc/integrations/sms/__init__.py\nhc/integrations/sms/templates/sms_form.html\nhc/integrations/sms/templates/sms_message.html\nhc/integrations/sms/tests/__init__.py\nhc/integrations/sms/tests/test_add.py\nhc/integrations/sms/tests/test_edit.py\nhc/integrations/sms/tests/test_notify.py\nhc/integrations/sms/t"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763915+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/googlechat/transport.py\", \"start_line\": 20}",
+        "result": "Searching is over. The tool budget is used up. You must now submit ImpactReport. Do not call list_files, search_code, read_file, search_docs, past_decisions, or any other search tool."
+      },
+      {
+        "time": "2026-12-27T03:22:26.763929+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/slack/transport.py\", \"start_line\": 52}",
+        "result": "52:                     \"title_link\": check.cloaked_url(),\n53:                     \"text\": text,\n54:                     \"fields\": fields,\n55:                 }\n56:             ],\n57:         }\n58: \n59:         if check.desc:\n60:             fields.add(\"Description\", check.desc, short=False)\n61: \n62"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763954+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/integrations/sms/tests/test_notify.py\", \"start_line\": 50}",
+        "result": "50:     def test_it_works(self, mock_post: Mock) -> None:\n51:         mock_post.return_value.status_code = 200\n52: \n53:         self.channel.notify(self.flip)\n54: \n55:         payload = mock_post.call_args.kwargs[\"data\"]\n56:         self.assertEqual(payload[\"To\"], \"+1234567890\")\n57:         self.ass"
+      },
+      {
+        "time": "2026-12-27T03:22:26.763970+00:00",
+        "step": "investigate",
+        "tool": "search_docs",
+        "input": "{\"question\": \"SMS alerts message project name notification formatting\"}",
+        "result": "Searching is over. The tool budget is used up. You must now submit ImpactReport. Do not call list_files, search_code, read_file, search_docs, past_decisions, or any other search tool."
+      },
+      {
+        "time": "2026-12-27T03:22:29.197355+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 8, removed 0"
+      },
+      {
+        "time": "2026-12-27T03:22:29.197366+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": ""
+      },
+      {
+        "time": "2026-12-27T03:22:29.197368+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-27T03:22:33.201173+00:00",
+        "step": "scope",
+        "tool": "",
+        "input": "count=1",
+        "result": "{\"verdict\": \"in_scope\", \"clauses\": [\"2.4\", \"3.3\", \"4.1\", \"1.3\"], \"broken_assumptions\": [], \"reason\": \"Adding the project name changes message content for an existing SMS integration, which is not included under 4.1 and differs from the Baseline behavior described by 3.3. However, the stated change a"
+      },
+      {
+        "time": "2026-12-27T03:22:37.171801+00:00",
+        "step": "draft",
+        "tool": "",
+        "input": "",
+        "result": "Change Request: Include Project Name in SMS Alerts"
+      }
+    ]
+  },
+  "seconds": 91.57,
+  "tool_calls": 43,
+  "input_tokens": 126419,
+  "output_tokens": 6015,
+  "model_calls": 20
+}

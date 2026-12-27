@@ -1,0 +1,937 @@
+{
+  "id": "P3",
+  "run_id": "P3-20261226-221101",
+  "thread_id": "P3-20261226-221101",
+  "status": "finished",
+  "pause": null,
+  "state": {
+    "request_id": "P3",
+    "run_id": "P3-20261226-221101",
+    "request": "Users can't find the time zone setting because it is hidden under email reports. Please move it to the main account settings page.",
+    "project_dir": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\snapshots\\P3",
+    "use_memory": "true",
+    "memory_db": "D:\\MavenGenAcademy\\Week-3\\change-impact-investigator\\runs\\memory.sqlite",
+    "triage_kind": "defect_or_change",
+    "clarify_question": "",
+    "clarify_count": "0",
+    "assumed": "The request is to move the time zone setting from email reports to the main account settings page.",
+    "impacts": [
+      {
+        "file": "templates/accounts/notifications.html",
+        "area": "Email Reports UI",
+        "reason": "Remove the time-zone selector and its explanatory text from the Email Reports form when relocating the setting.",
+        "quote": "<p>Time zone:</p>",
+        "line": 105,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "area": "Account settings UI",
+        "reason": "Add the time-zone selector to the main Account settings page, which currently presents account details and security/projects settings.",
+        "quote": "<li class=\"active\"><a href=\"{% url 'hc-profile' %}\">Account</a></li>",
+        "line": 27,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "area": "Account and Email Reports request handling",
+        "reason": "The `profile` handler is the destination for saving the moved setting; the current time-zone save is performed by the notifications handler and must be moved without disrupting reports/reminders saves.",
+        "quote": "if form.cleaned_data[\"tz\"]:\n                profile.tz = form.cleaned_data[\"tz\"]",
+        "line": 550,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "area": "Settings form validation",
+        "reason": "Timezone validation currently belongs to `ReportSettingsForm`; make it available to the Account settings POST flow and remove it from the report-settings form as appropriate.",
+        "quote": "class ReportSettingsForm(forms.Form):\n    reports = forms.ChoiceField(choices=REPORT_CHOICES)\n    nag_period = forms.IntegerField(min_value=0, max_value=86400)\n    tz = forms.CharField()",
+        "line": 106,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/tests/test_notifications.py",
+        "area": "Settings regression tests",
+        "reason": "Existing tests exercise timezone saving and invalid-timezone handling through the Email Reports endpoint; update coverage to assert timezone changes through Account settings while preserving report-specific coverage.",
+        "quote": "def test_it_saves_tz(self) -> None:",
+        "line": 98,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "static/js/notifications.js",
+        "area": "Email Reports timezone selector behavior",
+        "reason": "This code initializes the timezone select on the Email Reports page; after moving the control, its initialization must be moved or updated for the Account settings page.",
+        "quote": "$(function () {\n    $(\"select[name=tz]\").selectize();\n});",
+        "line": 1,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "static/js/profile.js",
+        "area": "Account settings timezone selector behavior",
+        "reason": "The Account page loads this script, so initialize the relocated timezone selector here (or otherwise ensure its selectize behavior is available there).",
+        "quote": "$(function() {\n\n    $(\".leave-project\").click(function() {",
+        "line": 1,
+        "change_needed": "must_change"
+      }
+    ],
+    "first_impacts": [
+      {
+        "file": "templates/accounts/notifications.html",
+        "area": "Email Reports UI",
+        "reason": "Remove the time-zone selector and its explanatory text from the Email Reports form when relocating the setting.",
+        "quote": "<p>Time zone:</p>",
+        "line": 105,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "area": "Account settings UI",
+        "reason": "Add the time-zone selector to the main Account settings page, which currently presents account details and security/projects settings.",
+        "quote": "<li class=\"active\"><a href=\"{% url 'hc-profile' %}\">Account</a></li>",
+        "line": 27,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "area": "Account and Email Reports request handling",
+        "reason": "The `profile` handler is the destination for saving the moved setting; the current time-zone save is performed by the notifications handler and must be moved without disrupting reports/reminders saves.",
+        "quote": "if form.cleaned_data[\"tz\"]:\n                profile.tz = form.cleaned_data[\"tz\"]",
+        "line": 550,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "area": "Settings form validation",
+        "reason": "Timezone validation currently belongs to `ReportSettingsForm`; make it available to the Account settings POST flow and remove it from the report-settings form as appropriate.",
+        "quote": "class ReportSettingsForm(forms.Form):\n    reports = forms.ChoiceField(choices=REPORT_CHOICES)\n    nag_period = forms.IntegerField(min_value=0, max_value=86400)\n    tz = forms.CharField()",
+        "line": 106,
+        "change_needed": "must_change"
+      },
+      {
+        "file": "hc/accounts/tests/test_notifications.py",
+        "area": "Settings regression tests",
+        "reason": "Existing tests exercise timezone saving and invalid-timezone handling through the Email Reports endpoint; update coverage to assert timezone changes through Account settings while preserving report-specific coverage.",
+        "quote": "def test_it_saves_tz(self) -> None:",
+        "line": 98,
+        "change_needed": "must_change"
+      }
+    ],
+    "not_verified": [
+      "No Account-settings-specific timezone POST test was found in the files opened; confirm whether one exists elsewhere.",
+      "No dedicated test was opened for timezone selector visibility on either settings page.",
+      "Whether any non-template consumer depends on the Email Reports timezone POST field was not fully traced.",
+      "hc/accounts/tests/test_change_email_verify.py",
+      "hc/accounts/tests/test_check_token.py",
+      "hc/accounts/tests/test_close_account.py",
+      "hc/accounts/tests/test_createsuperuser.py",
+      "hc/accounts/tests/test_login.py"
+    ],
+    "summary": "The timezone control and its persistence currently belong to Email Reports. Moving it to Account settings requires moving the UI, form validation and save handling, the page-specific selector initialization, and regression coverage. The opened additional tests for project creation, two-factor setup, admin, and email changes do not appear to cover this behavior.",
+    "database_change": "no",
+    "database_change_reason": "The timezone is already stored as the profile's `tz` value; this request changes where it is edited, not the stored data or schema.",
+    "opened_files": [
+      "hc/accounts/forms.py",
+      "hc/accounts/views.py",
+      "templates/accounts/notifications.html",
+      "templates/accounts/profile.html",
+      "hc/accounts/urls.py",
+      "hc/accounts/tests/test_notifications.py",
+      "templates/accounts/appearance.html",
+      "static/js/notifications.js",
+      "static/js/add_project_modal.js",
+      "static/js/profile.js",
+      "hc/accounts/tests/test_add_project.py",
+      "hc/accounts/tests/test_add_totp.py",
+      "hc/accounts/tests/test_add_webauthn.py",
+      "hc/accounts/tests/test_admin.py",
+      "hc/accounts/tests/test_change_email.py"
+    ],
+    "read_ranges": [
+      "hc/accounts/forms.py:1",
+      "hc/accounts/views.py:480",
+      "templates/accounts/notifications.html:1",
+      "templates/accounts/profile.html:1",
+      "hc/accounts/urls.py:1",
+      "hc/accounts/views.py:70",
+      "hc/accounts/views.py:270",
+      "hc/accounts/tests/test_notifications.py:1",
+      "templates/accounts/profile.html:190",
+      "templates/accounts/appearance.html:1",
+      "static/js/notifications.js:1",
+      "static/js/add_project_modal.js:1",
+      "static/js/profile.js:1",
+      "hc/accounts/tests/test_add_project.py:1",
+      "hc/accounts/tests/test_add_totp.py:1",
+      "hc/accounts/tests/test_add_webauthn.py:1",
+      "hc/accounts/tests/test_admin.py:1",
+      "hc/accounts/tests/test_change_email.py:1"
+    ],
+    "tool_log": [
+      {
+        "id": "call_30e17d3a08014c81b86c4d38decd25fb",
+        "name": "list_files",
+        "args": {
+          "pattern": "**/*"
+        },
+        "result": "Too many files. Use a narrower pattern.\n.: 9\n.github: 1\n.github/workflows: 4\ndocker: 6\nhc: 6\nhc/accounts: 10\nhc/accounts/management: 1\nhc/accounts/management/commands: 5\nhc/accounts/migrations: 52\nhc/accounts/tests: 32\nhc/api: 9\nhc/api/management: 1\nhc/api/management/commands: 9\nhc/api/migrations: 121\nhc/api/tests: 34\nhc/front: 9\nhc/front/management: 1\nhc/front/management/commands: 4\nhc/front/migrations: 1\nhc/front/templatetags: 4\nhc/front/tests: 43\nhc/integrations: 1\nhc/integrations/apprise: 6\nhc/integrations/apprise/templates: 3\nhc/integrations/apprise/tests: 3\nhc/integrations/call: 4\nhc/integrations/call/templates: 2\nhc/integrations/call/tests: 3\nhc/integrations/discord: 4\nhc/integrations/discord/templates: 1\nhc/integrations/discord/tests: 4\nhc/integrations/email: 5\nhc/integrations/email/templates: 1\nhc/integrations/email/tests: 5\nhc/integrations/github: 6\nhc/integrations/github/templates: 4\nhc/integrations/github/tests: 5\nhc/integrations/googlechat: 4\nhc/integrations/googlechat/templates: 1\nhc/integrations/googlechat/tests: 3\nhc/integrations/gotify: 5\nhc/integrations/gotify/templates: 3\nhc/integrations/gotify/tests: 3\nhc/integrations/group: 5\nhc/integrations/group/templates: 1\nhc/integrations/group/tests: 4\nhc/integrations/matrix: 6\nhc/integrations/matrix/templates: 3\nhc/integrations/matrix/tests: 3\nhc/integrations/mattermost: 4\nhc/integrations/mattermost/templates: 1\nhc/integrations/mattermost/tests: 4\nhc/integrations/msteamsw: 4\nhc/integrations/msteamsw/templates: 2\nhc/integrations/msteamsw/tests: 3\nhc/integrations/ntfy: 5\nhc/integrations/ntfy/static/js: 1\nhc/integrations/ntfy/templates: 3\nhc/integrations/ntfy/tests: 4\nhc/integrations/opsgenie: 5\nhc/integrations/opsgenie/templates: 2\nhc/integrations/opsgenie/tests: 3\nhc/integrations/pagertree: 4\nhc/integrations/pagertree/templates: 3\nhc/integrations/pagertree/tests: 3\nhc/integrations/pd: 5\nhc/integrations/pd/templates: 3\nhc/integrations/pd/tests: 5\nhc/integrations/po: 5\nhc/integrations/po/static/js: 1\nhc/integrations/po/templates: 4\nhc/integrations/po/tests: 4\nhc/integrations/prometheus: 3\nhc/integrations/prometheus/templates: 1\nhc/integrations/prometheus/tests: 3\nhc/integrations/pushbullet: 4\nhc/integrations/pushbullet/templates: 2\nhc/integrations/pushbullet/tests: 4\nhc/integrations/rocketchat: 4\nhc/integrations/rocketchat/templates: 2\nhc/integrations/rocketchat/tests: 3\nhc/integrations/shell: 5\nhc/integrations/shell/templates: 1\nhc/integrations/shell/tests: 3\nhc/integrations/signal: 5\nhc/integrations/signal/static/js: 1\nhc/integrations/signal/templates: 3\nhc/integrations/signal/tests: 6\nhc/integrations/slack: 4\nhc/integrations/slack/templates: 2\nhc/integrations/slack/tests: 6\nhc/integrations/sms: 4\nhc/integrations/sms/templates: 2\nhc/integrations/sms/tests: 4\nhc/integrations/spike: 4\nhc/integrations/spike/templates: 3\nhc/integrations/spike/tests: 3\nhc/integrations/telegram: 5\nhc/integrations/telegram/templates: 3\nhc/integrations/telegram/tests: 3\nhc/integrations/trello: 5\nhc/integrations/trello/static/js: 1\nhc/integrations/trello/templates: 4\nhc/integrations/trello/tests: 4\nhc/integrations/victorops: 4\nhc/integrations/victorops/templates: 2\nhc/integrations/victorops/tests: 3\nhc/integrations/webhook: 5\nhc/integrations/webhook/static/js: 1\nhc/integrations/webhook/templates: 1\nhc/integrations/webhook/tests: 4\nhc/integrations/whatsapp: 5\nhc/integrations/whatsapp/templates: 1\nhc/integrations/whatsapp/tests: 4\nhc/integrations/zulip: 5\nhc/integrations/zulip/static/js: 1\nhc/integrations/zulip/templates: 3\nhc/integrations/zulip/tests: 3\nhc/lib: 14\nhc/lib/tests: 10\nhc/logs: 4\nhc/logs/management: 1\nhc/logs/management/commands: 2\nhc/logs/migrations: 3\nhc/payments: 5\nhc/payments/migrations: 10\nstatic/css: 38\nstatic/css/admin: 6\nstatic/img/docs: 2\nstatic/js: 27\nstuff: 2\nstuff/bootstrap: 41\nstuff/bootstrap/mixins: 30\nstuff/selectize: 2\ntemplates: 6\ntemplates/accounts: 22\ntemplates/admin: 3\ntemplates/admin/api/ping: 2\ntemplates/docs: 35\ntemplates/emails: 42\ntemplates/front: 40\ntemplates/front/snippets: 30"
+      },
+      {
+        "id": "call_585c045d21d04ab3b8c57ce9f5006f52",
+        "name": "search_code",
+        "args": {
+          "text": "timezone",
+          "file_pattern": "hc/accounts/**"
+        },
+        "result": "hc/accounts/forms.py:12: from hc.lib.tz import all_timezones\nhc/accounts/forms.py:48:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\nhc/accounts/forms.py:49:         if self.cleaned_data[\"tz\"] in all_timezones:\nhc/accounts/forms.py:53:         # If user's browser reports a timezone we don't recognize, we\nhc/accounts/forms.py:54:         # should ignore the timezone but still save the rest of the form.\nhc/accounts/forms.py:122:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\nhc/accounts/forms.py:123:         if self.cleaned_data[\"tz\"] in all_timezones:\nhc/accounts/forms.py:127:         # If user's browser reports a timezone we don't recognize, we\nhc/accounts/forms.py:128:         # should ignore the timezone but still save the rest of the form.\nhc/accounts/management/commands/pruneusers.py:9: from django.utils.timezone import now\nhc/accounts/management/commands/senddeletionscheduled.py:11: from django.utils.timezone import now\nhc/accounts/management/commands/sendinactivitynotices.py:10: from django.utils.timezone import now\nhc/accounts/migrations/0050_fix_legacy_timezones.py:6: from hc.lib.tz import legacy_timezones\nhc/accounts/migrations/0050_fix_legacy_timezones.py:11:     for old, new in legacy_timezones.items():\nhc/accounts/migrations/0051_alter_profile_reports.py:9:         (\"accounts\", \"0050_fix_legacy_timezones\"),\nhc/accounts/models.py:21: from django.utils.timezone import now\nhc/accounts/models.py:349:         9AM and 11AM in user's timezone.\nhc/accounts/models.py:352:         9AM and 11AM in user's timezone.\nhc/accounts/models.py:359:         dt = now().astimezone(ZoneInfo(self.tz))\nhc/accounts/tests/test_notifications.py:5: from django.utils.timezone import now\nhc/accounts/tests/test_profile_model.py:5: from datetime import timezone\nhc/accounts/tests/test_profile_model.py:9: from django.utils.timezone import now\nhc/accounts/tests/test_profile_model.py:14: CURRENT_TIME = datetime(2020, 1, 15, tzinfo=timezone.utc)\nhc/accounts/tests/test_pruneusers.py:7: from django.utils.timezone import now\nhc/accounts/tests/test_senddeletionscheduled.py:9: from django.utils.timezone import now\nhc/accounts/tests/test_sendinactivitynotices.py:8: from django.utils.timezone import now\nhc/accounts/tests/test_transfer_project.py:5: from django.utils.timezone import now\nhc/accounts/tests/test_unsubscribe_reports.py:8: from django.utils.timezone import now\nhc/accounts/views.py:31: from django.utils.timezone import now\nhc/accounts/views.py:40: from hc.lib.tz import all_timezones\nhc/accounts/views.py:544:         \"timezones\": all_timezones,"
+      },
+      {
+        "id": "call_16e4bd54422e4c41a9d500efa2c525be",
+        "name": "search_code",
+        "args": {
+          "text": "timezone",
+          "file_pattern": "templates/accounts/**"
+        },
+        "result": "templates/accounts/notifications.html:108:                         {% for tz in timezones %}\ntemplates/accounts/notifications.html:123:                         {% timezone profile.tz %}\ntemplates/accounts/notifications.html:126:                         {% endtimezone 0%}"
+      },
+      {
+        "id": "call_0902066b26404f47970528bd23f02738",
+        "name": "search_code",
+        "args": {
+          "text": "timezone",
+          "file_pattern": "hc/front/**"
+        },
+        "result": "hc/front/forms.py:7: from datetime import timezone\nhc/front/forms.py:13:     TimezoneValidator,\nhc/front/forms.py:53:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/forms.py:104:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/forms.py:109:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/forms.py:118:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/forms.py:195:             return datetime.fromtimestamp(self.cleaned_data[\"u\"], tz=timezone.utc)\nhc/front/forms.py:200:             return datetime.fromtimestamp(self.cleaned_data[\"end\"], tz=timezone.utc)\nhc/front/templatetags/hc_extras.py:15: from django.utils.timezone import now\nhc/front/tests/test_clear_events.py:3: from django.utils.timezone import now\nhc/front/tests/test_cron_preview.py:3: from datetime import datetime, timezone\nhc/front/tests/test_cron_preview.py:32:     def test_it_handles_invalid_timezone(self) -> None:\nhc/front/tests/test_cron_preview.py:33:         for tz in [\"\", \"not-a-timezone\"]:\nhc/front/tests/test_cron_preview.py:36:             self.assertContains(r, \"Invalid timezone\", status_code=200)\nhc/front/tests/test_cron_preview.py:53:         mock_now.return_value = datetime(2018, 10, 26, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:5: from datetime import timezone\nhc/front/tests/test_details.py:33:         # The page should contain timezone strings\nhc/front/tests/test_details.py:127:         mock_now.return_value = datetime(2020, 2, 1, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:129:         self.check.created = datetime(2019, 1, 1, 0, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:134:         f1.created = datetime(2020, 1, 15, 12, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:141:         f2.created = datetime(2020, 1, 15, 13, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:158:         mock_now.return_value = datetime(2020, 2, 1, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:160:         self.check.created = datetime(2019, 1, 1, 0, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:165:         f1.created = datetime(2020, 1, 15, 12, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:172:         f2.created = datetime(2020, 1, 15, 14, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:185:         mock_now.return_value = datetime(2020, 2, 1, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:190:         self.check.created = datetime(2019, 1, 1, 0, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:203:         mock_now.return_value = datetime(2020, 1, 31, 23, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:208:         self.check.created = datetime(2019, 1, 1, 0, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:220:         mock_now.return_value = datetime(2020, 2, 1, tzinfo=timezone.utc)\nhc/front/tests/test_details.py:222:         self.check.created = datetime(2020, 1, 10, 0, 0, 0, tzinfo=timezone.utc)\nhc/front/tests/test_get_events.py:5: from datetime import timezone\nhc/front/tests/test_get_events.py:12: EPOCH = datetime(2020, 1, 1, tzinfo=timezone.utc)\nhc/front/tests/test_log.py:7: from django.utils.timezone import now\nhc/front/tests/test_log_events.py:7: from django.utils.timezone import now\nhc/front/tests/test_my_checks.py:6: from django.utils.timezone import now\nhc/front/tests/test_oncalendar_preview.py:3: from datetime import datetime, timezone\nhc/front/tests/test_oncalendar_preview.py:8: CURRENT_TIME = datetime(2020, 1, 1, tzinfo=timezone.utc)\nhc/front/tests/test_pause.py:5: from django.utils.timezone import now\nhc/front/tests/test_ping_body.py:5: from django.utils.timezone import now\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_ebdaaf9cac944cda9cc7eb48de0f8aa2",
+        "name": "search_code",
+        "args": {
+          "text": "email reports",
+          "file_pattern": "**/*"
+        },
+        "result": "README.md:11: delivering notifications, monthly email reports, WebAuthn 2FA support,\ntemplates/accounts/appearance.html:24:             <li><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\ntemplates/accounts/notifications.html:24:             <li class=\"active\"><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\ntemplates/accounts/notifications.html:33:                     <h2>Email Reports</h2>\ntemplates/accounts/notifications.html:35:                     <p>Periodic email reports:</p>\ntemplates/accounts/profile.html:32:             <li><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\ntemplates/docs/configuring_checks.md:17: account. SITE_NAME will display check names in the web interface, email reports,\ntemplates/docs/configuring_notifications.md:58: Set them up in [Account Settings › Email Reports](../../accounts/profile/notifications/):\ntemplates/docs/configuring_notifications.md:64: SITE_NAME sends periodic email reports, either monthly at the start of each month\ntemplates/docs/configuring_notifications.md:78: [Account Settings › Email Reports](../../accounts/profile/notifications/) page\ntemplates/docs/email.md:45: SITE_NAME and configure your backup software to send email reports to its email\ntemplates/docs/monitoring_cron_jobs.md:103: [Account Settings › Email Reports](../../accounts/profile/notifications/) page\ntemplates/docs/projects_teams.md:109: SITE_NAME sends periodic email reports with a summary of checks\ntemplates/docs/projects_teams.md:115: [Account Settings › Email Reports](../../accounts/profile/notifications/).\ntemplates/emails/nag-body-html.html:21: Visit the <a href=\"{{ notifications_url }}\">Email Reports</a>"
+      },
+      {
+        "id": "call_719206ed32d348189177355c5a49d992",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/forms.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import timedelta as td\n4: from typing import Any\n5: \n6: from django import forms\n7: from django.contrib.auth import authenticate\n8: from django.contrib.auth.models import User\n9: from django.http import HttpRequest\n10: from hc.accounts.models import REPORT_CHOICES, Member\n11: from hc.api.models import TokenBucket\n12: from hc.lib.tz import all_timezones\n13: from pyotp.totp import TOTP\n14: \n15: \n16: class LowercaseEmailField(forms.EmailField):\n17:     def clean(self, value: str) -> str:\n18:         value = super().clean(value)\n19:         return value.lower()\n20: \n21: \n22: class SignupForm(forms.Form):\n23:     # Call it \"identity\" instead of \"email\"\n24:     # to avoid some of the dumber bots\n25:     identity = LowercaseEmailField(\n26:         error_messages={\"required\": \"Please enter your email address.\"}\n27:     )\n28:     tz = forms.CharField(required=False)\n29: \n30:     def __init__(self, request: HttpRequest):\n31:         self.request = request\n32:         super().__init__(request.POST)\n33: \n34:     def clean_identity(self) -> str:\n35:         if not TokenBucket.authorize_auth_ip(self.request):\n36:             raise forms.ValidationError(\"Too many attempts, please try later.\")\n37: \n38:         v = self.cleaned_data[\"identity\"]\n39:         assert isinstance(v, str)\n40:         if len(v) > 254:\n41:             raise forms.ValidationError(\"Address is too long.\")\n42: \n43:         return v\n44: \n45:     def clean_tz(self) -> str | None:\n46:         assert isinstance(self.cleaned_data[\"tz\"], str)\n47: \n48:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\n49:         if self.cleaned_data[\"tz\"] in all_timezones:\n50:             return self.cleaned_data[\"tz\"]\n51: \n52:         # Otherwise, return None, and *don't* throw a validation exception:\n53:         # If user's browser reports a timezone we don't recognize, we\n54:         # should ignore the timezone but still save the rest of the form.\n55:         return None\n56: \n57: \n58: class EmailLoginForm(forms.Form):\n59:     # Call it \"identity\" instead of \"email\"\n60:     # to avoid some of the dumber bots\n61:     identity = LowercaseEmailField()\n62: \n63:     def __init__(self, request: HttpRequest | None = None):\n64:         self.request = request\n65:         super().__init__(request.POST if request else None)\n66: \n67:     def clean_identity(self) -> str:\n68:         v = self.cleaned_data[\"identity\"]\n69: \n70:         assert isinstance(v, str)\n71:         if not TokenBucket.authorize_login_email(v):\n72:             raise forms.ValidationError(\"Too many attempts, please try later.\")\n73: \n74:         assert self.request\n75:         if not TokenBucket.authorize_auth_ip(self.request):\n76:             raise forms.ValidationError(\"Too many attempts, please try later.\")\n77: \n78:         self.user: User | None\n79:         try:\n80:             self.user = User.objects.get(email=v)\n81:         except User.DoesNotExist:\n82:             self.user = None\n83: \n84:         return v\n85: \n86: \n87: class PasswordLoginForm(forms.Form):\n88:     email = LowercaseEmailField()\n89:     password = forms.CharField()\n90: \n91:     def clean(self) -> dict[str, Any]:\n92:         username = self.cleaned_data.get(\"email\")\n93:         password = self.cleaned_data.get(\"password\")\n94: \n95:         if username and password:\n96:             if not TokenBucket.authorize_login_password(username):\n97:                 raise forms.ValidationError(\"Too many attempts, please try later.\")\n98: \n99:             self.user = authenticate(username=username, password=password)\n100:             if self.user is None or not self.user.is_active:\n101:                 raise forms.ValidationError(\"Incorrect email or password.\")\n102: \n103:         return self.cleaned_data\n104: \n105: \n106: class ReportSettingsForm(forms.Form):\n107:     reports = forms.ChoiceField(choices=REPORT_CHOICES)\n108:     nag_period = forms.IntegerField(min_value=0, max_value=86400)\n109:     tz = forms.CharField()\n110: \n111:     def clean_nag_period(self) -> td:\n112:         seconds = self.cleaned_data[\"nag_period\"]\n113: \n114:         if seconds not in (0, 3600, 86400):\n115:             raise forms.ValidationError(f\"Bad nag_period: {seconds}\")\n116: \n117:         return td(seconds=seconds)\n118: \n119:     def clean_tz(self) -> str | None:\n120:         assert isinstance(self.cleaned_data[\"tz\"], str)\n121: \n122:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\n123:         if self.cleaned_data[\"tz\"] in all_timezones:\n124:             return self.cleaned_data[\"tz\"]\n125: \n126:         # Otherwise, return None, and *don't* throw a validation exception:\n127:         # If user's browser reports a timezone we don't recognize, we\n128:         # should ignore the timezone but still save the rest of the form.\n129:         return None\n130: \n131: \n132: class SetPasswordForm(forms.Form):\n133:     password = forms.CharField(min_length=8)\n134: \n135: \n136: class ChangeEmailForm(forms.Form):\n137:     error_css_class = \"has-error\"\n138:     email = LowercaseEmailField()\n139: \n140:     def clean_email(self) -> str:\n141:         v = self.cleaned_data[\"email\"]\n142:         assert isinstance(v, str)\n143:         if User.objects.filter(email=v).exists():\n144:             raise forms.ValidationError(f\"{v} is already registered\")\n145: \n146:         return v\n147: \n148: \n149: class InviteTeamMemberForm(forms.Form):\n150:     email = LowercaseEmailField(max_length=254)\n151:     role = forms.ChoiceField(choices=Member.Role.choices)\n152: \n153: \n154: class RemoveTeamMemberForm(forms.Form):\n155:     email = LowercaseEmailField()\n156: \n157: \n158: class ProjectNameForm(forms.Form):\n159:     name = forms.CharField(max_length=60)\n160: \n161: \n162: class TransferForm(forms.Form):\n163:     email = LowercaseEmailField()\n164: \n165: \n166: class AddWebAuthnForm(forms.Form):\n167:     name = forms.CharField(max_length=100)\n168:     response = forms.CharField()\n169: \n170: \n171: class WebAuthnForm(forms.Form):\n172:     response = forms.CharField()\n173: \n174: \n175: class TotpForm(forms.Form):\n176:     error_css_class = \"has-error\"\n177:     code = forms.RegexField(regex=r\"^\\d{6}$\")\n178: \n179:     def __init__(self, totp: TOTP, post: Any = None):\n180:         self.totp = totp\n181:         super().__init__(post)\n182: \n183:     def clean_code(self) -> str:\n184:         assert isinstance(self.cleaned_data[\"code\"], str)\n185:         if not self.totp.verify(self.cleaned_data[\"code\"], valid_window=1):\n186:             raise forms.ValidationError(\"The code you entered was incorrect.\")\n187: \n188:         return self.cleaned_data[\"code\"]"
+      },
+      {
+        "id": "call_e5052f53b8e94de99cd14b1764bafa30",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/views.py",
+          "start_line": 480
+        },
+        "result": "480:                 membership.save()\n481: \n482:                 # Send an email notification\n483:                 profile = Profile.objects.for_user(membership.user)\n484:                 profile.send_transfer_request(project)\n485: \n486:                 ctx[\"transfer_initiated\"] = True\n487:                 ctx[\"transfer_status\"] = \"success\"\n488: \n489:         elif \"cancel_transfer\" in request.POST:\n490:             if not is_owner:\n491:                 return HttpResponseForbidden()\n492: \n493:             project.member_set.update(transfer_request_date=None)\n494:             ctx[\"transfer_cancelled\"] = True\n495:             ctx[\"transfer_status\"] = \"success\"\n496: \n497:         elif \"accept_transfer\" in request.POST:\n498:             tr = project.transfer_request()\n499:             if not tr or tr.user != request.user:\n500:                 return HttpResponseForbidden()\n501: \n502:             if not tr.can_accept():\n503:                 return HttpResponseBadRequest()\n504: \n505:             with transaction.atomic():\n506:                 # 1. Reuse the existing membership, and change its user\n507:                 tr.user = project.owner\n508:                 tr.transfer_request_date = None\n509:                 # The previous owner becomes a regular member\n510:                 # (not readonly, not manager):\n511:                 tr.role = Member.Role.REGULAR\n512:                 tr.save()\n513: \n514:                 # 2. Change project's owner\n515:                 project.owner = request.user\n516:                 project.save()\n517: \n518:             ctx[\"is_owner\"] = True\n519:             ctx[\"is_manager\"] = True\n520:             messages.success(request, \"You are now the owner of this project!\")\n521: \n522:         elif \"reject_transfer\" in request.POST:\n523:             tr = project.transfer_request()\n524:             if not tr or tr.user != request.user:\n525:                 return HttpResponseForbidden()\n526: \n527:             tr.transfer_request_date = None\n528:             tr.save()\n529: \n530:     mq = project.member_set.select_related(\"user\").order_by(\"user__email\")\n531:     ctx[\"memberships\"] = list(mq)\n532:     ctx[\"can_invite_new_users\"] = project.can_invite_new_users()\n533:     return render(request, \"accounts/project.html\", ctx)\n534: \n535: \n536: @login_required\n537: def notifications(request: AuthenticatedHttpRequest) -> HttpResponse:\n538:     profile = request.profile\n539: \n540:     ctx = {\n541:         \"status\": \"default\",\n542:         \"page\": \"profile\",\n543:         \"profile\": profile,\n544:         \"timezones\": all_timezones,\n545:     }\n546: \n547:     if request.method == \"POST\":\n548:         form = forms.ReportSettingsForm(request.POST)\n549:         if form.is_valid():\n550:             if form.cleaned_data[\"tz\"]:\n551:                 profile.tz = form.cleaned_data[\"tz\"]\n552:             profile.reports = form.cleaned_data[\"reports\"]\n553:             profile.next_report_date = profile.choose_next_report_date()\n554: \n555:             if profile.nag_period != form.cleaned_data[\"nag_period\"]:\n556:                 # Set the new nag period\n557:                 profile.nag_period = form.cleaned_data[\"nag_period\"]\n558:                 # and update next_nag_date:\n559:                 if profile.nag_period:\n560:                     profile.update_next_nag_date()\n561:                 else:\n562:                     profile.next_nag_date = None\n563: \n564:             profile.save()\n565:             ctx[\"status\"] = \"info\"\n566: \n567:     return render(request, \"accounts/notifications.html\", ctx)\n568: \n569: \n570: @login_required\n571: @sensitive_post_parameters()\n572: @require_sudo_mode\n573: def set_password(request: AuthenticatedHttpRequest) -> HttpResponse:\n574:     if request.method == \"POST\":\n575:         form = forms.SetPasswordForm(request.POST)\n576:         if form.is_valid():\n577:             password = form.cleaned_data[\"password\"]\n578:             request.user.set_password(password)\n579:             request.user.save()\n580: \n581:             request.profile.token = \"\"\n582:             request.profile.save()\n583: \n584:             # update the session with the new password hash so that\n585:             # the user doesn't  get logged out\n586:             update_session_auth_hash(request, request.user)\n587: \n588:             request.session[\"changed_password\"] = True\n589:             return redirect(\"hc-profile\")\n590: \n591:     return render(request, \"accounts/set_password.html\", {})\n592: \n593: \n594: @login_required\n595: @require_sudo_mode\n596: def change_email(request: AuthenticatedHttpRequest) -> HttpResponse:\n597:     if \"sent\" in request.session:\n598:         ctx = {\"email\": request.session.pop(\"sent\")}\n599:         return render(request, \"accounts/change_email_instructions.html\", ctx)\n600: \n601:     if request.method == \"POST\":\n602:         form = forms.ChangeEmailForm(request.POST)\n603:         if form.is_valid():\n604:             # The user has entered a valid-looking new email address.\n605:             # Send a special login link to the new address. When the user\n606:             # clicks the special login link, hc.accounts.views.change_email_verify\n607:             # unpacks the payload, and passes it to hc.accounts.views.check_token,\n608:             # which finally updates user's email address.\n609:             email = form.cleaned_data[\"email\"]\n610:             request.profile.send_change_email_link(email)\n611:             request.session[\"sent\"] = email\n612: \n613:             response = redirect(reverse(\"hc-change-email\"))\n614:             # check_token looks for this cookie to decide if\n615:             # it needs to do the extra POST step.\n616:             _set_autologin_cookie(response)\n617:             return response\n618:     else:\n619:         form = forms.ChangeEmailForm()\n620: \n621:     return render(request, \"accounts/change_email.html\", {\"form\": form})\n622: \n623: \n624: def change_email_verify(request: HttpRequest, signed_payload: str) -> HttpResponse:\n625:     try:\n626:         payload = TimestampSigner().unsign_object(signed_payload, max_age=900)\n627:     except BadSignature:\n628:         return render(request, \"bad_link.html\")\n629: \n630:     return check_token(request, payload[\"u\"], payload[\"t\"], payload[\"e\"])\n631: \n632: \n633: @csrf_exempt\n634: def unsubscribe_reports(request: HttpRequest, signed_username: str) -> HttpResponse:\n635:     # Some email servers open links in emails to check for malicious content.\n636:     # To work around this, for GET requests we serve a confirmation form.\n637:     # If the signature is more than 5 minutes old, we also include JS code to\n638:     # auto-submit the form.\n639: \n640:     signer = TimestampSigner(salt=\"reports\")\n641:     # First, check the signature without looking at the timestamp:\n642:     try:\n643:         username = signer.unsign(signed_username)\n644:     except BadSignature:\n645:         return render(request, \"bad_link.html\")\n646: \n647:     try:\n648:         user = User.objects.get(username=username)\n649:     except User.DoesNotExist:\n650:         # This is likely an old unsubscribe link, and the user account has already\n651:         # been deleted. Show the \"Unsubscribed!\" page nevertheless.\n652:         return render(request, \"accounts/unsubscribed.html\")\n653: \n654:     if request.method != \"POST\":\n655:         # Unsign again, now with max_age set,\n656:         # to see if the timestamp is older than 5 minutes\n657:         try:\n658:             autosubmit = False\n659:             username = signer.unsign(signed_username, max_age=300)\n660:         except SignatureExpired:\n661:             autosubmit = True\n662: \n663:         ctx = {\"autosubmit\": autosubmit}\n664:         return render(request, \"accounts/unsubscribe_submit.html\", ctx)\n665: \n666:     profile = Profile.objects.for_user(user)\n667:     profile.reports = \"off\"\n668:     profile.next_report_date = None\n669:     profile.nag_period = td()\n670:     profile.next_nag_date = None\n671:     profile.save()\n672: \n673:     return render(request, \"accounts/unsubscribed.html\")\n674: \n675: \n676: @login_required\n677: @require_sudo_mode\n678: def close(request: AuthenticatedHttpRequest) -> HttpResponse:\n679:     user = request.user\nStopped after 200 lines. Call again with start_line=680 to continue."
+      },
+      {
+        "id": "call_dab254bcfa3048e3ba0b482442492158",
+        "name": "read_file",
+        "args": {
+          "path": "templates/accounts/notifications.html"
+        },
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress hc_extras static tz %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: {% block content %}\n7: <div class=\"row\">\n8:     <div class=\"col-sm-12\">\n9:         <h1 class=\"settings-title\">\n10:             Settings\n11:             <small>{{ request.user.email }}</small>\n12:         </h1>\n13:     </div>\n14: </div>\n15: \n16: <div class=\"row\">\n17:     <div class=\"col-sm-3\">\n18:         <ul class=\"nav nav-pills nav-stacked\">\n19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a></li>\n20:             <li><a href=\"{% url 'hc-appearance' %}\">Appearance</a></li>\n21:             {% if show_pricing %}\n22:             <li><a href=\"{% url 'hc-billing' %}\">Billing</a></li>\n23:             {% endif %}\n24:             <li class=\"active\"><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\n25:         </ul>\n26:     </div>\n27: \n28:     <div class=\"col-sm-9 col-md-6\">\n29:         <div class=\"panel panel-{{ status }}\">\n30:             <div id=\"email-reports\" class=\"panel-body settings-block\">\n31:                 <form method=\"post\">\n32:                     {% csrf_token %}\n33:                     <h2>Email Reports</h2>\n34: \n35:                     <p>Periodic email reports:</p>\n36:                     <label class=\"radio-container\">\n37:                         <input\n38:                             type=\"radio\"\n39:                             name=\"reports\"\n40:                             value=\"off\"\n41:                             {% if profile.reports == \"off\" %} checked {% endif %}>\n42:                         <span class=\"radiomark\"></span>\n43:                         Off\n44:                     </label>\n45:                     <label class=\"radio-container\">\n46:                         <input\n47:                             type=\"radio\"\n48:                             name=\"reports\"\n49:                             value=\"daily\"\n50:                             {% if profile.reports == \"daily\" %} checked {% endif %}>\n51:                         <span class=\"radiomark\"></span>\n52:                         <strong>Daily</strong> between 9:00 and 11:00\n53:                     </label>\n54:                     <label class=\"radio-container\">\n55:                         <input\n56:                             type=\"radio\"\n57:                             name=\"reports\"\n58:                             value=\"weekly\"\n59:                             {% if profile.reports == \"weekly\" %} checked {% endif %}>\n60:                         <span class=\"radiomark\"></span>\n61:                         <strong>Weekly</strong> on Mondays\n62:                     </label>\n63:                     <label class=\"radio-container\">\n64:                         <input\n65:                             type=\"radio\"\n66:                             name=\"reports\"\n67:                             value=\"monthly\"\n68:                             {% if profile.reports == \"monthly\" %} checked {% endif %}>\n69:                         <span class=\"radiomark\"></span>\n70:                         <strong>Monthly</strong> on 1st of every month\n71:                     </label>\n72: \n73:                     <br>\n74:                     <p>Ongoing reminders if any checks are down:</p>\n75: \n76:                     <label class=\"radio-container\">\n77:                         <input\n78:                             type=\"radio\"\n79:                             name=\"nag_period\"\n80:                             value=\"0\"\n81:                             {% if profile.nag_period.total_seconds == 0 %} checked {% endif %}>\n82:                         <span class=\"radiomark\"></span>\n83:                         Do not remind me\n84:                     </label>\n85:                     <label class=\"radio-container\">\n86:                         <input\n87:                             type=\"radio\"\n88:                             name=\"nag_period\"\n89:                             value=\"86400\"\n90:                             {% if profile.nag_period.total_seconds == 86400 %} checked {% endif %}>\n91:                         <span class=\"radiomark\"></span>\n92:                         Remind me <strong>daily</strong>\n93:                     </label>\n94:                     <label class=\"radio-container\">\n95:                         <input\n96:                             type=\"radio\"\n97:                             name=\"nag_period\"\n98:                             value=\"3600\"\n99:                             {% if profile.nag_period.total_seconds == 3600 %} checked {% endif %}>\n100:                         <span class=\"radiomark\"></span>\n101:                         Remind me <strong>hourly</strong>\n102:                     </label>\n103: \n104:                     <br />\n105:                     <p>Time zone:</p>\n106:                     <select id=\"tz\" name=\"tz\" class=\"form-control\" value=\"{{ profile.tz }}\">\n107:                         <option{% if profile.tz == \"UTC\" %} selected{% endif %}>UTC</option>\n108:                         {% for tz in timezones %}\n109:                         {% if tz != \"UTC\" %}\n110:                         <option{% if profile.tz == tz %} selected{% endif %}>{{ tz }}</option>\n111:                         {% endif %}\n112:                         {% endfor %}\n113:                     </select>\n114: \n115:                     <br />\n116:                     <p class=\"text-muted\">\n117:                         {% site_name %} will send reports to\n118:                         <strong>{{ profile.user.email }}</strong>,\n119:                         between 9:00 and 11:00 in your selected time zone.\n120:                     </p>\n121:                     {% if profile.next_report_date %}\n122:                     <p class=\"text-muted\">\n123:                         {% timezone profile.tz %}\n124:                             Next {{ profile.reports }} report date is\n125:                             {{ profile.next_report_date|date:\"F j, Y\" }}.\n126:                         {% endtimezone 0%}\n127:                     </p>\n128:                     {% endif %}\n129:                     <br />\n130:                     <button\n131:                         type=\"submit\"\n132:                         class=\"btn btn-default pull-right\">Save Changes</button>\n133:                 </form>\n134:             </div>\n135:             {% if status == \"info\" %}\n136:             <div class=\"panel-footer\">\n137:                 Your settings have been updated!\n138:             </div>\n139:             {% endif %}\n140:         </div>\n141:     </div>\n142: </div>\n143: {% endblock %}\n144: \n145: {% block scripts %}\n146: {% compress js %}\n147: <script src=\"{% static 'js/selectize.min.js' %}\"></script>\n148: <script src=\"{% static 'js/notifications.js' %}\"></script>\n149: {% endcompress %}\n150: {% endblock %}"
+      },
+      {
+        "id": "call_7f75eb242dc84bc6bd0fb901995f64e7",
+        "name": "read_file",
+        "args": {
+          "path": "templates/accounts/profile.html"
+        },
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress static hc_extras %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: \n7: {% block content %}\n8: <div class=\"row\">\n9:     <div class=\"col-sm-12\">\n10:         <h1 class=\"settings-title\">\n11:             Settings\n12:             <small>{{ request.user.email }}</small>\n13:         </h1>\n14:     </div>\n15:     {% if messages %}\n16:     <div class=\"col-sm-12\">\n17:         {% for message in messages %}\n18:             <p class=\"alert alert-{{ message.tags }}\">{{ message }}</p>\n19:         {% endfor %}\n20:     </div>\n21:     {% endif %}\n22: </div>\n23: \n24: <div class=\"row\">\n25:     <div class=\"col-sm-3\">\n26:         <ul class=\"nav nav-pills nav-stacked\">\n27:             <li class=\"active\"><a href=\"{% url 'hc-profile' %}\">Account</a></li>\n28:             <li><a href=\"{% url 'hc-appearance' %}\">Appearance</a></li>\n29:             {% if show_pricing %}\n30:             <li><a href=\"{% url 'hc-billing' %}\">Billing</a></li>\n31:             {% endif %}\n32:             <li><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\n33:         </ul>\n34:     </div>\n35: \n36:     <div class=\"col-sm-9 col-md-6\">\n37:         <div class=\"panel panel-{{ email_password_status|default:'default' }}\">\n38:             <div class=\"panel-body settings-block\">\n39:                 <form method=\"post\">\n40:                     {% csrf_token %}\n41:                     <h2>Email and Password</h2>\n42:                     <p class=\"settings-bar\">\n43:                         Your account's email address is\n44:                         <code>{{ request.user.email }}</code>\n45: \n46:                         <a\n47:                             href=\"{% url 'hc-change-email' %}\"\n48:                             class=\"btn btn-default pull-right\">Change Email</a>\n49:                     </p>\n50:                     <p class=\"clearfix\"></p>\n51:                     {% if request.user.has_usable_password %}\n52:                     <p class=\"settings-bar\">\n53:                         Password authentication is enabled.\n54:                         <a\n55:                             href=\"{% url 'hc-set-password' %}\"\n56:                             class=\"btn btn-default pull-right\">Change Password</a>\n57:                     </p>\n58:                     {% else %}\n59:                     <p class=\"settings-bar\">\n60:                         Attach a password to your {{ site_name }} account.\n61:                         <a\n62:                             href=\"{% url 'hc-set-password' %}\"\n63:                             class=\"btn btn-default pull-right\">Set Password</a>\n64:                     </p>\n65:                     {% endif %}\n66:                 </form>\n67:             </div>\n68:             {% if changed_password %}\n69:             <div class=\"panel-footer\">\n70:                 Your new password has been set!\n71:             </div>\n72:             {% endif %}\n73:         </div>\n74: \n75:         <div class=\"panel panel-{{ 2fa_status }}\">\n76:             <div class=\"panel-body settings-block\">\n77:                 <form method=\"post\">\n78:                     {% csrf_token %}\n79:                     <h2>Two-factor Authentication</h2>\n80: \n81:                     <table id=\"my-keys\" class=\"table\">\n82:                         {% if use_webauthn %}\n83:                         <tr>\n84:                             <th>Security keys</th>\n85:                             <th></th>\n86:                         </tr>\n87:                         {% for credential in credentials %}\n88:                         <tr>\n89:                             <td>\n90:                                 {{ credential.name|default:\"unnamed\" }}\n91:                                 <span class=\"text-muted\">\n92:                                 – registered on {{ credential.created|date:\"M j, Y\" }}\n93:                                 </span>\n94:                             </td>\n95:                             <td class=\"text-right\">\n96:                                 <a href=\"{% url 'hc-remove-credential' credential.code  %}\">Remove</a>\n97:                             </td>\n98:                         </tr>\n99:                         {% empty %}\n100:                         <tr>\n101:                             <td class=\"missing\" colspan=\"2\">No registered security keys</td>\n102:                         </tr>\n103:                         {% endfor %}\n104:                         {% endif %}\n105: \n106:                         <tr>\n107:                             <th>Authenticator app</th>\n108:                             <th></th>\n109:                         </tr>\n110:                         {% if profile.totp %}\n111:                         <tr>\n112:                             <td>\n113:                                 Enabled\n114:                                 <span class=\"text-muted\">\n115:                                 – configured on {{ profile.totp_created|date:\"M j, Y\" }}\n116:                                 </span>\n117:                             </td>\n118:                             <td class=\"text-right\">\n119:                                 <a href=\"{% url 'hc-remove-totp' %}\">Remove</a>\n120:                             </td>\n121:                         </tr>\n122:                         {% else %}\n123:                         <tr>\n124:                             <td class=\"missing\" colspan=\"2\">Not configured</td>\n125:                         </tr>\n126:                         {% endif %}\n127:                     </table>\n128: \n129:                     {% if credentials|length == 1 and not profile.totp %}\n130:                     <div class=\"alert alert-warning\">\n131:                         <p>\n132:                         <strong>The key \"{% for c in credentials%}{{ c.name }}{% endfor %}\" is currently your only second factor.</strong>\n133:                         If you lose this key, or it stops working, you will lose\n134:                         access to your {% site_name %} account.\n135:                         </p>\n136:                         <p>\n137:                         Register a second security key, to be used\n138:                         as a backup second factor.\n139:                         </p>\n140:                     </div>\n141:                     {% endif %}\n142: \n143:                     {% if not credentials and profile.totp %}\n144:                     <div class=\"alert alert-warning\">\n145:                         <p>\n146:                         <strong>The Authenticator app is currently your only second factor.</strong>\n147:                         If you lose access to it, you will lose access to your\n148:                         {% site_name %} account.\n149:                         </p>\n150:                         <p>\n151:                         Make sure you have a backup of the Authenticator app's TOTP\n152:                         seed{% if use_webauthn %}, or register a Security Key to be used as a backup second factor{% endif %}.\n153:                         </p>\n154:                     </div>\n155:                     {% endif %}\n156: \n157:                     {% if not credentials and not profile.totp %}\n158:                     <p class=\"alert alert-info\">\n159:                     Two-factor authentication is currently <strong>inactive</strong>.\n160:                     Your account does not have any configured two-factor authentication\n161:                     methods.\n162:                     </p>\n163:                     {% endif %}\n164: \n165:                     <div class=\"pull-right\">\n166:                         {% if not profile.totp %}\n167:                         <a\n168:                             href=\"{% url 'hc-add-totp' %}\"\n169:                             class=\"btn btn-default\">\n170:                             Set Up Authenticator App\n171:                         </a>\n172:                         {% endif %}\n173:                         {% if use_webauthn %}\n174:                         <a\n175:                             href=\"{% url 'hc-add-webauthn' %}\"\n176:                             class=\"btn btn-default\">\n177:                             Add Security Key\n178:                         </a>\n179:                         {% endif %}\n180:                     </div>\n181:                 </form>\n182:             </div>\n183: \n184:             {% if added_credential_name %}\n185:             <div class=\"panel-footer\">\n186:                 Added security key <strong>{{ added_credential_name }}</strong>.\n187:             </div>\n188:             {% endif %}\n189: \n190:             {% if removed_credential_name %}\n191:             <div class=\"panel-footer\">\n192:                 Removed security key <strong>{{ removed_credential_name }}</strong>.\n193:             </div>\n194:             {% endif %}\n195: \n196:             {% if enabled_totp %}\n197:             <div class=\"panel-footer\">\n198:                 Successfully set up the Authenticator app.\n199:             </div>\n200:             {% endif %}\nStopped after 200 lines. Call again with start_line=201 to continue."
+      },
+      {
+        "id": "call_40c5de4a07cd4a3487077dd2fbd82f0b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/urls.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.urls import path\n4: \n5: from hc.accounts import views\n6: \n7: urlpatterns = [\n8:     path(\"projects/add/\", views.add_project, name=\"hc-add-project\"),\n9:     path(\"projects/<uuid:code>/settings/\", views.project, name=\"hc-project-settings\"),\n10:     path(\n11:         \"projects/<uuid:code>/remove/\", views.remove_project, name=\"hc-remove-project\"\n12:     ),\n13:     path(\"accounts/login/\", views.login, name=\"hc-login\"),\n14:     path(\"accounts/login/two_factor/\", views.login_webauthn, name=\"hc-login-webauthn\"),\n15:     path(\"accounts/login/two_factor/totp/\", views.login_totp, name=\"hc-login-totp\"),\n16:     path(\"accounts/logout/\", views.logout, name=\"hc-logout\"),\n17:     path(\"accounts/signup/csrf/\", views.signup_csrf),\n18:     path(\"accounts/signup/\", views.signup, name=\"hc-signup\"),\n19:     path(\"accounts/login_link_sent/\", views.login_link_sent, name=\"hc-login-link-sent\"),\n20:     path(\n21:         \"accounts/check_token/<str:username>/<str:token>/\",\n22:         views.check_token,\n23:         name=\"hc-check-token\",\n24:     ),\n25:     path(\"accounts/profile/\", views.profile, name=\"hc-profile\"),\n26:     path(\"accounts/profile/appearance/\", views.appearance, name=\"hc-appearance\"),\n27:     path(\n28:         \"accounts/profile/notifications/\", views.notifications, name=\"hc-notifications\"\n29:     ),\n30:     path(\"accounts/close/\", views.close, name=\"hc-close\"),\n31:     path(\n32:         \"accounts/unsubscribe_reports/<str:signed_username>/\",\n33:         views.unsubscribe_reports,\n34:         name=\"hc-unsubscribe-reports\",\n35:     ),\n36:     path(\"accounts/set_password/\", views.set_password, name=\"hc-set-password\"),\n37:     path(\"accounts/change_email/\", views.change_email, name=\"hc-change-email\"),\n38:     path(\n39:         \"accounts/change_email/<str:signed_payload>/\",\n40:         views.change_email_verify,\n41:         name=\"hc-change-email-verify\",\n42:     ),\n43:     path(\"accounts/two_factor/webauthn/\", views.add_webauthn, name=\"hc-add-webauthn\"),\n44:     path(\"accounts/two_factor/totp/\", views.add_totp, name=\"hc-add-totp\"),\n45:     path(\"accounts/two_factor/totp/remove/\", views.remove_totp, name=\"hc-remove-totp\"),\n46:     path(\n47:         \"accounts/two_factor/<uuid:code>/remove/\",\n48:         views.remove_credential,\n49:         name=\"hc-remove-credential\",\n50:     ),\n51: ]"
+      },
+      {
+        "id": "call_d805ebcd5a7e4fbabd1ec1f6e93e43e7",
+        "name": "search_code",
+        "args": {
+          "text": "def profile",
+          "file_pattern": "hc/accounts/views.py"
+        },
+        "result": "hc/accounts/views.py:289: def profile(request: AuthenticatedHttpRequest) -> HttpResponse:"
+      },
+      {
+        "id": "call_d610044a7edb4e6a8b996b4b244ed3ec",
+        "name": "search_code",
+        "args": {
+          "text": "ReportSettingsForm",
+          "file_pattern": "hc/accounts/tests/**"
+        },
+        "result": "No matches for 'ReportSettingsForm' in 'hc/accounts/tests/**'."
+      },
+      {
+        "id": "call_5179b54383724dc68c44721ebda23bdd",
+        "name": "search_code",
+        "args": {
+          "text": "notifications",
+          "file_pattern": "hc/accounts/tests/**"
+        },
+        "result": "hc/accounts/tests/test_notifications.py:11: class NotificationsTestCase(BaseTestCase):\nhc/accounts/tests/test_notifications.py:12:     url = \"/accounts/profile/notifications/\""
+      },
+      {
+        "id": "call_d6733e9b40f749cab1cb8b59a475506d",
+        "name": "search_code",
+        "args": {
+          "text": "profile.tz",
+          "file_pattern": "hc/accounts/**"
+        },
+        "result": "hc/accounts/tests/test_notifications.py:105:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_notifications.py:108:         self.profile.tz = \"Europe/Riga\"\nhc/accounts/tests/test_notifications.py:118:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_signup.py:35:         self.assertEqual(profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_signup.py:136:         self.assertEqual(profile.tz, \"UTC\")\nhc/accounts/views.py:104:         profile.tz = tz\nhc/accounts/views.py:551:                 profile.tz = form.cleaned_data[\"tz\"]"
+      },
+      {
+        "id": "call_04763d9a7a99483b9a99d107b1aa73f7",
+        "name": "search_code",
+        "args": {
+          "text": "hc-profile",
+          "file_pattern": "templates/accounts/**"
+        },
+        "result": "templates/accounts/appearance.html:19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a></li>\ntemplates/accounts/close_account.html:39:                     href=\"{% url 'hc-profile' %}\"\ntemplates/accounts/notifications.html:19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a></li>\ntemplates/accounts/profile.html:27:             <li class=\"active\"><a href=\"{% url 'hc-profile' %}\">Account</a></li>\ntemplates/accounts/remove_credential.html:27:                     href=\"{% url 'hc-profile' %}\"\ntemplates/accounts/remove_totp.html:27:                     href=\"{% url 'hc-profile' %}\""
+      },
+      {
+        "id": "call_dafa07f0dbe34ae78ddd10e3c16822e9",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/views.py",
+          "start_line": 70
+        },
+        "result": "70:     except Resolver404:\n71:         return False\n72: \n73:     return match.url_name in POST_LOGIN_ROUTES\n74: \n75: \n76: def _make_user(email: str, tz: str | None = None, with_project: bool = True) -> User:\n77:     username = str(uuid4())[:30]\n78:     user = User(username=username, email=email)\n79:     user.set_unusable_password()\n80:     user.save()\n81: \n82:     project = None\n83:     if with_project:\n84:         project = Project(owner=user)\n85:         project.badge_key = user.username\n86:         project.save()\n87: \n88:         check = Check(project=project)\n89:         check.name = \"My First Check\"\n90:         check.slug = \"my-first-check\"\n91:         check.save()\n92: \n93:         channel = Channel(project=project)\n94:         channel.kind = \"email\"\n95:         channel.value = email\n96:         channel.email_verified = True\n97:         channel.save()\n98: \n99:         channel.checks.add(check)\n100: \n101:     # Ensure a profile gets created\n102:     profile = Profile.objects.for_user(user)\n103:     if tz:\n104:         profile.tz = tz\n105:         profile.save()\n106: \n107:     return user\n108: \n109: \n110: def _redirect_after_login(request: HttpRequest) -> HttpResponse:\n111:     \"\"\"Redirect to the URL indicated in ?next= query parameter.\"\"\"\n112: \n113:     redirect_url = request.GET.get(\"next\")\n114:     if redirect_url and _allow_redirect(redirect_url):\n115:         return redirect(redirect_url)\n116: \n117:     assert isinstance(request.user, User)\n118:     if request.user.project_set.count() == 1:\n119:         project = request.user.project_set.get()\n120:         return redirect(\"hc-checks\", project.code)\n121: \n122:     return redirect(\"hc-index\")\n123: \n124: \n125: def _check_2fa(request: HttpRequest, user: User) -> HttpResponse:\n126:     have_keys = user.credentials.exists()\n127:     profile = Profile.objects.for_user(user)\n128:     if have_keys or profile.totp:\n129:         # We have verified user's password or token, and now must\n130:         # verify their security key. We store the following in user's session:\n131:         # - user.id, to look up the user in the login_webauthn view\n132:         # - user.email, to make sure email was not changed between the auth steps\n133:         # - timestamp, to limit the max time between the auth steps\n134:         request.session[\"2fa_user\"] = [user.id, user.email, int(time.time())]\n135: \n136:         query = {}\n137:         if _allow_redirect(request.GET.get(\"next\")):\n138:             query[\"next\"] = request.GET[\"next\"]\n139: \n140:         route = \"hc-login-webauthn\" if have_keys else \"hc-login-totp\"\n141:         path = reverse(route, query=query)\n142:         return redirect(path)\n143: \n144:     auth_login(request, user)\n145:     return _redirect_after_login(request)\n146: \n147: \n148: def _set_autologin_cookie(response: HttpResponse) -> None:\n149:     # check_token looks for this cookie to decide if\n150:     # it needs to do the extra POST step.\n151:     response.set_cookie(\n152:         \"auto-login\",\n153:         \"1\",\n154:         max_age=300,\n155:         httponly=True,\n156:         samesite=\"Lax\",\n157:         secure=bool(settings.SESSION_COOKIE_SECURE),\n158:     )\n159: \n160: \n161: @sensitive_post_parameters()\n162: def login(request: HttpRequest) -> HttpResponse:\n163:     form = forms.PasswordLoginForm()\n164:     magic_form = forms.EmailLoginForm()\n165:     if request.method == \"POST\":\n166:         if request.POST.get(\"action\") == \"login\":\n167:             form = forms.PasswordLoginForm(request.POST)\n168:             if form.is_valid():\n169:                 assert isinstance(form.user, User)\n170:                 return _check_2fa(request, form.user)\n171: \n172:         else:\n173:             magic_form = forms.EmailLoginForm(request)\n174:             if magic_form.is_valid():\n175:                 redirect_url = request.GET.get(\"next\")\n176:                 if not _allow_redirect(redirect_url):\n177:                     redirect_url = None\n178: \n179:                 if magic_form.user:\n180:                     profile = Profile.objects.for_user(magic_form.user)\n181:                     profile.send_instant_login_link(redirect_url=redirect_url)\n182: \n183:                 response = redirect(\"hc-login-link-sent\")\n184:                 _set_autologin_cookie(response)\n185:                 return response\n186: \n187:     if request.user.is_authenticated:\n188:         return _redirect_after_login(request)\n189: \n190:     bad_link = request.session.pop(\"bad_link\", None)\n191:     ctx = {\n192:         \"page\": \"login\",\n193:         \"form\": form,\n194:         \"magic_form\": magic_form,\n195:         \"bad_link\": bad_link,\n196:         \"registration_open\": settings.REGISTRATION_OPEN,\n197:         \"support_email\": settings.SUPPORT_EMAIL,\n198:         \"account_closed\": \"account-closed\" in request.GET,\n199:         \"use_magic_form\": bool(settings.EMAIL_HOST),\n200:     }\n201:     return render(request, \"accounts/login.html\", ctx)\n202: \n203: \n204: @require_POST\n205: def logout(request: HttpRequest) -> HttpResponse:\n206:     auth_logout(request)\n207:     return redirect(\"hc-index\")\n208: \n209: \n210: def signup_csrf(request: HttpRequest) -> HttpResponse:\n211:     if not settings.REGISTRATION_OPEN or request.user.is_authenticated:\n212:         return HttpResponseForbidden()\n213: \n214:     return HttpResponse(csrf.get_token(request))\n215: \n216: \n217: @require_POST\n218: def signup(request: HttpRequest) -> HttpResponse:\n219:     if not settings.REGISTRATION_OPEN or request.user.is_authenticated:\n220:         return HttpResponseForbidden()\n221: \n222:     ctx: dict[str, object] = {}\n223:     form = forms.SignupForm(request)\n224:     if form.is_valid():\n225:         email = form.cleaned_data[\"identity\"]\n226:         try:\n227:             user = User.objects.get(email=email)\n228:             # Sometimes existing users forget they already have an account.\n229:             # They use the signup form and are confused why no email arrives.\n230:             # To avoid this confusion, if we see the user account already exists,\n231:             # we will send them sign-in link even though they used the wrong form\n232:             # (\"sign up\" instead of \"sign in\").\n233:         except User.DoesNotExist:\n234:             # If the user does not exist, create a new user account.\n235:             tz = form.cleaned_data[\"tz\"]\n236:             user = _make_user(email, tz)\n237: \n238:         profile = Profile.objects.for_user(user)\n239:         profile.send_instant_login_link()\n240:     else:\n241:         ctx = {\"form\": form}\n242: \n243:     response = render(request, \"accounts/signup_result.html\", ctx)\n244:     if \"form\" not in ctx:\n245:         _set_autologin_cookie(response)\n246: \n247:     return response\n248: \n249: \n250: def login_link_sent(request: HttpRequest) -> HttpResponse:\n251:     return render(request, \"accounts/login_link_sent.html\")\n252: \n253: \n254: def check_token(\n255:     request: HttpRequest, username: str, token: str, new_email: str | None = None\n256: ) -> HttpResponse:\n257:     if request.user.is_authenticated:\n258:         auth_logout(request)\n259: \n260:     # Some email servers open links in emails to check for malicious content.\n261:     # To work around this, we sign user in if the method is POST\n262:     # *or* if the browser presents a cookie we had set when sending the login link.\n263:     #\n264:     # If the method is GET and the auto-login cookie isn't present, we serve\n265:     # a HTML form with a submit button.\n266:     if request.method != \"POST\" and \"auto-login\" not in request.COOKIES:\n267:         return render(request, \"accounts/check_token_submit.html\")\n268: \n269:     user = authenticate(username=username, token=token)\nStopped after 200 lines. Call again with start_line=270 to continue."
+      },
+      {
+        "id": "call_3fc5a8db85284d319ab3a788609ed268",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/views.py",
+          "start_line": 270
+        },
+        "result": "270:     if user is not None and user.is_active:\n271:         if new_email:\n272:             if User.objects.filter(email=new_email).exists():\n273:                 request.session[\"bad_link\"] = True\n274:                 return redirect(\"hc-login\")\n275: \n276:             user.email = new_email\n277:             user.set_unusable_password()\n278:             user.save()\n279: \n280:         user.profile.token = \"\"\n281:         user.profile.save()\n282:         return _check_2fa(request, user)\n283: \n284:     request.session[\"bad_link\"] = True\n285:     return redirect(\"hc-login\")\n286: \n287: \n288: @login_required\n289: def profile(request: AuthenticatedHttpRequest) -> HttpResponse:\n290:     profile = request.profile\n291: \n292:     ctx = {\n293:         \"page\": \"profile\",\n294:         \"profile\": profile,\n295:         \"my_projects_status\": \"default\",\n296:         \"2fa_status\": \"default\",\n297:         \"added_credential_name\": request.session.pop(\"added_credential_name\", \"\"),\n298:         \"removed_credential_name\": request.session.pop(\"removed_credential_name\", \"\"),\n299:         \"enabled_totp\": request.session.pop(\"enabled_totp\", False),\n300:         \"disabled_totp\": request.session.pop(\"disabled_totp\", False),\n301:         \"credentials\": list(request.user.credentials.order_by(\"id\")),\n302:         \"use_webauthn\": settings.RP_ID,\n303:     }\n304: \n305:     if ctx[\"added_credential_name\"] or ctx[\"enabled_totp\"]:\n306:         ctx[\"2fa_status\"] = \"success\"\n307: \n308:     if ctx[\"removed_credential_name\"] or ctx[\"disabled_totp\"]:\n309:         ctx[\"2fa_status\"] = \"info\"\n310: \n311:     if request.session.pop(\"changed_password\", False):\n312:         ctx[\"changed_password\"] = True\n313:         ctx[\"email_password_status\"] = \"success\"\n314: \n315:     if request.method == \"POST\" and \"leave_project\" in request.POST:\n316:         code = request.POST[\"code\"]\n317:         try:\n318:             project = Project.objects.get(code=code, member__user=request.user)\n319:         except Project.DoesNotExist:\n320:             return HttpResponseBadRequest()\n321: \n322:         Member.objects.filter(project=project, user=request.user).delete()\n323: \n324:         ctx[\"left_project\"] = project\n325:         ctx[\"my_projects_status\"] = \"info\"\n326: \n327:     ctx[\"ownerships\"] = request.user.project_set.order_by(Lower(\"name\"))\n328:     ctx[\"memberships\"] = request.user.memberships.order_by(Lower(\"project__name\"))\n329:     return render(request, \"accounts/profile.html\", ctx)\n330: \n331: \n332: @login_required\n333: @require_POST\n334: def add_project(request: AuthenticatedHttpRequest) -> HttpResponse:\n335:     form = forms.ProjectNameForm(request.POST)\n336:     if not form.is_valid():\n337:         return HttpResponseBadRequest()\n338: \n339:     project = Project(owner=request.user)\n340:     project.code = project.badge_key = str(uuid4())\n341:     project.name = form.cleaned_data[\"name\"]\n342:     project.save()\n343: \n344:     return redirect(\"hc-checks\", project.code)\n345: \n346: \n347: @login_required\n348: def project(request: AuthenticatedHttpRequest, code: UUID) -> HttpResponse:\n349:     project = get_object_or_404(Project, code=code)\n350:     is_owner = project.owner_id == request.user.id\n351: \n352:     if request.user.is_superuser or is_owner:\n353:         is_manager = True\n354:         rw = True\n355:     else:\n356:         membership = get_object_or_404(Member, project=project, user=request.user)\n357:         is_manager = membership.role == Member.Role.MANAGER\n358:         rw = membership.is_rw\n359: \n360:     ctx = {\n361:         \"page\": \"project\",\n362:         \"rw\": rw,\n363:         \"project\": project,\n364:         \"is_owner\": is_owner,\n365:         \"is_manager\": is_manager,\n366:         \"show_api_keys\": \"show_api_keys\" in request.GET,\n367:         \"enable_prometheus\": settings.PROMETHEUS_ENABLED is True,\n368:     }\n369: \n370:     if request.method == \"POST\":\n371:         if \"create_key\" in request.POST:\n372:             if not rw:\n373:                 return HttpResponseForbidden()\n374: \n375:             if request.POST[\"create_key\"] == \"api_key\":\n376:                 ctx[\"new_key\"] = project.set_api_key()\n377:             elif request.POST[\"create_key\"] == \"api_key_readonly\":\n378:                 ctx[\"new_key\"] = project.set_api_key_readonly()\n379:             elif request.POST[\"create_key\"] == \"ping_key\":\n380:                 ctx[\"new_ping_key\"] = project.set_ping_key()\n381:             project.save()\n382: \n383:             ctx[\"key_created\"] = True\n384:             ctx[\"api_status\"] = \"success\"\n385:         elif \"revoke_key\" in request.POST:\n386:             if not rw:\n387:                 return HttpResponseForbidden()\n388: \n389:             if request.POST[\"revoke_key\"] == \"api_key\":\n390:                 project.api_key = \"\"\n391:             elif request.POST[\"revoke_key\"] == \"api_key_readonly\":\n392:                 project.api_key_readonly = \"\"\n393:             elif request.POST[\"revoke_key\"] == \"ping_key\":\n394:                 project.ping_key = None\n395:             project.save()\n396: \n397:             ctx[\"key_revoked\"] = True\n398:             ctx[\"api_status\"] = \"info\"\n399:         elif \"invite_team_member\" in request.POST:\n400:             if not is_manager:\n401:                 return HttpResponseForbidden()\n402: \n403:             invite_form = forms.InviteTeamMemberForm(request.POST)\n404:             if invite_form.is_valid():\n405:                 email = invite_form.cleaned_data[\"email\"]\n406: \n407:                 invite_suggestions = project.invite_suggestions()\n408:                 if not invite_suggestions.filter(email=email).exists():\n409:                     # We're inviting a new user. Are we within team size limit?\n410:                     if not project.can_invite_new_users():\n411:                         return HttpResponseForbidden()\n412: \n413:                     # And are we not hitting a rate limit?\n414:                     if not TokenBucket.authorize_invite(request.user):\n415:                         return render(request, \"try_later.html\")\n416: \n417:                 try:\n418:                     user = User.objects.get(email=email)\n419:                 except User.DoesNotExist:\n420:                     user = _make_user(email, with_project=False)\n421: \n422:                 if project.invite(user, role=invite_form.cleaned_data[\"role\"]):\n423:                     ctx[\"team_member_invited\"] = email\n424:                     ctx[\"team_status\"] = \"success\"\n425:                 else:\n426:                     ctx[\"team_member_duplicate\"] = email\n427:                     ctx[\"team_status\"] = \"info\"\n428: \n429:         elif \"remove_team_member\" in request.POST:\n430:             if not is_manager:\n431:                 return HttpResponseForbidden()\n432: \n433:             remove_form = forms.RemoveTeamMemberForm(request.POST)\n434:             if remove_form.is_valid():\n435:                 q = User.objects.filter(\n436:                     email=remove_form.cleaned_data[\"email\"],\n437:                     memberships__project=project,\n438:                 )\n439:                 farewell_user = q.first()\n440:                 if farewell_user is None:\n441:                     return HttpResponseBadRequest()\n442: \n443:                 if farewell_user == request.user:\n444:                     return HttpResponseBadRequest()\n445: \n446:                 Member.objects.filter(project=project, user=farewell_user).delete()\n447: \n448:                 ctx[\"team_member_removed\"] = remove_form.cleaned_data[\"email\"]\n449:                 ctx[\"team_status\"] = \"info\"\n450:         elif \"set_project_name\" in request.POST:\n451:             if not rw:\n452:                 return HttpResponseForbidden()\n453: \n454:             name_form = forms.ProjectNameForm(request.POST)\n455:             if name_form.is_valid():\n456:                 project.name = name_form.cleaned_data[\"name\"]\n457:                 project.save()\n458: \n459:                 ctx[\"project_name_updated\"] = True\n460:                 ctx[\"project_name_status\"] = \"success\"\n461: \n462:         elif \"transfer_project\" in request.POST:\n463:             if not is_owner:\n464:                 return HttpResponseForbidden()\n465: \n466:             transfer_form = forms.TransferForm(request.POST)\n467:             if transfer_form.is_valid():\n468:                 # Look up the proposed new owner\n469:                 email = transfer_form.cleaned_data[\"email\"]\nStopped after 200 lines. Call again with start_line=470 to continue."
+      },
+      {
+        "id": "call_5b164290ca814e8fa9fb27aae3a9585b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_notifications.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import timedelta as td\n4: \n5: from django.utils.timezone import now\n6: \n7: from hc.api.models import Check\n8: from hc.test import BaseTestCase\n9: \n10: \n11: class NotificationsTestCase(BaseTestCase):\n12:     url = \"/accounts/profile/notifications/\"\n13: \n14:     def _payload(self, **kwargs: str) -> dict[str, str]:\n15:         result = {\"reports\": \"monthly\", \"nag_period\": \"0\", \"tz\": \"Europe/Riga\"}\n16:         result.update(kwargs)\n17:         return result\n18: \n19:     def test_it_saves_reports_monthly(self) -> None:\n20:         self.profile.reports = \"off\"\n21:         self.profile.save()\n22: \n23:         self.client.login(username=\"alice@example.org\", password=\"password\")\n24: \n25:         r = self.client.post(self.url, self._payload())\n26:         self.assertEqual(r.status_code, 200)\n27: \n28:         self.profile.refresh_from_db()\n29:         self.assertEqual(self.profile.reports, \"monthly\")\n30:         assert self.profile.next_report_date\n31:         self.assertEqual(self.profile.next_report_date.day, 1)\n32: \n33:     def test_it_saves_reports_weekly(self) -> None:\n34:         self.profile.reports = \"off\"\n35:         self.profile.save()\n36: \n37:         self.client.login(username=\"alice@example.org\", password=\"password\")\n38: \n39:         r = self.client.post(self.url, self._payload(reports=\"weekly\"))\n40:         self.assertEqual(r.status_code, 200)\n41: \n42:         self.profile.refresh_from_db()\n43:         self.assertEqual(self.profile.reports, \"weekly\")\n44:         assert self.profile.next_report_date\n45:         self.assertEqual(self.profile.next_report_date.weekday(), 0)\n46: \n47:     def test_it_saves_reports_off(self) -> None:\n48:         self.profile.reports = \"monthly\"\n49:         self.profile.next_report_date = now()\n50:         self.profile.save()\n51: \n52:         self.client.login(username=\"alice@example.org\", password=\"password\")\n53: \n54:         r = self.client.post(self.url, self._payload(reports=\"off\"))\n55:         self.assertEqual(r.status_code, 200)\n56: \n57:         self.profile.refresh_from_db()\n58:         self.assertEqual(self.profile.reports, \"off\")\n59:         self.assertIsNone(self.profile.next_report_date)\n60: \n61:     def test_it_sets_next_nag_date_when_setting_hourly_nag_period(self) -> None:\n62:         Check.objects.create(project=self.project, status=\"down\")\n63: \n64:         self.client.login(username=\"alice@example.org\", password=\"password\")\n65: \n66:         r = self.client.post(self.url, self._payload(nag_period=\"3600\"))\n67:         self.assertEqual(r.status_code, 200)\n68: \n69:         self.profile.refresh_from_db()\n70:         self.assertEqual(self.profile.nag_period.total_seconds(), 3600)\n71:         self.assertIsNotNone(self.profile.next_nag_date)\n72: \n73:     def test_it_clears_next_nag_date_when_setting_hourly_nag_period(self) -> None:\n74:         self.profile.next_nag_date = now() + td(minutes=30)\n75:         self.profile.save()\n76: \n77:         self.client.login(username=\"alice@example.org\", password=\"password\")\n78: \n79:         r = self.client.post(self.url, self._payload(nag_period=\"3600\"))\n80:         self.assertEqual(r.status_code, 200)\n81: \n82:         self.profile.refresh_from_db()\n83:         self.assertEqual(self.profile.nag_period.total_seconds(), 3600)\n84:         self.assertIsNone(self.profile.next_nag_date)\n85: \n86:     def test_it_does_not_save_nonstandard_nag_period(self) -> None:\n87:         self.profile.nag_period = td(seconds=3600)\n88:         self.profile.save()\n89: \n90:         self.client.login(username=\"alice@example.org\", password=\"password\")\n91: \n92:         r = self.client.post(self.url, self._payload(nag_period=\"1234\"))\n93:         self.assertEqual(r.status_code, 200)\n94: \n95:         self.profile.refresh_from_db()\n96:         self.assertEqual(self.profile.nag_period.total_seconds(), 3600)\n97: \n98:     def test_it_saves_tz(self) -> None:\n99:         self.client.login(username=\"alice@example.org\", password=\"password\")\n100: \n101:         r = self.client.post(self.url, self._payload())\n102:         self.assertEqual(r.status_code, 200)\n103: \n104:         self.profile.refresh_from_db()\n105:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\n106: \n107:     def test_it_ignores_bad_tz(self) -> None:\n108:         self.profile.tz = \"Europe/Riga\"\n109:         self.profile.save()\n110: \n111:         self.client.login(username=\"alice@example.org\", password=\"password\")\n112: \n113:         r = self.client.post(self.url, self._payload(reports=\"weekly\", tz=\"Foo/Bar\"))\n114:         self.assertEqual(r.status_code, 200)\n115: \n116:         self.profile.refresh_from_db()\n117:         self.assertEqual(self.profile.reports, \"weekly\")\n118:         self.assertEqual(self.profile.tz, \"Europe/Riga\")"
+      },
+      {
+        "id": "call_7fdc8528f5144a719660cef8759e142e",
+        "name": "read_file",
+        "args": {
+          "path": "templates/accounts/profile.html",
+          "start_line": 190
+        },
+        "result": "190:             {% if removed_credential_name %}\n191:             <div class=\"panel-footer\">\n192:                 Removed security key <strong>{{ removed_credential_name }}</strong>.\n193:             </div>\n194:             {% endif %}\n195: \n196:             {% if enabled_totp %}\n197:             <div class=\"panel-footer\">\n198:                 Successfully set up the Authenticator app.\n199:             </div>\n200:             {% endif %}\n201: \n202:             {% if disabled_totp %}\n203:             <div class=\"panel-footer\">\n204:                 Disabled the authenticator app.\n205:             </div>\n206:             {% endif %}\n207:         </div>\n208: \n209:         <div class=\"panel panel-{{ my_projects_status }}\">\n210:             <div class=\"panel-body settings-block\">\n211:                     {% csrf_token %}\n212:                     <h2>My Projects</h2>\n213: \n214:                     {% if ownerships or memberships %}\n215:                     <table id=\"my-projects\" class=\"table\">\n216:                         <tr>\n217:                             <th>Project</th>\n218:                             <th>My role</th>\n219:                             <th></th>\n220:                         </tr>\n221:                         {% for project in ownerships %}\n222:                         <tr>\n223:                             <td>\n224:                                 <div class=\"name\">\n225:                                     <a href=\"{% url 'hc-checks' project.code %}\">\n226:                                         {{ project }}\n227:                                     </a>\n228:                                 </div>\n229:                             </td>\n230:                             <td>Owner</td>\n231:                             <td>\n232:                                 <a\n233:                                     href=\"{% url 'hc-project-settings' project.code %}\"\n234:                                     class=\"pull-right\">Settings</a>\n235:                             </td>\n236:                         </tr>\n237:                         {% endfor %}\n238: \n239:                         {% for m in memberships %}\n240:                         <tr>\n241:                             <td>\n242:                                 <div class=\"name\">\n243:                                     <a href=\"{% url 'hc-checks' m.project.code %}\">\n244:                                         {{ m.project }}\n245:                                     </a>\n246:                                 </div>\n247:                             </td>\n248:                             <td>{{ m.get_role_display }}</td>\n249:                             <td>\n250:                                 <a\n251:                                     href=\"#\"\n252:                                     data-name=\"{{ m.project }}\"\n253:                                     data-code=\"{{ m.project.code }}\"\n254:                                     class=\"pull-right leave-project\">Leave</a>\n255:                             </td>\n256:                         </tr>\n257:                         {% endfor %}\n258:                     </table>\n259:                     {% else %}\n260:                         <p>You do not have any projects. Create one!</p>\n261:                     {% endif %}\n262: \n263:                     <a\n264:                         id=\"create-project\"\n265:                         href=\"#\"\n266:                         class=\"btn btn-default pull-right\"\n267:                         data-toggle=\"modal\"\n268:                         data-target=\"#add-project-modal\">Create a New Project</a>\n269:             </div>\n270: \n271:             {% if left_project %}\n272:             <div class=\"panel-footer\">\n273:                 Left project <strong>{{ left_project }}</strong>.\n274:             </div>\n275:             {% endif %}\n276:         </div>\n277: \n278:         <div class=\"panel panel-default\">\n279:             <div class=\"panel-body settings-block\">\n280:                     {% csrf_token %}\n281:                     <h2>Close Account</h2>\n282:                     <p>This will permanently remove your {{ site_name }} account.</p>\n283:                     <div class=\"text-right\">\n284:                         <a href=\"{% url 'hc-close' %}\" class=\"btn btn-remove\">Close Account</a>\n285:                     </div>\n286:             </div>\n287:         </div>\n288:     </div>\n289: </div>\n290: \n291: <div id=\"leave-project-modal\" class=\"modal\">\n292:     <div class=\"modal-dialog\">\n293:         <form id=\"leave-project-form\" method=\"post\">\n294:             {% csrf_token %}\n295:             <div class=\"modal-content\">\n296:                 <div class=\"modal-header\">\n297:                     <button type=\"button\" class=\"close\" data-dismiss=\"modal\">&times;</button>\n298:                     <h4>Leave This Project?</h4>\n299:                 </div>\n300:                 <div class=\"modal-body\">\n301:                     <p>\n302:                         You are about to leave the project <strong id=\"leave-project-name\"></strong>.\n303:                         You will lose access to its checks and integrations.\n304:                     </p>\n305:                     <p>Are you sure?</p>\n306:                     <input\n307:                         type=\"hidden\"\n308:                         name=\"code\"\n309:                         id=\"leave-project-code\" />\n310:                 </div>\n311:                 <div class=\"modal-footer\">\n312:                     <button type=\"button\" class=\"btn btn-default\" data-dismiss=\"modal\">Cancel</button>\n313:                     <button\n314:                         type=\"submit\"\n315:                         name=\"leave_project\"\n316:                         class=\"btn btn-danger\">Leave Project</button>\n317:                 </div>\n318:             </div>\n319:         </form>\n320:     </div>\n321: </div>\n322: \n323: {% include \"accounts/add_project_modal.html\" %}\n324: \n325: {% endblock %}\n326: \n327: {% block scripts %}\n328: {% compress js %}\n329: <script src=\"{% static 'js/add_project_modal.js' %}\"></script>\n330: <script src=\"{% static 'js/profile.js' %}\"></script>\n331: {% endcompress %}\n332: {% endblock %}"
+      },
+      {
+        "id": "call_5ed5bd5ed6d1420ca57af0b7ac29af1c",
+        "name": "read_file",
+        "args": {
+          "path": "templates/accounts/appearance.html"
+        },
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress hc_extras static tz %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: {% block content %}\n7: <div class=\"row\">\n8:     <div class=\"col-sm-12\">\n9:         <h1 class=\"settings-title\">\n10:             Settings\n11:             <small>{{ request.user.email }}</small>\n12:         </h1>\n13:     </div>\n14: </div>\n15: \n16: <div class=\"row\">\n17:     <div class=\"col-sm-3\">\n18:         <ul class=\"nav nav-pills nav-stacked\">\n19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a></li>\n20:             <li class=\"active\"><a href=\"{% url 'hc-appearance' %}\">Appearance</a></li>\n21:             {% if show_pricing %}\n22:             <li><a href=\"{% url 'hc-billing' %}\">Billing</a></li>\n23:             {% endif %}\n24:             <li><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\n25:         </ul>\n26:     </div>\n27: \n28:     <div class=\"col-sm-9 col-md-6\">\n29:         <div class=\"panel panel-{{ status }}\">\n30:             <div class=\"panel-body settings-block\">\n31:                 <form method=\"post\">\n32:                     {% csrf_token %}\n33:                     <h2>Theme</h2>\n34: \n35:                     <div class=\"row\">\n36:                         <div class=\"col-sm-4 theme\">\n37:                             <label for=\"theme-light\">\n38:                                 <img\n39:                                     src=\"{% static 'img/theme-light.png' %}\"\n40:                                     alt=\"Light theme preview\">\n41:                             </label>\n42: \n43:                             <label class=\"radio-container\">\n44:                                 <input\n45:                                     id=\"theme-light\"\n46:                                     type=\"radio\"\n47:                                     name=\"theme\"\n48:                                     value=\"\"\n49:                                     {% if profile.theme != \"dark\" %} checked {% endif %}>\n50:                                 <span class=\"radiomark\"></span>\n51:                                 Light\n52:                             </label>\n53:                         </div>\n54:                         <div class=\"col-sm-4 theme\">\n55:                             <label for=\"theme-dark\">\n56:                                 <img\n57:                                     src=\"{% static 'img/theme-dark.png' %}\"\n58:                                     alt=\"Dark theme preview\">\n59:                             </label>\n60: \n61:                             <label class=\"radio-container\">\n62:                                 <input\n63:                                     id=\"theme-dark\"\n64:                                     type=\"radio\"\n65:                                     name=\"theme\"\n66:                                     value=\"dark\"\n67:                                     {% if profile.theme == \"dark\" %} checked {% endif %}>\n68:                                 <span class=\"radiomark\"></span>\n69:                                 Dark\n70:                             </label>\n71:                         </div>\n72:                         <div class=\"col-sm-4 theme\">\n73:                             <label for=\"theme-system\">\n74:                                 <img\n75:                                     src=\"{% static 'img/theme-system.png' %}\"\n76:                                     alt=\"System theme preview\">\n77:                             </label>\n78: \n79:                             <label class=\"radio-container\">\n80:                                 <input\n81:                                     id=\"theme-system\"\n82:                                     type=\"radio\"\n83:                                     name=\"theme\"\n84:                                     value=\"system\"\n85:                                     {% if profile.theme == \"system\" %} checked {% endif %}>\n86:                                 <span class=\"radiomark\"></span>\n87:                                 System\n88:                             </label>\n89:                         </div>\n90:                     </div>\n91:                 </form>\n92:             </div>\n93:             {% if status == \"info\" %}\n94:             <div class=\"panel-footer\">\n95:                 Your settings have been updated!\n96:             </div>\n97:             {% endif %}\n98:         </div>\n99:     </div>\n100: </div>\n101: {% endblock %}\n102: \n103: {% block scripts %}\n104: {% compress js %}\n105: <script src=\"{% static 'js/appearance.js' %}\"></script>\n106: {% endcompress %}\n107: {% endblock %}"
+      },
+      {
+        "id": "call_b4ac8f3b12e84c90bbf2faeacd598b33",
+        "name": "search_code",
+        "args": {
+          "text": "class ProfileTest",
+          "file_pattern": "hc/accounts/tests/**"
+        },
+        "result": "hc/accounts/tests/test_profile.py:9: class ProfileTestCase(BaseTestCase):"
+      },
+      {
+        "id": "call_9b349febcfe24ebf906acf8d935a9c9b",
+        "name": "search_code",
+        "args": {
+          "text": "accounts/profile/",
+          "file_pattern": "hc/accounts/tests/**"
+        },
+        "result": "hc/accounts/tests/test_add_totp.py:39:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_add_webauthn.py:55:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_admin.py:17:         r = self.client.get(\"/admin/accounts/profile/\")\nhc/accounts/tests/test_admin.py:26:         r = self.client.get(\"/admin/accounts/profile/\")\nhc/accounts/tests/test_admin.py:39:         r = self.client.get(\"/admin/accounts/profile/\")\nhc/accounts/tests/test_notifications.py:12:     url = \"/accounts/profile/notifications/\"\nhc/accounts/tests/test_profile.py:13:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:22:         r = self.client.post(\"/accounts/profile/\", form)\nhc/accounts/tests/test_profile.py:33:         r = self.client.post(\"/accounts/profile/\", form)\nhc/accounts/tests/test_profile.py:39:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:49:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:58:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:65:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:74:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:83:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:98:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:110:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:125:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:136:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_profile.py:147:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:18:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"alice@example.org\")\nhc/accounts/tests/test_remote_user_header_login.py:19:         self.assertRedirects(r, \"/accounts/login/?next=/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:22:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"alice@example.org\")\nhc/accounts/tests/test_remote_user_header_login.py:26:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"USER@example.org\")\nhc/accounts/tests/test_remote_user_header_login.py:32:         r = self.client.get(\"/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:33:         self.assertRedirects(r, \"/accounts/login/?next=/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:36:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"\")\nhc/accounts/tests/test_remote_user_header_login.py:37:         self.assertRedirects(r, \"/accounts/login/?next=/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:40:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"dave@example.org\")\nhc/accounts/tests/test_remote_user_header_login.py:49:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"\")\nhc/accounts/tests/test_remote_user_header_login.py:50:         self.assertRedirects(r, \"/accounts/login/?next=/accounts/profile/\")\nhc/accounts/tests/test_remote_user_header_login.py:55:         r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"alice@example.org\")\nhc/accounts/tests/test_remote_user_header_login.py:62:             r = self.client.get(\"/accounts/profile/\", AUTH_USER=\"alice@example.org\")\nhc/accounts/tests/test_remove_credential.py:55:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_remove_totp.py:43:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_set_password.py:26:         self.assertRedirects(r, \"/accounts/profile/\")"
+      },
+      {
+        "id": "call_830f5aa6e61448dab7f13ebd81db6317",
+        "name": "search_code",
+        "args": {
+          "text": "time zone",
+          "file_pattern": "templates/docs/**"
+        },
+        "result": "templates/docs/configuring_checks.md:64: You will need to specify Cron Expression, Server's Time Zone, and Grace Time.\ntemplates/docs/configuring_checks.md:67: * **Server's Time Zone** is the timezone of your server. The cron daemon typically uses\ntemplates/docs/monitoring_cron_jobs.md:134: ## Looking up Your Machine's Time Zone\ntemplates/docs/monitoring_cron_jobs.md:140: On modern GNU/Linux systems, you can look up the time zone using the\ntemplates/docs/monitoring_cron_jobs.md:141: `timedatectl status` command and looking for \"Time zone\" in its output:\ntemplates/docs/monitoring_cron_jobs.md:149:                 Time zone: Europe/Riga (EET, +0200)"
+      },
+      {
+        "id": "call_3bd8f92243404f998e6b1b1834b8a756",
+        "name": "search_code",
+        "args": {
+          "text": "Time zone:",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/integrations/github/templates/github_body.html:19: {% line %}**Time Zone:** {{ check.tz }}{% endline %}\nhc/integrations/github/tests/test_notify.py:108:         self.assertIn(\"**Time Zone:** Europe/Riga\\n\", payload[\"body\"])\nhc/integrations/github/tests/test_notify.py:123:         self.assertIn(\"**Time Zone:** Europe/Riga\\n\", payload[\"body\"])\nhc/integrations/matrix/templates/matrix_description_formatted.html:26: <b>Time Zone:</b> {{ check.tz }}<br>\nhc/integrations/msteamsw/tests/test_notify.py:114:         self.assertEqual(facts[\"Time Zone:\"], \"Europe/Riga\")\nhc/integrations/msteamsw/tests/test_notify.py:128:         self.assertEqual(facts[\"Time Zone:\"], \"Europe/Riga\")\nhc/integrations/msteamsw/transport.py:82:             fields.add(\"Time Zone:\", check.tz)\nhc/integrations/ntfy/templates/ntfy_message.html:17: {% line %}Time Zone: {{ check.tz }}{% endline %}\nhc/integrations/ntfy/tests/test_notify.py:135:         self.assertIn(\"Time Zone: Europe/Riga\", payload[\"message\"])\nhc/integrations/ntfy/tests/test_notify.py:149:         self.assertIn(\"Time Zone: Europe/Riga\", payload[\"message\"])\nhc/integrations/po/templates/pushover_message.html:24: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\nhc/integrations/po/tests/test_notify.py:91:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\", payload[\"message\"])\nhc/integrations/po/tests/test_notify.py:106:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\", payload[\"message\"])\nhc/integrations/signal/templates/signal_message.html:24: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\nhc/integrations/signal/tests/test_notify.py:179:         self.assertIn(\"Time Zone: Europe/Riga\", params[\"message\"])\nhc/integrations/signal/tests/test_notify.py:193:         self.assertIn(\"Time Zone: Europe/Riga\", params[\"message\"])\nhc/integrations/telegram/templates/telegram_message.html:23: {% line %}<b>Time Zone:</b> {{ check.tz }}{% endline %}\nhc/integrations/telegram/tests/test_notify.py:122:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\\n\", payload[\"text\"])\nhc/integrations/telegram/tests/test_notify.py:137:         self.assertIn(\"<b>Time Zone:</b> Europe/Riga\\n\", payload[\"text\"])\nhc/integrations/trello/templates/trello_desc.html:11: **Time Zone:** {{ check.tz }}\nhc/integrations/trello/tests/test_notify.py:82:         self.assertIn(\"**Time Zone:** Europe/Riga\", params[\"desc\"])\nhc/integrations/trello/tests/test_notify.py:96:         self.assertIn(\"**Time Zone:** Europe/Riga\", params[\"desc\"])\ntemplates/accounts/notifications.html:105:                     <p>Time zone:</p>\ntemplates/docs/monitoring_cron_jobs.md:149:                 Time zone: Europe/Riga (EET, +0200)\ntemplates/emails/alert-body-text.html:37:     {% line %}Time zone: {{ check.tz }}{% endline %}"
+      },
+      {
+        "id": "call_b9eb7079fc38452992d43c5eaad9f255",
+        "name": "search_code",
+        "args": {
+          "text": "def appearance",
+          "file_pattern": "hc/accounts/views.py"
+        },
+        "result": "hc/accounts/views.py:920: def appearance(request: AuthenticatedHttpRequest) -> HttpResponse:"
+      },
+      {
+        "id": "call_613e6b7a8e284b2ab0a2ace28cb18b4c",
+        "name": "read_file",
+        "args": {
+          "path": "static/js/notifications.js"
+        },
+        "result": "1: $(function () {\n2:     $(\"select[name=tz]\").selectize();\n3: });"
+      },
+      {
+        "id": "call_2ef1fbc8c1fc4bd899348e22db6ac425",
+        "name": "read_file",
+        "args": {
+          "path": "static/js/add_project_modal.js"
+        },
+        "result": "1: $(function () {\n2:     $(\"#add-project-modal\").on('shown.bs.modal', function () {\n3:         $(\"#add-project-name\").focus();\n4:     })\n5: });"
+      },
+      {
+        "id": "call_d5aaa4f4b5af48d4b2791bf04278cad8",
+        "name": "read_file",
+        "args": {
+          "path": "static/js/profile.js"
+        },
+        "result": "1: $(function() {\n2: \n3:     $(\".leave-project\").click(function() {\n4:         $(\"#leave-project-name\").text(this.dataset.name);\n5:         $(\"#leave-project-code\").val(this.dataset.code);\n6:         $('#leave-project-modal').modal(\"show\");\n7:         return false;\n8:     });\n9: \n10: });"
+      },
+      {
+        "id": "call_c93a108b8ec945bbbf12477be62eb6aa",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_add_project.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.accounts.models import Project\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AddProjectTestCase(BaseTestCase):\n8:     def test_it_works(self) -> None:\n9:         self.client.login(username=\"alice@example.org\", password=\"password\")\n10:         r = self.client.post(\"/projects/add/\", {\"name\": \"My Second Project\"})\n11: \n12:         p = Project.objects.get(owner=self.alice, name=\"My Second Project\")\n13:         self.assertRedirects(r, f\"/projects/{p.code}/checks/\")\n14:         self.assertEqual(str(p.code), p.badge_key)\n15: \n16:     def test_it_rejects_get(self) -> None:\n17:         self.client.login(username=\"alice@example.org\", password=\"password\")\n18:         r = self.client.get(\"/projects/add/\")\n19:         self.assertEqual(r.status_code, 405)"
+      },
+      {
+        "id": "call_5ddfe11d9f0e4c9b83a0ac3d2205a9d5",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_add_totp.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class AddTotpTestCase(BaseTestCase):\n9:     def setUp(self) -> None:\n10:         super().setUp()\n11: \n12:         self.url = \"/accounts/two_factor/totp/\"\n13: \n14:     def test_it_requires_sudo_mode(self) -> None:\n15:         self.client.login(username=\"alice@example.org\", password=\"password\")\n16: \n17:         r = self.client.get(self.url)\n18:         self.assertContains(r, \"We have sent a confirmation code\")\n19: \n20:     def test_it_shows_form(self) -> None:\n21:         self.client.login(username=\"alice@example.org\", password=\"password\")\n22:         self.set_sudo_flag()\n23: \n24:         r = self.client.get(self.url)\n25:         self.assertContains(r, \"Enter the six-digit code\")\n26: \n27:         # It should put a \"totp_secret\" key in the session:\n28:         self.assertIn(\"totp_secret\", self.client.session)\n29: \n30:     @patch(\"hc.accounts.views.pyotp.totp.TOTP\")\n31:     def test_it_adds_totp(self, mock_TOTP: Mock) -> None:\n32:         mock_TOTP.return_value.verify.return_value = True\n33: \n34:         self.client.login(username=\"alice@example.org\", password=\"password\")\n35:         self.set_sudo_flag()\n36: \n37:         payload = {\"code\": \"000000\"}\n38:         r = self.client.post(self.url, payload, follow=True)\n39:         self.assertRedirects(r, \"/accounts/profile/\")\n40:         self.assertContains(r, \"Successfully set up the Authenticator app\")\n41: \n42:         # totp_secret should be gone from the session:\n43:         self.assertNotIn(\"totp_secret\", self.client.session)\n44: \n45:         self.profile.refresh_from_db()\n46:         self.assertTrue(self.profile.totp)\n47:         self.assertTrue(self.profile.totp_created)\n48: \n49:     @patch(\"hc.accounts.views.pyotp.totp.TOTP\")\n50:     def test_it_handles_wrong_code(self, mock_TOTP: Mock) -> None:\n51:         mock_TOTP.return_value.verify.return_value = False\n52:         mock_TOTP.return_value.provisioning_uri.return_value = \"test-uri\"\n53: \n54:         self.client.login(username=\"alice@example.org\", password=\"password\")\n55:         self.set_sudo_flag()\n56: \n57:         payload = {\"code\": \"000000\"}\n58:         r = self.client.post(self.url, payload, follow=True)\n59:         self.assertContains(r, \"The code you entered was incorrect.\")\n60: \n61:         self.profile.refresh_from_db()\n62:         self.assertIsNone(self.profile.totp)\n63:         self.assertIsNone(self.profile.totp_created)\n64: \n65:     def test_it_checks_if_totp_already_configured(self) -> None:\n66:         self.profile.totp = \"0\" * 32\n67:         self.profile.save()\n68: \n69:         self.client.login(username=\"alice@example.org\", password=\"password\")\n70:         self.set_sudo_flag()\n71: \n72:         r = self.client.get(self.url)\n73:         self.assertEqual(r.status_code, 400)\n74: \n75:     @patch(\"hc.accounts.views.pyotp.totp.TOTP\")\n76:     def test_it_handles_non_numeric_code(self, mock_TOTP: Mock) -> None:\n77:         mock_TOTP.return_value.verify.return_value = False\n78:         mock_TOTP.return_value.provisioning_uri.return_value = \"test-uri\"\n79: \n80:         self.client.login(username=\"alice@example.org\", password=\"password\")\n81:         self.set_sudo_flag()\n82: \n83:         payload = {\"code\": \"AAAAAA\"}\n84:         r = self.client.post(self.url, payload, follow=True)\n85:         self.assertContains(r, \"Enter a valid value\")"
+      },
+      {
+        "id": "call_e46d755ca7574cf39d995f21d03c200b",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_add_webauthn.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from django.test.utils import override_settings\n6: \n7: from hc.accounts.models import Credential\n8: from hc.test import BaseTestCase\n9: \n10: \n11: @override_settings(RP_ID=\"testserver\")\n12: class AddWebauthnTestCase(BaseTestCase):\n13:     def setUp(self) -> None:\n14:         super().setUp()\n15: \n16:         self.url = \"/accounts/two_factor/webauthn/\"\n17: \n18:     def test_it_requires_sudo_mode(self) -> None:\n19:         self.client.login(username=\"alice@example.org\", password=\"password\")\n20: \n21:         r = self.client.get(self.url)\n22:         self.assertContains(r, \"We have sent a confirmation code\")\n23: \n24:     @override_settings(RP_ID=None)\n25:     def test_it_requires_rp_id(self) -> None:\n26:         self.client.login(username=\"alice@example.org\", password=\"password\")\n27:         self.set_sudo_flag()\n28: \n29:         r = self.client.get(self.url)\n30:         self.assertEqual(r.status_code, 404)\n31: \n32:     def test_it_shows_form(self) -> None:\n33:         self.client.login(username=\"alice@example.org\", password=\"password\")\n34:         self.set_sudo_flag()\n35: \n36:         r = self.client.get(self.url)\n37:         self.assertContains(r, \"Add Security Key\")\n38: \n39:         # It should put a \"state\" key in the session:\n40:         self.assertIn(\"state\", self.client.session)\n41: \n42:     @patch(\"hc.accounts.views.CreateHelper.verify\")\n43:     def test_it_adds_credential(self, mock_verify: Mock) -> None:\n44:         mock_verify.return_value = b\"dummy-credential-data\"\n45: \n46:         self.client.login(username=\"alice@example.org\", password=\"password\")\n47:         self.set_sudo_flag()\n48: \n49:         session = self.client.session\n50:         session[\"state\"] = \"dummy state\"\n51:         session.save()\n52: \n53:         payload = {\"name\": \"My New Key\", \"response\": \"dummy response\"}\n54:         r = self.client.post(self.url, payload, follow=True)\n55:         self.assertRedirects(r, \"/accounts/profile/\")\n56:         self.assertContains(r, \"Added security key <strong>My New Key</strong>\")\n57: \n58:         c = Credential.objects.get()\n59:         self.assertEqual(c.name, \"My New Key\")\n60: \n61:         # state should have been removed from the session\n62:         self.assertNotIn(\"state\", self.client.session)\n63: \n64:     def test_it_handles_bad_response_json(self) -> None:\n65:         self.client.login(username=\"alice@example.org\", password=\"password\")\n66:         self.set_sudo_flag()\n67: \n68:         session = self.client.session\n69:         session[\"state\"] = \"dummy state\"\n70:         session.save()\n71: \n72:         payload = {\"name\": \"My New Key\", \"response\": \"this is not json\"}\n73:         r = self.client.post(self.url, payload)\n74:         self.assertEqual(r.status_code, 400)\n75: \n76:     @patch(\"hc.accounts.views.logger\")\n77:     @patch(\"hc.accounts.views.CreateHelper.verify\")\n78:     def test_it_handles_verification_failure(self, verify: Mock, logger: Mock) -> None:\n79:         verify.side_effect = ValueError\n80: \n81:         self.client.login(username=\"alice@example.org\", password=\"password\")\n82:         self.set_sudo_flag()\n83: \n84:         session = self.client.session\n85:         session[\"state\"] = \"dummy state\"\n86:         session.save()\n87: \n88:         payload = {\"name\": \"My New Key\", \"response\": \"dummy response\"}\n89: \n90:         r = self.client.post(self.url, payload, follow=True)\n91:         self.assertEqual(r.status_code, 400)\n92: \n93:         # It should log the verification failure\n94:         self.assertTrue(logger.exception.called)"
+      },
+      {
+        "id": "call_14462d4f1df643d690f0f2e7cce87281",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_admin.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.payments.models import Subscription\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AccountsAdminTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10: \n11:         self.alice.is_staff = True\n12:         self.alice.is_superuser = True\n13:         self.alice.save()\n14: \n15:     def test_it_shows_profiles(self) -> None:\n16:         self.client.login(username=\"alice@example.org\", password=\"password\")\n17:         r = self.client.get(\"/admin/accounts/profile/\")\n18:         self.assertContains(r, \"alice@example.org\")\n19:         self.assertContains(r, \"bob@example.org\")\n20: \n21:     def test_it_escapes_emails_when_showing_profiles(self) -> None:\n22:         self.bob.email = \"bob&friends@example.org\"\n23:         self.bob.save()\n24: \n25:         self.client.login(username=\"alice@example.org\", password=\"password\")\n26:         r = self.client.get(\"/admin/accounts/profile/\")\n27:         # The amperstand should be escaped\n28:         self.assertNotContains(r, \"bob&friends@example.org\")\n29: \n30:     def test_it_escapes_emails_when_showing_profiles_with_subscriptions(self) -> None:\n31:         self.bob.email = \"bob&friends@example.org\"\n32:         self.bob.save()\n33: \n34:         self.sub = Subscription(user=self.bob)\n35:         self.sub.plan_name = \"Custom Plan\"\n36:         self.sub.save()\n37: \n38:         self.client.login(username=\"alice@example.org\", password=\"password\")\n39:         r = self.client.get(\"/admin/accounts/profile/\")\n40:         # The amperstand should be escaped\n41:         self.assertNotContains(r, \"bob&friends@example.org\")\n42:         self.assertContains(r, \"<span>Custom Plan</span>\")\n43: \n44:     def test_it_shows_projects(self) -> None:\n45:         self.client.login(username=\"alice@example.org\", password=\"password\")\n46:         r = self.client.get(\"/admin/accounts/project/\")\n47:         self.assertContains(r, \"Alices Project\")\n48:         self.assertContains(r, \"Default Project for bob@example.org\")\n49: \n50:     def test_it_escapes_emails_when_showing_projects(self) -> None:\n51:         self.bob.email = \"bob&friends@example.org\"\n52:         self.bob.save()\n53: \n54:         self.client.login(username=\"alice@example.org\", password=\"password\")\n55:         r = self.client.get(\"/admin/accounts/project/\")\n56:         # The amperstand should be escaped\n57:         self.assertNotContains(r, \"bob&friends@example.org\")"
+      },
+      {
+        "id": "call_4186eb17a0fa4d588224ac8f41773c77",
+        "name": "read_file",
+        "args": {
+          "path": "hc/accounts/tests/test_change_email.py"
+        },
+        "result": "1: from __future__ import annotations\n2: \n3: from django.conf import settings\n4: from django.core import mail\n5: from django.test.utils import override_settings\n6: \n7: from hc.test import BaseTestCase\n8: \n9: \n10: class ChangeEmailTestCase(BaseTestCase):\n11:     def test_it_requires_sudo_mode(self) -> None:\n12:         self.client.login(username=\"alice@example.org\", password=\"password\")\n13: \n14:         r = self.client.get(\"/accounts/change_email/\")\n15:         self.assertContains(r, \"We have sent a confirmation code\")\n16: \n17:     def test_it_shows_form(self) -> None:\n18:         self.client.login(username=\"alice@example.org\", password=\"password\")\n19:         self.set_sudo_flag()\n20: \n21:         r = self.client.get(\"/accounts/change_email/\")\n22:         self.assertContains(r, \"Change Account's Email Address\")\n23: \n24:     @override_settings(SITE_ROOT=\"http://testserver\", SESSION_COOKIE_SECURE=False)\n25:     def test_it_sends_link(self) -> None:\n26:         self.client.login(username=\"alice@example.org\", password=\"password\")\n27:         self.set_sudo_flag()\n28: \n29:         payload = {\"email\": \"alice2@example.org\"}\n30:         r = self.client.post(\"/accounts/change_email/\", payload, follow=True)\n31:         self.assertRedirects(r, \"/accounts/change_email/\")\n32:         self.assertContains(r, \"One Last Step\")\n33: \n34:         self.assertEqual(self.client.cookies[\"auto-login\"].value, \"1\")\n35:         self.assertEqual(self.client.cookies[\"auto-login\"][\"samesite\"], \"Lax\")\n36:         self.assertTrue(self.client.cookies[\"auto-login\"][\"httponly\"])\n37:         self.assertFalse(self.client.cookies[\"auto-login\"][\"secure\"])\n38: \n39:         # The email address should have not changed yet\n40:         self.alice.refresh_from_db()\n41:         self.assertEqual(self.alice.email, \"alice@example.org\")\n42:         self.assertTrue(self.alice.has_usable_password())\n43: \n44:         # And email should have been sent\n45:         self.assertEqual(len(mail.outbox), 1)\n46:         self.assertEqual(mail.outbox[0].subject, f\"Log in to {settings.SITE_NAME}\")\n47:         self.assertEmailContains(\"http://testserver/accounts/change_email/\")\n48: \n49:     @override_settings(SESSION_COOKIE_SECURE=True)\n50:     def test_it_sets_secure_autologin_cookie(self) -> None:\n51:         self.client.login(username=\"alice@example.org\", password=\"password\")\n52:         self.set_sudo_flag()\n53: \n54:         payload = {\"email\": \"alice2@example.org\"}\n55:         r = self.client.post(\"/accounts/change_email/\", payload)\n56:         self.assertTrue(r.cookies[\"auto-login\"][\"secure\"])\n57: \n58:     def test_it_requires_unique_email(self) -> None:\n59:         self.client.login(username=\"alice@example.org\", password=\"password\")\n60:         self.set_sudo_flag()\n61: \n62:         payload = {\"email\": \"bob@example.org\"}\n63:         r = self.client.post(\"/accounts/change_email/\", payload)\n64:         self.assertContains(r, \"bob@example.org is already registered\")\n65: \n66:         self.alice.refresh_from_db()\n67:         self.assertEqual(self.alice.email, \"alice@example.org\")"
+      },
+      {
+        "id": "call_4d11513e43f6424e8c0962b0b8fe0bac",
+        "name": "search_code",
+        "args": {
+          "text": "tz",
+          "file_pattern": "hc/accounts/**/*.py"
+        },
+        "result": "hc/accounts/admin.py:115:         \"tz\",\nhc/accounts/forms.py:12: from hc.lib.tz import all_timezones\nhc/accounts/forms.py:28:     tz = forms.CharField(required=False)\nhc/accounts/forms.py:45:     def clean_tz(self) -> str | None:\nhc/accounts/forms.py:46:         assert isinstance(self.cleaned_data[\"tz\"], str)\nhc/accounts/forms.py:48:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\nhc/accounts/forms.py:49:         if self.cleaned_data[\"tz\"] in all_timezones:\nhc/accounts/forms.py:50:             return self.cleaned_data[\"tz\"]\nhc/accounts/forms.py:109:     tz = forms.CharField()\nhc/accounts/forms.py:119:     def clean_tz(self) -> str | None:\nhc/accounts/forms.py:120:         assert isinstance(self.cleaned_data[\"tz\"], str)\nhc/accounts/forms.py:122:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\nhc/accounts/forms.py:123:         if self.cleaned_data[\"tz\"] in all_timezones:\nhc/accounts/forms.py:124:             return self.cleaned_data[\"tz\"]\nhc/accounts/migrations/0037_profile_tz.py:14:             name=\"tz\",\nhc/accounts/migrations/0038_profile_theme.py:8:         (\"accounts\", \"0037_profile_tz\"),\nhc/accounts/migrations/0050_fix_legacy_timezones.py:6: from hc.lib.tz import legacy_timezones\nhc/accounts/migrations/0050_fix_legacy_timezones.py:9: def fix_tz(apps: Apps, schema_editor: Any) -> None:\nhc/accounts/migrations/0050_fix_legacy_timezones.py:12:         Profile.objects.filter(tz=old).update(tz=new)\nhc/accounts/migrations/0050_fix_legacy_timezones.py:20:     operations = [migrations.RunPython(fix_tz, migrations.RunPython.noop)]\nhc/accounts/models.py:103:     tz = models.CharField(max_length=36, default=\"UTC\")\nhc/accounts/models.py:241:             \"tz\": self.tz,\nhc/accounts/models.py:248:                 boundaries = week_boundaries(3, self.tz)\nhc/accounts/models.py:250:                 boundaries = month_boundaries(3, self.tz)\nhc/accounts/models.py:253:                 downtimes = check.downtimes_by_boundary(boundaries, self.tz)\nhc/accounts/models.py:359:         dt = now().astimezone(ZoneInfo(self.tz))\nhc/accounts/tests/test_notifications.py:15:         result = {\"reports\": \"monthly\", \"nag_period\": \"0\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_notifications.py:98:     def test_it_saves_tz(self) -> None:\nhc/accounts/tests/test_notifications.py:105:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_notifications.py:107:     def test_it_ignores_bad_tz(self) -> None:\nhc/accounts/tests/test_notifications.py:108:         self.profile.tz = \"Europe/Riga\"\nhc/accounts/tests/test_notifications.py:113:         r = self.client.post(self.url, self._payload(reports=\"weekly\", tz=\"Foo/Bar\"))\nhc/accounts/tests/test_notifications.py:118:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_profile_model.py:14: CURRENT_TIME = datetime(2020, 1, 15, tzinfo=timezone.utc)\nhc/accounts/tests/test_signup.py:17:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:35:         self.assertEqual(profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_signup.py:58:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:68:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:74:         form = {\"identity\": \"alice@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:85:         form = {\"identity\": \"dan@example.org\", \"tz\": \"\"}\nStopped after 40 matches (results were cut)."
+      },
+      {
+        "id": "call_f016a30087af4dd791f5222809fb0f6a",
+        "name": "search_code",
+        "args": {
+          "text": "name=\"tz\"",
+          "file_pattern": "templates/**/*"
+        },
+        "result": "templates/accounts/notifications.html:106:                     <select id=\"tz\" name=\"tz\" class=\"form-control\" value=\"{{ profile.tz }}\">\ntemplates/front/add_check_modal.html:153:                             <select id=\"add-check-tz\" name=\"tz\" class=\"form-control\"></select>\ntemplates/front/update_timeout_modal.html:92:                                 <select id=\"tz\" name=\"tz\" class=\"form-control\"></select>\ntemplates/front/update_timeout_modal.html:160:                                 <select id=\"tz-oncalendar\" name=\"tz\" class=\"form-control\"></select>"
+      },
+      {
+        "id": "call_0f9bd9bc73af4ecbb7620c664a83e271",
+        "name": "search_code",
+        "args": {
+          "text": "notifications.js",
+          "file_pattern": "templates/**/*"
+        },
+        "result": "templates/accounts/notifications.html:148: <script src=\"{% static 'js/notifications.js' %}\"></script>"
+      },
+      {
+        "id": "call_c1f78732996a438daa3be0f0a5f74bb1",
+        "name": "search_code",
+        "args": {
+          "text": "profile.js",
+          "file_pattern": "templates/**/*"
+        },
+        "result": "templates/accounts/profile.html:330: <script src=\"{% static 'js/profile.js' %}\"></script>"
+      },
+      {
+        "id": "call_1b10bca8f7454be587374abcc8c71bd0",
+        "name": "search_code",
+        "args": {
+          "text": "ReportSettingsForm",
+          "file_pattern": "**/*"
+        },
+        "result": "hc/accounts/forms.py:106: class ReportSettingsForm(forms.Form):\nhc/accounts/views.py:548:         form = forms.ReportSettingsForm(request.POST)"
+      },
+      {
+        "id": "call_566ba0300be842edb248d40a7d00f23c",
+        "name": "search_code",
+        "args": {
+          "text": "tz",
+          "file_pattern": "hc/**/*test*.py"
+        },
+        "result": "hc/accounts/tests/test_notifications.py:15:         result = {\"reports\": \"monthly\", \"nag_period\": \"0\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_notifications.py:98:     def test_it_saves_tz(self) -> None:\nhc/accounts/tests/test_notifications.py:105:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_notifications.py:107:     def test_it_ignores_bad_tz(self) -> None:\nhc/accounts/tests/test_notifications.py:108:         self.profile.tz = \"Europe/Riga\"\nhc/accounts/tests/test_notifications.py:113:         r = self.client.post(self.url, self._payload(reports=\"weekly\", tz=\"Foo/Bar\"))\nhc/accounts/tests/test_notifications.py:118:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_profile_model.py:14: CURRENT_TIME = datetime(2020, 1, 15, tzinfo=timezone.utc)\nhc/accounts/tests/test_signup.py:17:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:35:         self.assertEqual(profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_signup.py:58:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:68:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_signup.py:74:         form = {\"identity\": \"alice@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:85:         form = {\"identity\": \"dan@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:91:         form = {\"identity\": \"ALICE@EXAMPLE.ORG\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:102:         form = {\"identity\": \"alice@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:116:         form = {\"identity\": \"alice at example org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:122:         form = {\"identity\": f\"alice+{aaa}@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:129:     def test_it_ignores_bad_tz(self) -> None:\nhc/accounts/tests/test_signup.py:130:         form = {\"identity\": \"alice@example.org\", \"tz\": \"Foo/Bar\"}\nhc/accounts/tests/test_signup.py:136:         self.assertEqual(profile.tz, \"UTC\")\nhc/accounts/tests/test_signup.py:143:         form = {\"identity\": \"alice@example.org\", \"tz\": \"\"}\nhc/accounts/tests/test_signup.py:152:         form = {\"identity\": \"alice@example.org\", \"tz\": \"\"}\nhc/api/tests/test_check_model.py:14: CURRENT_TIME = datetime(2020, 1, 15, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:46:         dt = datetime(2000, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:68:         dt = datetime(2000, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:95:         check.last_ping = datetime(2020, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:102:         dt = datetime(2000, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:109:         check.tz = \"Australia/Brisbane\"  # UTC+10\nhc/api/tests/test_check_model.py:196:         dt = datetime(2000, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:213:         check.created = datetime(2019, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:220:         self.assertEqual(jan.tz, \"UTC\")\nhc/api/tests/test_check_model.py:227:         self.assertEqual(jan.tz, \"UTC\")\nhc/api/tests/test_check_model.py:234:         self.assertEqual(jan.tz, \"UTC\")\nhc/api/tests/test_check_model.py:243:         check.created = datetime(2019, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:260:         check.created = datetime(2019, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:274:         check.created = datetime(2019, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:277:         flip.created = datetime(2020, 1, 14, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:297:         check.created = datetime(2019, 1, 1, tzinfo=timezone.utc)\nhc/api/tests/test_check_model.py:300:         flip.created = datetime(2019, 11, 15, tzinfo=timezone.utc)\nStopped after 40 matches (results were cut)."
+      }
+    ],
+    "critic_loops": "1",
+    "second_pass_done": "yes",
+    "critic_gaps": [
+      "hc/accounts/tests/test_change_email_verify.py",
+      "hc/accounts/tests/test_check_token.py",
+      "hc/accounts/tests/test_close_account.py",
+      "hc/accounts/tests/test_createsuperuser.py",
+      "hc/accounts/tests/test_login.py",
+      "hc/accounts/tests/test_login_totp.py",
+      "hc/accounts/tests/test_login_webauthn.py",
+      "hc/accounts/tests/test_profile.py"
+    ],
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "2.3",
+        "4.2",
+        "2.4"
+      ],
+      "broken_assumptions": [],
+      "reason": "Relocating the time-zone control changes the Account and Email Reports screens, which is not included under section 3 and is expressly excluded by 4.2. The small-change allowance in 2.4 does not apply: the provided count is 6 Application files, exceeding its limit of 2, even though no database change is needed. A change request approved by the Customer is required before work starts.",
+      "unknown": "",
+      "close_call": "false",
+      "application_file_count": "6"
+    },
+    "application_file_count": "6",
+    "close_call": "false",
+    "tokens": {
+      "input_tokens": 88243,
+      "output_tokens": 3634,
+      "model_calls": 12
+    },
+    "draft": {
+      "title": "Change Request: Move Time Zone Setting to Account Settings",
+      "asked": "Move the time zone setting from Email Reports to the main Account settings page because users cannot find it under Email Reports.",
+      "coverage": "Not covered by the current scope. Under clauses 2.3 and 4.2, the requested relocation changes both Account and Email Reports screens and is expressly excluded from the included work described in section 3. Clause 2.4’s small-change allowance does not apply: the change affects 6 Application files, exceeding its limit of 2, although no database change is needed. This requires an approved change request before work starts.",
+      "affects": "Evidence indicates changes are needed in 6 Application files: `templates/accounts/notifications.html` (remove the selector and explanatory text; line 105, “Time zone:”); `templates/accounts/profile.html` (add it to Account settings; line 27 identifies the Account page); `hc/accounts/views.py` (move timezone saving from the notifications handler; line 550); `hc/accounts/forms.py` (timezone validation currently sits in `ReportSettingsForm`; line 106); `hc/accounts/tests/test_notifications.py` (existing timezone-save test at line 98); and `static/js/notifications.js` / `static/js/profile.js` (move or update selector initialization; line 1 in each). These are the identified impact areas; the full set of dependencies has not been verified.",
+      "assumptions": "No broken assumptions were identified in the supplied scope information. The request and the stated assumption both describe the same relocation: from Email Reports to main Account settings. The small-change assumption that this qualifies under clause 2.4 is not met because the supplied file count is 6, above the 2-file limit.",
+      "unknown": "No Account-settings-specific timezone POST test or dedicated selector-visibility test was found in the files reviewed; confirm whether such tests exist elsewhere. It is also not fully traced whether any non-template consumer depends on the Email Reports timezone POST field. Other account test files listed in the supplied review were not verified for relevant coverage.",
+      "body": "Asked: Move the time zone setting from Email Reports to the main Account settings page because users cannot find it under Email Reports.\n\nCoverage: Not covered by the current scope. Under clauses 2.3 and 4.2, the requested relocation changes both Account and Email Reports screens and is expressly excluded from the included work described in section 3. Clause 2.4’s small-change allowance does not apply: the change affects 6 Application files, exceeding its limit of 2, although no database change is needed. This requires an approved change request before work starts.\n\nAffects: Evidence indicates changes are needed in 6 Application files: `templates/accounts/notifications.html` (remove the selector and explanatory text; line 105, “Time zone:”); `templates/accounts/profile.html` (add it to Account settings; line 27 identifies the Account page); `hc/accounts/views.py` (move timezone saving from the notifications handler; line 550); `hc/accounts/forms.py` (timezone validation currently sits in `ReportSettingsForm`; line 106); `hc/accounts/tests/test_notifications.py` (existing timezone-save test at line 98); and `static/js/notifications.js` / `static/js/profile.js` (move or update selector initialization; line 1 in each). These are the identified impact areas; the full set of dependencies has not been verified.\n\nAssumptions: No broken assumptions were identified in the supplied scope information. The request and the stated assumption both describe the same relocation: from Email Reports to main Account settings. The small-change assumption that this qualifies under clause 2.4 is not met because the supplied file count is 6, above the 2-file limit.\n\nUnknown: No Account-settings-specific timezone POST test or dedicated selector-visibility test was found in the files reviewed; confirm whether such tests exist elsewhere. It is also not fully traced whether any non-template consumer depends on the Email Reports timezone POST field. Other account test files listed in the supplied review were not verified for relevant coverage."
+    },
+    "decision": {
+      "action": "approve",
+      "reason": "",
+      "text": ""
+    },
+    "issue": {
+      "status": "created",
+      "url": "https://github.com/prakashv-swayam/pulsewatch-change-requests/issues/1",
+      "detail": "Issue created."
+    },
+    "pause_reason": "",
+    "trail": [
+      {
+        "time": "2026-12-26T16:41:03.373380+00:00",
+        "step": "triage",
+        "tool": "",
+        "input": "Users can't find the time zone setting because it is hidden under email reports. Please move it to the main account settings page.",
+        "result": "defect_or_change: The request is to move the time zone setting from email reports to the main account settings page."
+      },
+      {
+        "time": "2026-12-26T16:41:33.813604+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=25",
+        "result": "25 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813664+00:00",
+        "step": "investigate",
+        "tool": "list_files",
+        "input": "{\"pattern\": \"**/*\"}",
+        "result": "Too many files. Use a narrower pattern.\n.: 9\n.github: 1\n.github/workflows: 4\ndocker: 6\nhc: 6\nhc/accounts: 10\nhc/accounts/management: 1\nhc/accounts/management/commands: 5\nhc/accounts/migrations: 52\nhc/accounts/tests: 32\nhc/api: 9\nhc/api/management: 1\nhc/api/management/commands: 9\nhc/api/migrations: 1"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813679+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"timezone\", \"file_pattern\": \"hc/accounts/**\"}",
+        "result": "hc/accounts/forms.py:12: from hc.lib.tz import all_timezones\nhc/accounts/forms.py:48:         # Declare tz as \"clean\" only if we can find it in hc.lib.tz.all_timezones\nhc/accounts/forms.py:49:         if self.cleaned_data[\"tz\"] in all_timezones:\nhc/accounts/forms.py:53:         # If user's browser r"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813691+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"timezone\", \"file_pattern\": \"templates/accounts/**\"}",
+        "result": "templates/accounts/notifications.html:108:                         {% for tz in timezones %}\ntemplates/accounts/notifications.html:123:                         {% timezone profile.tz %}\ntemplates/accounts/notifications.html:126:                         {% endtimezone 0%}"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813701+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"timezone\", \"file_pattern\": \"hc/front/**\"}",
+        "result": "hc/front/forms.py:7: from datetime import timezone\nhc/front/forms.py:13:     TimezoneValidator,\nhc/front/forms.py:53:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/forms.py:104:     tz = forms.CharField(max_length=36, validators=[TimezoneValidator()])\nhc/front/fo"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813711+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"email reports\", \"file_pattern\": \"**/*\"}",
+        "result": "README.md:11: delivering notifications, monthly email reports, WebAuthn 2FA support,\ntemplates/accounts/appearance.html:24:             <li><a href=\"{% url 'hc-notifications' %}\">Email Reports</a></li>\ntemplates/accounts/notifications.html:24:             <li class=\"active\"><a href=\"{% url 'hc-notif"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813720+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/forms.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import timedelta as td\n4: from typing import Any\n5: \n6: from django import forms\n7: from django.contrib.auth import authenticate\n8: from django.contrib.auth.models import User\n9: from django.http import HttpRequest\n10: from hc.accounts.model"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813729+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/views.py\", \"start_line\": 480}",
+        "result": "480:                 membership.save()\n481: \n482:                 # Send an email notification\n483:                 profile = Profile.objects.for_user(membership.user)\n484:                 profile.send_transfer_request(project)\n485: \n486:                 ctx[\"transfer_initiated\"] = True\n487:        "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813737+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/accounts/notifications.html\"}",
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress hc_extras static tz %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: {% block content %}\n7: <div class=\"row\">\n8:     <div class=\"col-sm-12\">\n9:         <h1 class=\"settings-title\">\n10:             Settings\n11:         "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813774+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/accounts/profile.html\"}",
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress static hc_extras %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: \n7: {% block content %}\n8: <div class=\"row\">\n9:     <div class=\"col-sm-12\">\n10:         <h1 class=\"settings-title\">\n11:             Settings\n12:       "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813788+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/urls.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.urls import path\n4: \n5: from hc.accounts import views\n6: \n7: urlpatterns = [\n8:     path(\"projects/add/\", views.add_project, name=\"hc-add-project\"),\n9:     path(\"projects/<uuid:code>/settings/\", views.project, name=\"hc-project-settings\"),\n10: "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813798+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"def profile\", \"file_pattern\": \"hc/accounts/views.py\"}",
+        "result": "hc/accounts/views.py:289: def profile(request: AuthenticatedHttpRequest) -> HttpResponse:"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813807+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"ReportSettingsForm\", \"file_pattern\": \"hc/accounts/tests/**\"}",
+        "result": "No matches for 'ReportSettingsForm' in 'hc/accounts/tests/**'."
+      },
+      {
+        "time": "2026-12-26T16:41:33.813815+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"notifications\", \"file_pattern\": \"hc/accounts/tests/**\"}",
+        "result": "hc/accounts/tests/test_notifications.py:11: class NotificationsTestCase(BaseTestCase):\nhc/accounts/tests/test_notifications.py:12:     url = \"/accounts/profile/notifications/\""
+      },
+      {
+        "time": "2026-12-26T16:41:33.813823+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"profile.tz\", \"file_pattern\": \"hc/accounts/**\"}",
+        "result": "hc/accounts/tests/test_notifications.py:105:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts/tests/test_notifications.py:108:         self.profile.tz = \"Europe/Riga\"\nhc/accounts/tests/test_notifications.py:118:         self.assertEqual(self.profile.tz, \"Europe/Riga\")\nhc/accounts"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813830+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"hc-profile\", \"file_pattern\": \"templates/accounts/**\"}",
+        "result": "templates/accounts/appearance.html:19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a></li>\ntemplates/accounts/close_account.html:39:                     href=\"{% url 'hc-profile' %}\"\ntemplates/accounts/notifications.html:19:             <li><a href=\"{% url 'hc-profile' %}\">Account</a><"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813838+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/views.py\", \"start_line\": 70}",
+        "result": "70:     except Resolver404:\n71:         return False\n72: \n73:     return match.url_name in POST_LOGIN_ROUTES\n74: \n75: \n76: def _make_user(email: str, tz: str | None = None, with_project: bool = True) -> User:\n77:     username = str(uuid4())[:30]\n78:     user = User(username=username, email=email)\n79"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813845+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/views.py\", \"start_line\": 270}",
+        "result": "270:     if user is not None and user.is_active:\n271:         if new_email:\n272:             if User.objects.filter(email=new_email).exists():\n273:                 request.session[\"bad_link\"] = True\n274:                 return redirect(\"hc-login\")\n275: \n276:             user.email = new_email\n277:  "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813853+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_notifications.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from datetime import timedelta as td\n4: \n5: from django.utils.timezone import now\n6: \n7: from hc.api.models import Check\n8: from hc.test import BaseTestCase\n9: \n10: \n11: class NotificationsTestCase(BaseTestCase):\n12:     url = \"/accounts/profile/notificat"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813861+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/accounts/profile.html\", \"start_line\": 190}",
+        "result": "190:             {% if removed_credential_name %}\n191:             <div class=\"panel-footer\">\n192:                 Removed security key <strong>{{ removed_credential_name }}</strong>.\n193:             </div>\n194:             {% endif %}\n195: \n196:             {% if enabled_totp %}\n197:             <"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813868+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"templates/accounts/appearance.html\"}",
+        "result": "1: {% extends \"base.html\" %}\n2: {% load compress hc_extras static tz %}\n3: \n4: {% block title %}Account Settings - {{ site_name }}{% endblock %}\n5: \n6: {% block content %}\n7: <div class=\"row\">\n8:     <div class=\"col-sm-12\">\n9:         <h1 class=\"settings-title\">\n10:             Settings\n11:         "
+      },
+      {
+        "time": "2026-12-26T16:41:33.813876+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"class ProfileTest\", \"file_pattern\": \"hc/accounts/tests/**\"}",
+        "result": "hc/accounts/tests/test_profile.py:9: class ProfileTestCase(BaseTestCase):"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813883+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"accounts/profile/\", \"file_pattern\": \"hc/accounts/tests/**\"}",
+        "result": "hc/accounts/tests/test_add_totp.py:39:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_add_webauthn.py:55:         self.assertRedirects(r, \"/accounts/profile/\")\nhc/accounts/tests/test_admin.py:17:         r = self.client.get(\"/admin/accounts/profile/\")\nhc/accounts/tests/"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813891+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"time zone\", \"file_pattern\": \"templates/docs/**\"}",
+        "result": "templates/docs/configuring_checks.md:64: You will need to specify Cron Expression, Server's Time Zone, and Grace Time.\ntemplates/docs/configuring_checks.md:67: * **Server's Time Zone** is the timezone of your server. The cron daemon typically uses\ntemplates/docs/monitoring_cron_jobs.md:134: ## Looki"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813898+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"Time zone:\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/integrations/github/templates/github_body.html:19: {% line %}**Time Zone:** {{ check.tz }}{% endline %}\nhc/integrations/github/tests/test_notify.py:108:         self.assertIn(\"**Time Zone:** Europe/Riga\\n\", payload[\"body\"])\nhc/integrations/github/tests/test_notify.py:123:         self.assertIn(\"*"
+      },
+      {
+        "time": "2026-12-26T16:41:33.813906+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"def appearance\", \"file_pattern\": \"hc/accounts/views.py\"}",
+        "result": "hc/accounts/views.py:920: def appearance(request: AuthenticatedHttpRequest) -> HttpResponse:"
+      },
+      {
+        "time": "2026-12-26T16:41:36.155666+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 5, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:41:36.155683+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "static/js/notifications.js, static/js/add_project_modal.js, static/js/profile.js, hc/accounts/tests/test_add_project.py, hc/accounts/tests/test_add_totp.py, hc/accounts/tests/test_add_webauthn.py, hc/accounts/tests/test_admin.py, hc/accounts/tests/test_change_email.py"
+      },
+      {
+        "time": "2026-12-26T16:41:36.155687+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068606+00:00",
+        "step": "investigate",
+        "tool": "",
+        "input": "budget=12",
+        "result": "14 tool calls"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068650+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"static/js/notifications.js\"}",
+        "result": "1: $(function () {\n2:     $(\"select[name=tz]\").selectize();\n3: });"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068661+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"static/js/add_project_modal.js\"}",
+        "result": "1: $(function () {\n2:     $(\"#add-project-modal\").on('shown.bs.modal', function () {\n3:         $(\"#add-project-name\").focus();\n4:     })\n5: });"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068671+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"static/js/profile.js\"}",
+        "result": "1: $(function() {\n2: \n3:     $(\".leave-project\").click(function() {\n4:         $(\"#leave-project-name\").text(this.dataset.name);\n5:         $(\"#leave-project-code\").val(this.dataset.code);\n6:         $('#leave-project-modal').modal(\"show\");\n7:         return false;\n8:     });\n9: \n10: });"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068679+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_add_project.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.accounts.models import Project\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AddProjectTestCase(BaseTestCase):\n8:     def test_it_works(self) -> None:\n9:         self.client.login(username=\"alice@example.org\", password=\"password\")\n10:      "
+      },
+      {
+        "time": "2026-12-26T16:41:52.068687+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_add_totp.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from hc.test import BaseTestCase\n6: \n7: \n8: class AddTotpTestCase(BaseTestCase):\n9:     def setUp(self) -> None:\n10:         super().setUp()\n11: \n12:         self.url = \"/accounts/two_factor/totp/\"\n13: \n14:    "
+      },
+      {
+        "time": "2026-12-26T16:41:52.068695+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_add_webauthn.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from unittest.mock import Mock, patch\n4: \n5: from django.test.utils import override_settings\n6: \n7: from hc.accounts.models import Credential\n8: from hc.test import BaseTestCase\n9: \n10: \n11: @override_settings(RP_ID=\"testserver\")\n12: class AddWebauthnTest"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068703+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_admin.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from hc.payments.models import Subscription\n4: from hc.test import BaseTestCase\n5: \n6: \n7: class AccountsAdminTestCase(BaseTestCase):\n8:     def setUp(self) -> None:\n9:         super().setUp()\n10: \n11:         self.alice.is_staff = True\n12:         self.a"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068711+00:00",
+        "step": "investigate",
+        "tool": "read_file",
+        "input": "{\"path\": \"hc/accounts/tests/test_change_email.py\"}",
+        "result": "1: from __future__ import annotations\n2: \n3: from django.conf import settings\n4: from django.core import mail\n5: from django.test.utils import override_settings\n6: \n7: from hc.test import BaseTestCase\n8: \n9: \n10: class ChangeEmailTestCase(BaseTestCase):\n11:     def test_it_requires_sudo_mode(self) -"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068718+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"tz\", \"file_pattern\": \"hc/accounts/**/*.py\"}",
+        "result": "hc/accounts/admin.py:115:         \"tz\",\nhc/accounts/forms.py:12: from hc.lib.tz import all_timezones\nhc/accounts/forms.py:28:     tz = forms.CharField(required=False)\nhc/accounts/forms.py:45:     def clean_tz(self) -> str | None:\nhc/accounts/forms.py:46:         assert isinstance(self.cleaned_data[\""
+      },
+      {
+        "time": "2026-12-26T16:41:52.068726+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"name=\\\"tz\\\"\", \"file_pattern\": \"templates/**/*\"}",
+        "result": "templates/accounts/notifications.html:106:                     <select id=\"tz\" name=\"tz\" class=\"form-control\" value=\"{{ profile.tz }}\">\ntemplates/front/add_check_modal.html:153:                             <select id=\"add-check-tz\" name=\"tz\" class=\"form-control\"></select>\ntemplates/front/update_time"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068734+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"notifications.js\", \"file_pattern\": \"templates/**/*\"}",
+        "result": "templates/accounts/notifications.html:148: <script src=\"{% static 'js/notifications.js' %}\"></script>"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068742+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"profile.js\", \"file_pattern\": \"templates/**/*\"}",
+        "result": "templates/accounts/profile.html:330: <script src=\"{% static 'js/profile.js' %}\"></script>"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068749+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"ReportSettingsForm\", \"file_pattern\": \"**/*\"}",
+        "result": "hc/accounts/forms.py:106: class ReportSettingsForm(forms.Form):\nhc/accounts/views.py:548:         form = forms.ReportSettingsForm(request.POST)"
+      },
+      {
+        "time": "2026-12-26T16:41:52.068756+00:00",
+        "step": "investigate",
+        "tool": "search_code",
+        "input": "{\"text\": \"tz\", \"file_pattern\": \"hc/**/*test*.py\"}",
+        "result": "hc/accounts/tests/test_notifications.py:15:         result = {\"reports\": \"monthly\", \"nag_period\": \"0\", \"tz\": \"Europe/Riga\"}\nhc/accounts/tests/test_notifications.py:98:     def test_it_saves_tz(self) -> None:\nhc/accounts/tests/test_notifications.py:105:         self.assertEqual(self.profile.tz, \"Euro"
+      },
+      {
+        "time": "2026-12-26T16:41:54.286844+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "code checks",
+        "result": "kept 7, removed 0"
+      },
+      {
+        "time": "2026-12-26T16:41:54.286863+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "related unopened",
+        "result": "hc/accounts/tests/test_change_email_verify.py, hc/accounts/tests/test_check_token.py, hc/accounts/tests/test_close_account.py, hc/accounts/tests/test_createsuperuser.py, hc/accounts/tests/test_login.py, hc/accounts/tests/test_login_totp.py, hc/accounts/tests/test_login_webauthn.py, hc/accounts/tests"
+      },
+      {
+        "time": "2026-12-26T16:41:54.286870+00:00",
+        "step": "critic",
+        "tool": "",
+        "input": "unchecked areas",
+        "result": "API, web form, templates, browser code, tests, docs, other callers"
+      },
+      {
+        "time": "2026-12-26T16:41:57.993381+00:00",
+        "step": "scope",
+        "tool": "",
+        "input": "count=6",
+        "result": "{\"verdict\": \"new_work\", \"clauses\": [\"2.3\", \"4.2\", \"2.4\"], \"broken_assumptions\": [], \"reason\": \"Relocating the time-zone control changes the Account and Email Reports screens, which is not included under section 3 and is expressly excluded by 4.2. The small-change allowance in 2.4 does not apply: the"
+      },
+      {
+        "time": "2026-12-26T16:42:02.060610+00:00",
+        "step": "draft",
+        "tool": "",
+        "input": "",
+        "result": "Change Request: Move Time Zone Setting to Account Settings"
+      },
+      {
+        "time": "2026-12-27T05:10:55.447653+00:00",
+        "step": "approve",
+        "tool": "",
+        "input": "approve",
+        "result": ""
+      },
+      {
+        "time": "2026-12-27T05:10:56.822650+00:00",
+        "step": "create_issue",
+        "tool": "github",
+        "input": "P3-20261226-221101",
+        "result": "Issue created."
+      },
+      {
+        "time": "2026-12-27T05:10:56.827750+00:00",
+        "step": "save_decision",
+        "tool": "",
+        "input": "approve",
+        "result": "saved"
+      }
+    ]
+  },
+  "seconds": 1.61,
+  "tool_calls": 39,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "model_calls": 0
+}
