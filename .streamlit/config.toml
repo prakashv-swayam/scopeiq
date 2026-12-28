@@ -1,0 +1,23 @@
+[theme]
+primaryColor = "#0F6E56"
+backgroundColor = "#F6F8F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B2421"
+linkColor = "#0F6E56"
+borderColor = "#D5DDD9"
+showWidgetBorder = true
+baseRadius = "12px"
+buttonRadius = "12px"
+
+[theme.sidebar]
+backgroundColor = "#04342C"
+secondaryBackgroundColor = "#0A4A3E"
+textColor = "#F4F7F6"
+primaryColor = "#8FCBB8"
+borderColor = "#1F5A4C"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

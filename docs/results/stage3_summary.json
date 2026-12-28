@@ -1,0 +1,411 @@
+{
+  "title": "Scored run, 27 Dec 2026",
+  "code_version": "f81ce9b (tag evaluation-freeze)",
+  "model": "openai/gpt-6-luna",
+  "runs_per_version": 3,
+  "requests": "12 real past changes, plus 2 requests for the contract check only",
+  "versions": {
+    "llm": {
+      "found_percent": 40,
+      "correct_percent": 61,
+      "f1": 0.48,
+      "false_alarms_per_request": 1.4,
+      "found_percent_each_run": [
+        39,
+        41,
+        39
+      ],
+      "verdicts_right": 33,
+      "verdicts_total": 42,
+      "broken_assumptions_found": 14,
+      "broken_assumptions_total": 15,
+      "files_fixed_later_found": 0,
+      "files_fixed_later_total": 18,
+      "tokens_per_run": 277439,
+      "seconds_per_request": 13
+    },
+    "rag": {
+      "found_percent": 70,
+      "correct_percent": 83,
+      "f1": 0.76,
+      "false_alarms_per_request": 1.2,
+      "found_percent_each_run": [
+        74,
+        67,
+        69
+      ],
+      "verdicts_right": 38,
+      "verdicts_total": 42,
+      "broken_assumptions_found": 10,
+      "broken_assumptions_total": 15,
+      "files_fixed_later_found": 0,
+      "files_fixed_later_total": 18,
+      "tokens_per_run": 378522,
+      "seconds_per_request": 18
+    },
+    "agent": {
+      "found_percent": 59,
+      "correct_percent": 79,
+      "f1": 0.68,
+      "false_alarms_per_request": 0.8,
+      "found_percent_each_run": [
+        65,
+        55,
+        58
+      ],
+      "verdicts_right": 40,
+      "verdicts_total": 42,
+      "broken_assumptions_found": 14,
+      "broken_assumptions_total": 15,
+      "files_fixed_later_found": 4,
+      "files_fixed_later_total": 18,
+      "tokens_per_run": 1356009,
+      "seconds_per_request": 58
+    }
+  },
+  "per_request_files_found": {
+    "CR01": {
+      "level": "medium",
+      "needed": 8,
+      "llm": [
+        3,
+        3,
+        3
+      ],
+      "rag": [
+        4,
+        3,
+        5
+      ],
+      "agent": [
+        5,
+        5,
+        5
+      ],
+      "title": "Limit the description length",
+      "average_found": {
+        "llm": 3.0,
+        "rag": 4.0,
+        "agent": 5.0
+      }
+    },
+    "CR02": {
+      "level": "medium",
+      "needed": 7,
+      "llm": [
+        3,
+        3,
+        3
+      ],
+      "rag": [
+        5,
+        5,
+        6
+      ],
+      "agent": [
+        6,
+        7,
+        5
+      ],
+      "title": "Remove the team size limit",
+      "average_found": {
+        "llm": 3.0,
+        "rag": 5.3,
+        "agent": 6.0
+      }
+    },
+    "CR03": {
+      "level": "hard",
+      "needed": 13,
+      "llm": [
+        8,
+        0,
+        1
+      ],
+      "rag": [
+        4,
+        3,
+        3
+      ],
+      "agent": [
+        5,
+        5,
+        4
+      ],
+      "title": "Show dates in the user's time zone",
+      "average_found": {
+        "llm": 3.0,
+        "rag": 3.3,
+        "agent": 4.7
+      }
+    },
+    "CR04": {
+      "level": "hard",
+      "needed": 9,
+      "llm": [
+        6,
+        6,
+        6
+      ],
+      "rag": [
+        7,
+        7,
+        7
+      ],
+      "agent": [
+        6,
+        4,
+        6
+      ],
+      "title": "Tell the whole team about the SMS limit",
+      "average_found": {
+        "llm": 6.0,
+        "rag": 7.0,
+        "agent": 5.3
+      }
+    },
+    "CR05": {
+      "level": "medium",
+      "needed": 5,
+      "llm": [
+        1,
+        4,
+        2
+      ],
+      "rag": [
+        5,
+        5,
+        3
+      ],
+      "agent": [
+        5,
+        2,
+        5
+      ],
+      "title": "Attach the original email to alerts",
+      "average_found": {
+        "llm": 2.3,
+        "rag": 4.3,
+        "agent": 4.0
+      }
+    },
+    "CR06": {
+      "level": "medium",
+      "needed": 4,
+      "llm": [
+        2,
+        2,
+        2
+      ],
+      "rag": [
+        4,
+        4,
+        4
+      ],
+      "agent": [
+        3,
+        3,
+        4
+      ],
+      "title": "Add a summary line to reports",
+      "average_found": {
+        "llm": 2.0,
+        "rag": 4.0,
+        "agent": 3.3
+      }
+    },
+    "CR07": {
+      "level": "hard",
+      "needed": 6,
+      "llm": [
+        3,
+        3,
+        3
+      ],
+      "rag": [
+        3,
+        3,
+        3
+      ],
+      "agent": [
+        3,
+        5,
+        2
+      ],
+      "title": "Never accept a login code twice",
+      "average_found": {
+        "llm": 3.0,
+        "rag": 3.0,
+        "agent": 3.3
+      }
+    },
+    "CR08": {
+      "level": "hard",
+      "needed": 6,
+      "llm": [
+        3,
+        4,
+        3
+      ],
+      "rag": [
+        4,
+        2,
+        4
+      ],
+      "agent": [
+        4,
+        4,
+        5
+      ],
+      "title": "Edit a Pushover integration",
+      "average_found": {
+        "llm": 3.3,
+        "rag": 3.3,
+        "agent": 4.3
+      }
+    },
+    "CR09": {
+      "level": "medium",
+      "needed": 7,
+      "llm": [
+        5,
+        5,
+        7
+      ],
+      "rag": [
+        6,
+        6,
+        6
+      ],
+      "agent": [
+        6,
+        6,
+        6
+      ],
+      "title": "Choose the urgency for Gotify alerts",
+      "average_found": {
+        "llm": 5.7,
+        "rag": 6.0,
+        "agent": 6.0
+      }
+    },
+    "CR10": {
+      "level": "easy",
+      "needed": 2,
+      "llm": [
+        0,
+        0,
+        0
+      ],
+      "rag": [
+        2,
+        2,
+        2
+      ],
+      "agent": [
+        1,
+        0,
+        0
+      ],
+      "title": "Missing reminders after a schedule change",
+      "average_found": {
+        "llm": 0.0,
+        "rag": 2.0,
+        "agent": 0.3
+      }
+    },
+    "CR11": {
+      "level": "easy",
+      "needed": 3,
+      "llm": [
+        0,
+        0,
+        0
+      ],
+      "rag": [
+        3,
+        2,
+        2
+      ],
+      "agent": [
+        1,
+        0,
+        0
+      ],
+      "title": "Reject capital letters in ping addresses",
+      "average_found": {
+        "llm": 0.0,
+        "rag": 2.3,
+        "agent": 0.3
+      }
+    },
+    "CR12": {
+      "level": "hard",
+      "needed": 8,
+      "llm": [
+        1,
+        2,
+        2
+      ],
+      "rag": [
+        4,
+        5,
+        4
+      ],
+      "agent": [
+        5,
+        5,
+        5
+      ],
+      "title": "Protect stored API keys",
+      "average_found": {
+        "llm": 1.7,
+        "rag": 4.3,
+        "agent": 5.0
+      }
+    }
+  },
+  "version_names": {
+    "llm": {
+      "name": "AI only",
+      "explain": "The AI sees the request and the list of file names. It never opens a file."
+    },
+    "rag": {
+      "name": "Search + AI",
+      "explain": "One automatic search picks 20 pieces of code. The AI answers once from them (rag)."
+    },
+    "agent": {
+      "name": "Agent",
+      "explain": "The AI decides what to search and open, step by step, and a reviewer step checks its work."
+    }
+  },
+  "overall_messages": [
+    {
+      "finding": "Search + AI found the most files: 70% against 59% for the agent, with about a quarter of the tokens.",
+      "so_what": "If you only need a quick list of files, a simple search is enough."
+    },
+    {
+      "finding": "The agent added the fewest wrong files (0.8 per request) and got 40 of 42 contract verdicts right, against 38 for Search + AI.",
+      "so_what": "The agent is the better choice for the contract decision, but its lead is small."
+    },
+    {
+      "finding": "No version found every file. The agent missed about 4 in 10.",
+      "so_what": "Treat the file list as a starting point. Ask a developer to confirm it before you tell the customer that a change is covered, most of all when you see the close call warning."
+    }
+  ],
+  "per_request_messages": [
+    {
+      "finding": "On 4 of the 5 hard requests, the agent found more files than Search + AI.",
+      "so_what": "Following the code step by step pays off when a change touches many places."
+    },
+    {
+      "finding": "On both easy requests (CR10 and CR11) the agent did much worse, and in 2 of 3 runs it found none of the files.",
+      "so_what": "A small request can still be missed. Check the file list with extra care when it is very short."
+    },
+    {
+      "finding": "The same request can give a different result in the next run. For CR05 the agent found 5, 2 and 5 of 5 files.",
+      "so_what": "If the result looks odd, run it again before you decide."
+    }
+  ],
+  "next_step": "Next version: start the agent from the search results, so that it gets the strength of both."
+}

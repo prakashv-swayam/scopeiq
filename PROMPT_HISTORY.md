@@ -393,4 +393,138 @@ Result: `53 passed in 3.81s` (exit code 0)
 
 ## Stage 4: Screen and failure test
 
+#### Prompt 16: Stage 4 Streamlit screen and failure test
+**Prompt text:** Read AGENTS.md, docs/ARCHITECTURE.md, investigator/graph.py, investigator/run_graph.py, investigator/memory.py and docs/results/stage3_summary.json. Build Stage 4: a clear Streamlit screen in app.py for a delivery manager who is not a developer.
+
+Limits: do not change the agent's prompts, tools, limits or logic. Do not open answer_key_DO_NOT_SHOW_AGENT/, build_key.py, healthchecks/ or .env. Use the existing graph and the existing runs/graph.sqlite and runs/memory.sqlite. Never show keys or tokens on the screen.
+
+1. Left side: "New request" with a list of the sample requests from agent_input/change_requests.json, or a box to type a request plus a list to choose which code snapshot to check it against. An Investigate button. Below it, "Waiting for you" (runs paused for an answer or an approval) and "Past runs", read from the saved runs. Clicking one opens it. Closing and reopening the app must not lose a waiting run.
+
+2. Live trail: while the agent works, show each step as it happens in plain words, for example "Searched the code for: timezone", "Opened hc/accounts/views.py", "Reviewer found 3 related files not opened, sent it back", "Looked up past decisions". Use the graph's own streamed events. Show the number of tool calls, tokens and seconds. If past decisions were looked up and something was found, show it in a clearly visible box with the earlier decision and reason.
+
+3. Result: at the top, the verdict in plain words (Covered, New work, Defect, Needs an answer, Question answered) with the reason. Next to it, the full text of every cited contract clause, read from contract/support_agreement.md, any broken assumptions, and a visible warning when close_call is true.
+
+4. Affected files: grouped by area, with "Must change" first and "Check only" folded away. For each file show the reason, the exact quote with its line number, and an icon saying the quote was found in the file. Show separately how many Application files count towards the 2-file limit. Show "Not checked" as its own list.
+
+5. Clarifying question: when the run waits for an answer, show the question, a text box and a Send answer button.
+
+6. Approval: when the run waits for approval, show the draft change request in an editable box, with three buttons: Approve and create GitHub issue, Save my edits and approve, Reject. Reject needs a reason. Say clearly before the buttons that approving creates a real GitHub issue. Disable the buttons after one click so no second issue is created. Afterwards show the issue link, or the saved reason.
+
+7. "Simulate a search failure" switch on the left, off by default: when on, search_code times out twice in that run, so the trail shows the failure, the retry and the recovery. Do this from outside the agent, for example by wrapping the tool when the app starts the run. If a small optional setting in investigator/ is unavoidable, it must be off by default and tell me exactly what you added.
+
+8. "Results" tab: read only docs/results/stage3_summary.json. Show the three versions side by side: files found, correct, F1, false alarms, verdicts right, tokens, seconds. Use one simple bar chart and one table of files found per request. State in words that rag found more files and the agent made fewer wrong claims, so the reader sees it is an honest result. Add: "12 past changes, 3 runs each, small test."
+
+9. "How it works" tab: a simple diagram of the steps (triage, investigate, reviewer, contract check, draft, human approval, GitHub issue, memory), saying which steps use the AI model and which are plain code.
+
+10. Look: clean, readable, wide layout, one accent colour, short sentences, no developer words where a simple word works. Handle errors with a friendly message, not a stack trace.
+
+11. Tests: the app starts without a model call using streamlit.testing.v1.AppTest; a waiting run is listed after a restart; a rejection without a reason is refused; approving twice creates one issue, using a fake issue function; the failure switch shows two failures and then a recovery, using a fake model. Tests must never create a real GitHub issue. Run all tests, including the test comparing graph.py with evaluate.py.
+
+12. Save this prompt in PROMPT_HISTORY.md. Do not run the agent with the real model and do not create a real issue. Finish with one message: the files you created or changed, anything changed in investigator/, the test summary line, and the exact command to start the app. Then stop.
+**What changed:**
+- Created `app.py` (Streamlit screen) and `app_backend.py` (saved-run listing, streamed trail, approval, and the outside search-failure wrap).
+- Added `tests/test_app.py` for start-up, waiting runs, reject-without-reason, one issue on double approve, and the failure switch.
+- No file in `investigator/` was changed. The failure switch wraps `search_code` from outside the agent and is off by default.
+**Errors, retries, follow-ups:** AppTest looks for `app.py` next to the test file, so the tests now pass the full path. The first start-up check also timed out at 20 seconds; the timeout was raised to 60 seconds. The real model was not run. No GitHub issue was created.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `58 passed in 17.03s` (exit code 0)
+**Screenshots:** none
+
+#### Prompt 17: improve Streamlit look, layout and live trail
+**Prompt text:** Improve the look, layout and live trail of the Streamlit app. Change only app.py, app_backend.py, tests/test_app.py and .streamlit/config.toml (and PROMPT_HISTORY.md for point 15). Do not change investigator/, evaluate.py, the agent's prompts or its results. Do not open the answer key, healthchecks/ or .env. Do not run the real model or create a real issue.
+
+FIX FIRST
+
+1. Live trail. While a run is live it shows empty lines such as "Used", "Used TriageResult", "Searched the code for:" and "Listed files matching:" with nothing after them. Find the cause first. The app probably shows partly streamed tool calls. Show a step only when its tool call is complete and has its arguments, show each step once, and never show internal names such as TriageResult, ImpactReport or CriticReview. The live trail must use the same wording as the saved trail, for example "Searched the code for: schedule".
+
+2. Failure switch. In a real run with the switch on, the trail showed at least four "Search failed: timed out" lines, but the switch must cause exactly two failures in the whole run. Find out whether the agent sent several searches at the same time and all of them failed, or whether the same failure is shown more than once. Fix the cause so that exactly two search calls fail in a run and each failure is shown once, also when several searches run at the same time. Show clearly each failure, that the agent searched again, and that the search recovered. Only say what really happened in the tool calls.
+
+3. Past decisions must not depend on the agent choosing to look. When a run is opened or finishes, app_backend.py must search runs/memory.sqlite itself with the existing search function in investigator/memory.py, using the request text. Do not send the result to the agent. Leave out the decision made on the run that is open. If a close match exists, show an amber box directly under the verdict: "You decided on a similar request before", with the earlier request, the decision, the date and the reason, and the label "Found by the app, not by the AI". Do not show weak matches: an unrelated request must show no box.
+
+LOOK AND LAYOUT
+
+4. Theme in .streamlit/config.toml: dark green left panel (#04342C, light text), light main area (#F6F8F7), white cards with a thin border and 12px corners, main colour #0F6E56. No red accent for tabs, switches or focus rings. Hide the Deploy button with toolbarMode. Reduce the empty space at the top of the page. All text must be easy to read in every state, including hover, focus, selected and disabled.
+
+5. Fixed header: the app name, the one-line description and the choices Investigate, Results and How it works stay visible at the top while the page scrolls. If st.tabs cannot do this well, use st.segmented_control inside a keyed container with sticky CSS. Content must not show through or slide under the header.
+
+6. Left panel, from top to bottom: New request, Waiting for you with a count, Past runs. Show each run as a card with a short readable title and a second line with the request ID, date and time, and status. Never show run IDs like S1-20261226-212141 as the title. For sample requests use a short fixed title made from the request text, such as "Move the time zone setting". For typed requests use the first words. Show only the newest waiting run for each request and put the others behind "Show older runs". Keep the New request form folded when a run is open.
+
+7. Clear match: the selected card stays highlighted on the left with a light background, dark text and a green left edge. The main area starts with the same title, request ID, date and a status label (Waiting for your answer, Waiting for approval, Approved, Rejected, Answered), followed by the customer's full request in a quote box. Clicking a card always switches to Investigate and shows the top of that run.
+
+8. Order in the main area:
+   a. Title, status and request.
+   b. Progress steps in one row: Understood, Investigated, Reviewed, Contract checked, Your decision, with finished steps ticked and the current one highlighted.
+   c. A large coloured verdict box: green for Covered, orange for New work, blue for Defect, grey for Needs an answer and Question answered. Include the reason. Put the close call warning directly under it, then the past decision box from point 3.
+   d. Four number cards: files that must change, Application files against the limit of 2, checks made, time in seconds. Show tokens as a small caption with thousands separators.
+   e. Contract clauses as a bordered table: clause number, full text.
+   f. Affected files: one bordered card per file with the path, a small area label, the reason, the quote with its line number, and "Quote found in the file". Two cards per row on a wide screen. Check only stays folded, with a count.
+   g. Open questions: only the real sentences from not_verified. Put plain area names such as "API", "tests" or "templates" in a folded section called "General reminders from the reviewer". Do not change the saved data.
+   h. Your decision.
+   i. "How the agent got here": the trail, folded for finished runs with a count of steps, open while a run is live. Show it as numbered steps with a small icon for search, open file, reviewer, memory, failure and retry. Failures and retries must stand out in amber.
+
+9. Your decision: draft in a tall editable box. Approve and create GitHub issue is the solid green main button. Save my edits and approve is an outlined button. Reject is an outlined red button, and its reason box appears next to it. Keep the warning that approving creates a real GitHub issue, and keep the protection against a second issue.
+
+10. Results: replace the three text columns with one bordered HTML table with a dark green heading row and white text. Rows: real files found, predictions that were right, F1 with a short plain explanation, wrong extra files per request, contract verdicts right, broken assumptions found, files fixed later that were found, tokens per run, seconds per request. Columns: llm, rag, agent. Highlight the best value in each row and highlight ties equally. Use thousands separators. Remove the bar chart. Below it show a second bordered table with one row per request: ID, level, files needed, and the files found in each of the 3 runs for each version. Above the tables write in two short sentences what we learned: rag found more files with fewer tokens; the agent made fewer wrong extra claims and got slightly more contract verdicts right. Then "12 past changes, 3 runs each, small test." Do not write that the result is honest.
+
+11. Start page when no run is open: three cards that explain the steps (1 Describe the change, 2 The agent investigates the code and the contract, 3 You decide) and three sample requests as buttons that fill in the form. They must not start a run.
+
+12. How it works: draw the steps as connected cards in order, with a label on each: "Uses AI" or "Plain code" or "You". Show the loop from the reviewer back to the investigator, and memory and GitHub as side boxes.
+
+13. Escape all text that comes from requests, code quotes, saved decisions or the model before putting it into HTML.
+
+FINISH
+
+14. Tests: a streamed run with split tool call pieces gives no empty lines, no repeated lines and no internal names; with four searches at the same time and the failure switch on, exactly two fail, each is shown once, and the recovery is shown after them; a rejected request investigated again shows the earlier reason; an unrelated request shows no past decision box; a run does not show its own decision; the selected run's title appears in the main area; run IDs are not used as titles; the results table contains the numbers from docs/results/stage3_summary.json; area names are separated from real open questions; HTML in a request is shown as text and not run. Keep all earlier tests. Run all tests.
+
+15. Save this prompt in PROMPT_HISTORY.md. Finish with one message: files changed, the cause of the empty trail lines, the cause of the extra failures, the test summary line, and anything you could not do. Then stop.
+**What changed:**
+- Updated `app.py` and `app_backend.py` for a cleaner layout, a complete live trail, an app-side past-decision lookup, and a locked two-failure search switch.
+- Added `.streamlit/config.toml` for the dark green sidebar and light main area.
+- Extended `tests/test_app.py` for split tool-call pieces, four parallel searches, past decisions, titles, results numbers, open questions and HTML escaping.
+**Errors, retries, follow-ups:** The empty trail lines came from showing partly streamed tool calls and internal structured-output names before the arguments were complete. The extra failures came from several searches running at the same time while the failure counter was not locked, so more than two searches could fail. The real model was not run. No GitHub issue was created.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `68 passed in 20.24s` (exit code 0)
+**Screenshots:** none
+
+#### Prompt 18: second round of screen changes after user review
+**Prompt text:** Second round of screen changes after a user review. Change only app.py, app_backend.py, tests/test_app.py and PROMPT_HISTORY.md. docs/how_it_works.svg and docs/results/stage3_summary.json were just updated by me: read them, do not edit them. Do not change investigator/ or evaluate.py. Do not open the answer key, healthchecks/ or .env. Do not run the real model or create a real issue.
+
+1. Order of the pages: How it works, Investigate, Results. The app opens on How it works. Clicking a run or New request always switches to Investigate.
+
+2. How it works: remove all cards and the "Loop" and "Side boxes" lines. Show one sentence, "This app reads a customer's change request, checks what it would touch in the code and whether the contract covers it, and leaves the decision to you.", then docs/how_it_works.svg at full width, then a green button "Start a new request" that opens the form in Investigate.
+
+3. Investigate with no run open: remove the "Start here" cards and the "Sample requests" section. Move the whole New request form from the left panel to the main area, as three numbered steps in one card:
+   Step 1 "Choose the request": a choice between "Pick an example" and "Write my own". Under "Pick an example" write "Real past changes of an open-source product, so you can try the app without writing anything.", show a list of titles, and show the customer's full text under it. Under "Write my own" show a text box with a helpful example as placeholder.
+   Step 2 "Choose the version of the code": explain "The agent reads a copy of the product's code from one point in time." For an example, set it automatically and say "Set automatically for this example". For an own request, show the list with the title and ID.
+   Step 3 "Start": the solid green Investigate button, with the text "Takes about 1 to 2 minutes. You will see every step. Nothing is created until you approve."
+   The button stays inactive until steps 1 and 2 are complete, with one line saying what is missing. Put "Simulate a search failure" in a folded section "Demo options" with one line explaining it.
+   After the click, replace the form with the live run.
+
+4. Left panel: a "+ New request" button at the top, then "Waiting for you", then "Past runs". The whole run card is one clickable button: title in bold, second line with ID, date and status. Remove the separate Open buttons. The count shows only the runs in the list, not the hidden older ones. The selected card is clearly highlighted.
+
+5. Fixed titles for the known requests, used everywhere (cards, headings, lists): P1 "Limit very long schedules", P2 "Show the downtime in Telegram messages", P3 "Move the time zone setting", S1 "Confusing alerts for the night team", S2 "How long is the history kept?". For CR01 to CR12 use the "title" from docs/results/stage3_summary.json. For any other request use the start of its text, cut at a whole word, with "...".
+
+6. Results. Take all texts and numbers from docs/results/stage3_summary.json:
+   a. Heading "Which version should you use for what?" and the line "12 past changes, 3 runs each. A small test."
+   b. Three small cards that explain the versions, from version_names. Use these names in all tables, with llm, rag or agent in small text under them.
+   c. "Overall": overall_messages as a numbered list in cards. Each has the finding in bold and under it "What this means for you:" with so_what. Then the overall table.
+   d. "Request by request": per_request_messages in the same style. Then one table with ID, title, level, files needed and the average files found for each version. Highlight the best version in each row, and ties equally. Put the numbers of the 3 single runs in a folded section below.
+   e. At the end a box with next_step.
+   No loose sentences on the page.
+
+7. Header and width: remove the thin line and the empty space above the app name. The content area uses the full width up to 1250px and starts close to the left panel. Header, page choices and content line up on the same left edge. The header stays fixed while scrolling and content does not show through it. Make the page choices larger, and the selected one solid green with white text.
+
+8. All cards in the same row have the same height.
+
+9. Tests: the app opens on How it works; Investigate shows the three steps and no "Start here"; the button is inactive with an empty request and active with an example; the form is not in the left panel; the known titles are used; the count matches the visible cards; every finding and so_what text from the JSON file appears in Results; no text "Loop:" or "Side boxes:" exists. Update old tests that expect the earlier layout, but do not remove tests about safety, failures, memory or duplicate issues. Run all tests.
+
+10. Save this prompt in PROMPT_HISTORY.md. Finish with one message: files changed, the test summary line, and anything you could not do. Then stop.
+**What changed:**
+- Updated `app.py` and `app_backend.py` for the new page order, How it works diagram, three-step Investigate form, clickable run cards, fixed titles, and Results texts from the summary JSON.
+- Updated `tests/test_app.py` for the new layout and kept the safety, failure, memory and duplicate-issue tests.
+**Errors, retries, follow-ups:** none. The real model was not run. No GitHub issue was created. `docs/how_it_works.svg` and `docs/results/stage3_summary.json` were read and not edited.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `74 passed in 16.03s` (exit code 0)
+**Screenshots:** none
+
 ## Stage 5: Submission
