@@ -444,9 +444,9 @@ def _run_group(
 
 def _header() -> str:
     with st.container(key="app_header"):
-        st.title("Change Impact Investigator", anchor=False)
+        st.title("ScopeIQ", anchor=False)
         st.markdown(
-            '<p class="app-line">See what a customer request would change, whether the contract covers it, '
+            '<p class="app-line"><strong>The agentic change impact investigator.</strong> See what a customer request would change, whether the contract covers it, '
             "and approve the draft.</p>",
             unsafe_allow_html=True,
         )
@@ -1129,7 +1129,7 @@ def _how_tab() -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Change Impact Investigator", layout="wide")
+    st.set_page_config(page_title="ScopeIQ", layout="wide")
     try:
         if "page" not in st.session_state:
             st.session_state["page"] = "How it works"

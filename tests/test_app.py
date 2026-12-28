@@ -111,7 +111,8 @@ def test_app_starts_without_model_call(monkeypatch: Any) -> None:
     app.run()
     assert not app.exception
     text = " ".join(str(item.value) for item in app.title)
-    assert "Change Impact Investigator" in text or app.title
+    assert [item.value for item in app.title] == ["ScopeIQ"]
+    assert any("The agentic change impact investigator." in str(item.value) for item in app.markdown)
 
 
 def test_waiting_run_listed_after_restart(tmp_path: Path, monkeypatch: Any) -> None:
