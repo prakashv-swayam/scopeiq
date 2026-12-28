@@ -13,7 +13,7 @@ buttonRadius = "12px"
 backgroundColor = "#04342C"
 secondaryBackgroundColor = "#0A4A3E"
 textColor = "#F4F7F6"
-primaryColor = "#8FCBB8"
+primaryColor = "#E1F5EE"
 borderColor = "#1F5A4C"
 
 [client]

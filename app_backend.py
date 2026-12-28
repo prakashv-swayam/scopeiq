@@ -8,7 +8,7 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -69,6 +69,10 @@ AREA_REMINDERS = {
     "background commands",
 }
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9]+-\d{8}-\d{6}$")
+LIST_SAVED_RUNS_CALLS = 0
+_GRAPH_LOCK = threading.Lock()
+_GRAPH_CONN: sqlite3.Connection | None = None
+_GRAPH_CONN_PATH: str | None = None
 DECISION_LINE = re.compile(
     r"^(?P<created>.+?): (?P<request>.*) \| files=(?P<files>.*) \| verdict=(?P<verdict>.*) \| "
     r"human=(?P<human>.*) \| reason=(?P<reason>.*)$"
@@ -110,9 +114,7 @@ def load_sample_requests() -> list[dict[str, str]]:
 
 
 def snapshot_ids() -> list[str]:
-    if not SNAPSHOTS.is_dir():
-        return []
-    return sorted(path.name for path in SNAPSHOTS.iterdir() if path.is_dir())
+    return [row["id"] for row in load_sample_requests() if row.get("id")]
 
 
 def snapshot_dir(snapshot_id: str) -> Path:
@@ -187,11 +189,46 @@ def clause_texts(numbers: list[str]) -> list[tuple[str, str]]:
             if needle in line:
                 cleaned = line.strip().lstrip("- ").strip()
                 cleaned = cleaned.replace("**", "")
+                if cleaned.startswith(str(number)):
+                    cleaned = cleaned[len(str(number)) :].lstrip(" .:)-")
                 found.append((number, cleaned))
                 break
         else:
             found.append((number, f"Clause {number} was cited, but its text was not found."))
     return found
+
+
+def deciding_clause(scope: dict[str, Any], state: dict[str, Any] | None = None) -> str:
+    """Return the clause that decided the verdict, or empty if plain code cannot tell."""
+    state = state or {}
+    verdict = str(scope.get("verdict") or "")
+    clauses = [str(item) for item in (scope.get("clauses") or [])]
+    db = str(state.get("database_change") or "unsure").strip().lower()
+    count = count_application_files(list(state.get("impacts") or []))
+    covered_by_allowance = count <= 2 and db == "no"
+    if verdict == "in_scope" and "2.4" in clauses and covered_by_allowance:
+        return "2.4"
+    if verdict == "defect":
+        if "2.1" in clauses:
+            return "2.1"
+        if "1.2" in clauses:
+            return "1.2"
+        return ""
+    if verdict == "new_work":
+        exclusions = [item for item in clauses if item.startswith("4.")]
+        if len(exclusions) == 1:
+            return exclusions[0]
+        if not exclusions and "2.3" in clauses:
+            return "2.3"
+        return ""
+    if verdict == "in_scope":
+        included = [item for item in clauses if item.startswith("3.")]
+        if len(included) == 1:
+            return included[0]
+        if not included and "2.2" in clauses:
+            return "2.2"
+        return ""
+    return ""
 
 
 def assumption_texts(numbers: list[str]) -> list[tuple[str, str]]:
@@ -241,16 +278,43 @@ def _connect(db_path: Path) -> sqlite3.Connection:
     return sqlite3.connect(db_path, check_same_thread=False)
 
 
+def shared_graph_connection() -> sqlite3.Connection:
+    global _GRAPH_CONN, _GRAPH_CONN_PATH
+    path = graph_db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = str(path)
+    if _GRAPH_CONN is None or _GRAPH_CONN_PATH != key:
+        if _GRAPH_CONN is not None:
+            try:
+                _GRAPH_CONN.close()
+            except sqlite3.Error:
+                pass
+        _GRAPH_CONN = _connect(path)
+        _GRAPH_CONN_PATH = key
+    return _GRAPH_CONN
+
+
+def cache_stamp() -> tuple[str, int, int, str, int]:
+    def mtime(path: Path) -> int:
+        try:
+            return path.stat().st_mtime_ns
+        except OSError:
+            return 0
+
+    graph = graph_db_path()
+    wal = Path(str(graph) + "-wal")
+    memory = memory_db_path()
+    return (str(graph), mtime(graph), mtime(wal), str(memory), mtime(memory))
+
+
 def _thread_ids(db_path: Path) -> list[str]:
     if not db_path.is_file():
         return []
-    conn = sqlite3.connect(db_path)
+    conn = shared_graph_connection()
     try:
         rows = conn.execute("SELECT DISTINCT thread_id FROM checkpoints").fetchall()
     except sqlite3.Error:
         return []
-    finally:
-        conn.close()
     return [str(row[0]) for row in rows if row and row[0]]
 
 
@@ -277,6 +341,10 @@ def _json_meta(thread_id: str, request_id: str) -> dict[str, Any]:
             except Exception:
                 return {}
     return {}
+
+
+def card_when(when: str) -> str:
+    return re.sub(r"(\d{1,2} [A-Za-z]{3}) \d{4},", r"\1,", str(when or ""))
 
 
 def run_when(row: dict[str, Any]) -> str:
@@ -318,52 +386,66 @@ def status_label(row: dict[str, Any]) -> str:
     return "Finished"
 
 
+def _row_from_graph(graph: Any, thread_id: str, full: bool) -> dict[str, Any] | None:
+    snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
+    values = dict(snapshot.values or {})
+    if not values:
+        return None
+    pause = _pause_from_snapshot(snapshot)
+    request_id = str(values.get("request_id") or "")
+    request = str(values.get("request") or "")
+    row: dict[str, Any] = {
+        "thread_id": thread_id,
+        "request_id": request_id,
+        "run_id": str(values.get("run_id") or thread_id),
+        "request": request,
+        "title": short_title(request, request_id),
+        "status": "paused" if pause else "finished",
+        "pause": pause,
+        "state": values if full else {},
+    }
+    if full:
+        meta = _json_meta(thread_id, request_id)
+        tokens = values.get("tokens") or {}
+        row["seconds"] = meta.get("seconds")
+        row["tool_calls"] = len(values.get("tool_log") or [])
+        row["input_tokens"] = meta.get("input_tokens") or tokens.get("input_tokens") or tokens.get("input") or 0
+        row["output_tokens"] = meta.get("output_tokens") or tokens.get("output_tokens") or tokens.get("output") or 0
+        row["state"] = values
+    label_row = dict(row)
+    label_row["state"] = values
+    row["status_label"] = status_label(label_row)
+    when_row = dict(row)
+    when_row["state"] = values
+    row["when"] = run_when(when_row)
+    return row
+
+
 def load_run(thread_id: str) -> dict[str, Any] | None:
     db_path = graph_db_path()
     if not db_path.is_file():
         return None
-    conn = _connect(db_path)
-    try:
-        graph = build_graph(ListingModel(), SqliteSaver(conn))
-        snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
-        values = dict(snapshot.values or {})
-        if not values:
-            return None
-        pause = _pause_from_snapshot(snapshot)
-        request_id = str(values.get("request_id") or "")
-        meta = _json_meta(thread_id, request_id)
-        tokens = values.get("tokens") or {}
-        request = str(values.get("request") or "")
-        row = {
-            "thread_id": thread_id,
-            "request_id": request_id,
-            "run_id": str(values.get("run_id") or thread_id),
-            "request": request,
-            "title": short_title(request, request_id),
-            "status": "paused" if pause else "finished",
-            "pause": pause,
-            "state": values,
-            "seconds": meta.get("seconds"),
-            "tool_calls": len(values.get("tool_log") or []),
-            "input_tokens": meta.get("input_tokens") or tokens.get("input_tokens") or tokens.get("input") or 0,
-            "output_tokens": meta.get("output_tokens") or tokens.get("output_tokens") or tokens.get("output") or 0,
-        }
-        row["status_label"] = status_label(row)
-        row["when"] = run_when(row)
-        return row
-    finally:
-        conn.close()
+    with _GRAPH_LOCK:
+        graph = build_graph(ListingModel(), SqliteSaver(shared_graph_connection()))
+        return _row_from_graph(graph, thread_id, full=True)
 
 
 def list_saved_runs() -> list[dict[str, Any]]:
+    global LIST_SAVED_RUNS_CALLS
+    LIST_SAVED_RUNS_CALLS += 1
+    db_path = graph_db_path()
+    if not db_path.is_file():
+        return []
     found: list[dict[str, Any]] = []
-    for thread_id in _thread_ids(graph_db_path()):
-        try:
-            row = load_run(thread_id)
-        except Exception:
-            continue
-        if row:
-            found.append(row)
+    with _GRAPH_LOCK:
+        graph = build_graph(ListingModel(), SqliteSaver(shared_graph_connection()))
+        for thread_id in _thread_ids(db_path):
+            try:
+                row = _row_from_graph(graph, thread_id, full=False)
+            except Exception:
+                continue
+            if row:
+                found.append(row)
     found.sort(key=lambda row: str(row.get("run_id") or row.get("thread_id") or ""), reverse=True)
     return found
 
@@ -407,6 +489,38 @@ def parse_decision_hits(raw: str) -> list[dict[str, str]]:
             continue
         hits.append({key: match.group(key) for key in ("created", "request", "files", "verdict", "human", "reason")})
     return hits
+
+
+def format_decision_stamp(raw: str) -> str:
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    try:
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    local = stamp.astimezone()
+    return f"{local.day} {local.strftime('%b %Y, %H:%M')}"
+
+
+def format_decision_day(raw: str) -> str:
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    try:
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    local = stamp.astimezone()
+    return f"{local.day} {local.strftime('%b')}"
+
+
+def decision_action_words(human: str) -> str:
+    return {"reject": "Rejected", "approve": "Approved", "edit": "Edited"}.get(str(human or ""), str(human or "Decided"))
 
 
 def similar_past_decisions(request: str, current: dict[str, Any] | None = None) -> list[dict[str, str]]:
@@ -566,8 +680,8 @@ class LiveTrail:
             return
         self._seen_results.add(result_key)
         content = msg.content if isinstance(getattr(msg, "content", ""), str) else str(getattr(msg, "content", ""))
-        lower = content.lower()
-        failed = "timed out" in lower or "timeout" in lower or lower.startswith("tool error")
+        status = str(getattr(msg, "status", "") or "")
+        failed = is_real_search_error(content, status)
         if name == "search_code" and failed:
             self._search_failures += 1
             self.add("failure", "Search failed: timed out")
@@ -661,18 +775,39 @@ def plain_saved_event(event: dict[str, Any]) -> str | None:
     return None
 
 
+def is_real_search_error(content: str, status: str = "") -> bool:
+    """A search failed only when the tool itself returned an error."""
+    text = (content or "").strip()
+    if not text.lower().startswith("tool error"):
+        return False
+    if status and status != "error":
+        return False
+    return True
+
+
 def saved_trail_steps(state: dict[str, Any]) -> list[dict[str, str]]:
     trail = LiveTrail()
     failures = 0
     recovered = False
     searched_again = False
+    pending_finished: str | None = None
+
+    def flush_finished() -> None:
+        nonlocal pending_finished
+        if pending_finished:
+            trail.add("step", pending_finished)
+            pending_finished = None
+
     for event in state.get("trail") or []:
         if not isinstance(event, dict):
             continue
         tool = str(event.get("tool") or "")
         result = str(event.get("result") or "")
         line = plain_saved_event(event)
-        if tool == "search_code" and ("timed out" in result.lower() or "timeout" in result.lower() or result.lower().startswith("tool error")):
+        if not tool and str(event.get("step") or "") == "investigate":
+            pending_finished = line or "Finished looking through the code"
+            continue
+        if tool == "search_code" and is_real_search_error(result):
             if line:
                 trail.add("search", line)
             failures += 1
@@ -681,18 +816,23 @@ def saved_trail_steps(state: dict[str, Any]) -> list[dict[str, str]]:
         if tool == "search_code" and failures and not searched_again:
             trail.add("retry", "The agent searched again")
             searched_again = True
-        if line:
-            kind = "reviewer" if event.get("step") == "critic" else "search" if tool == "search_code" else "file" if tool == "read_file" else "memory" if tool in {"past_decisions", ""} and event.get("step") == "save_decision" else "step"
-            if tool == "read_file":
-                kind = "file"
-            elif tool in {"search_code", "list_files", "search_docs"}:
+        if tool:
+            if line:
                 kind = "search"
-            elif tool == "past_decisions":
-                kind = "memory"
+                if tool == "read_file":
+                    kind = "file"
+                elif tool == "past_decisions":
+                    kind = "memory"
+                trail.add(kind, line)
+            if tool == "search_code" and failures >= 2 and not recovered and not is_real_search_error(result):
+                trail.add("retry", "Search recovered")
+                recovered = True
+            continue
+        flush_finished()
+        if line:
+            kind = "reviewer" if event.get("step") == "critic" else "memory" if event.get("step") == "save_decision" else "step"
             trail.add(kind, line)
-        if tool == "search_code" and failures >= 2 and not recovered and "timed out" not in result.lower():
-            trail.add("retry", "Search recovered")
-            recovered = True
+    flush_finished()
     return trail.steps
 
 
@@ -822,9 +962,8 @@ def start_run(
     meter = RunMeter()
     started = time.perf_counter()
     trail = LiveTrail()
-    conn = _connect(graph_db_path())
-    try:
-        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
+    with _GRAPH_LOCK:
+        graph = build_graph(model, SqliteSaver(shared_graph_connection()), issue_fn=issue_fn, meter=meter)
         config = {"configurable": {"thread_id": thread_id}}
         payload_in = {
             "request_id": request_id,
@@ -849,8 +988,6 @@ def start_run(
             ):
                 handle_stream_chunk(chunk, trail, on_event)
         return _collect_after_stream(graph, config, meter, started, trail, request_id, thread_id)
-    finally:
-        conn.close()
 
 
 def resume_run(
@@ -872,9 +1009,8 @@ def resume_run(
     meter = RunMeter()
     started = time.perf_counter()
     trail = LiveTrail()
-    conn = _connect(graph_db_path())
-    try:
-        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
+    with _GRAPH_LOCK:
+        graph = build_graph(model, SqliteSaver(shared_graph_connection()), issue_fn=issue_fn, meter=meter)
         config = {"configurable": {"thread_id": thread_id}}
         for chunk in graph.stream(
             Command(resume=payload),
@@ -885,8 +1021,6 @@ def resume_run(
             handle_stream_chunk(chunk, trail, on_event)
         request_id = str((current.get("state") or {}).get("request_id") or current.get("request_id") or "")
         return _collect_after_stream(graph, config, meter, started, trail, request_id, thread_id)
-    finally:
-        conn.close()
 
 
 def load_results_summary() -> dict[str, Any]:
@@ -1043,6 +1177,90 @@ def results_tables_html(data: dict[str, Any] | None = None) -> str:
     return first + second + third
 
 
+def must_change_files(impacts: list[dict[str, Any]]) -> list[str]:
+    files: list[str] = []
+    seen: set[str] = set()
+    for item in impacts:
+        if str(item.get("change_needed") or "must_change") != "must_change":
+            continue
+        path = str(item.get("file") or "").strip()
+        if path and path not in seen:
+            seen.add(path)
+            files.append(path)
+    return files
+
+
+def developer_message(row: dict[str, Any]) -> str:
+    state = row.get("state") or {}
+    title = str(row.get("title") or short_title(str(row.get("request") or ""), str(row.get("request_id") or "")))
+    request = str(row.get("request") or "")
+    files = must_change_files(list(state.get("impacts") or []))
+    questions, _reminders = split_open_questions(list(state.get("not_verified") or []))
+    lines = [f"Title: {title}", f"Request: {request}", "Files:"]
+    lines.extend([f"- {path}" for path in files] or ["- none"])
+    lines.append("Open questions:")
+    lines.extend([f"- {item}" for item in questions] or ["- none"])
+    lines.append("Is anything missing from this list?")
+    return "\n".join(lines)
+
+
+def finished_detail(row: dict[str, Any]) -> str:
+    state = row.get("state") or {}
+    issue = state.get("issue") or {}
+    decision = state.get("decision") or {}
+    if issue.get("url"):
+        return str(issue.get("url") or "")
+    if str(decision.get("action") or "") == "reject":
+        return str(decision.get("reason") or "")
+    if state.get("answer"):
+        return str(state.get("answer") or "")
+    return ""
+
+
+def need_to_do_text(row: dict[str, Any]) -> str:
+    label = str(row.get("status_label") or status_label(row))
+    if label == "Waiting for approval":
+        return "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes."
+    if label == "Waiting for your answer":
+        return "The request is not clear enough. Answer the question below and the agent will continue."
+    if label in {"Approved", "Rejected", "Answered"}:
+        return "This one is finished. Nothing to do."
+    return ""
+
+
+def suggested_next_step(row: dict[str, Any], hits: list[dict[str, str]] | None = None) -> tuple[str, str]:
+    state = row.get("state") or {}
+    pause = row.get("pause") if isinstance(row.get("pause"), dict) else {}
+    scope = state.get("scope") or pause.get("scope") or {}
+    close_call = str(scope.get("close_call") or state.get("close_call") or "") == "true"
+    hits = hits if hits is not None else similar_past_decisions(str(row.get("request") or ""), row)
+    rejected = next((hit for hit in hits if str(hit.get("human") or "") == "reject"), None)
+    questions, _reminders = split_open_questions(list(state.get("not_verified") or []))
+    verdict = str(scope.get("verdict") or "")
+    if close_call or rejected:
+        reasons: list[str] = []
+        if close_call:
+            reasons.append("This is a close call")
+        if rejected:
+            day = format_decision_day(str(rejected.get("created") or ""))
+            reasons.append(f"you rejected a similar request on {day}" if day else "you rejected a similar request")
+        why = reasons[0] if len(reasons) == 1 else f"{reasons[0]}, and {reasons[1]}"
+        if why and not why.endswith("."):
+            why += "."
+        if why:
+            why = why[0].upper() + why[1:]
+        return "Ask a developer to confirm the file list before you approve.", why
+    if questions:
+        return "Send the open questions to a developer, then decide.", ""
+    if verdict == "new_work":
+        return "Check the draft, then approve it to start the change request.", ""
+    if verdict == "in_scope":
+        return "Check the file list, then approve it.", ""
+    if verdict == "defect":
+        return "Check the draft, then approve it so the fix can start.", ""
+    return "", ""
+
+
 def how_it_works_svg() -> str:
     return HOW_SVG_PATH.read_text(encoding="utf-8")
 
@@ -1050,3 +1268,78 @@ def how_it_works_svg() -> str:
 def visible_waiting_runs() -> list[dict[str, Any]]:
     newest, _older = newest_and_older(waiting_runs())
     return newest
+
+
+def answer_runs() -> list[dict[str, Any]]:
+    return [row for row in waiting_runs() if (row.get("pause") or {}).get("kind") == "clarify"]
+
+
+def decision_runs() -> list[dict[str, Any]]:
+    return [row for row in waiting_runs() if (row.get("pause") or {}).get("kind") != "clarify"]
+
+
+def newest_thread_ids(rows: list[dict[str, Any]] | None = None) -> set[str]:
+    found = rows if rows is not None else list_saved_runs()
+    seen: set[str] = set()
+    ids: set[str] = set()
+    for row in found:
+        key = str(row.get("request_id") or row.get("request") or row.get("thread_id"))
+        if key in seen:
+            continue
+        seen.add(key)
+        ids.add(str(row.get("thread_id")))
+    return ids
+
+
+def older_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    found = rows if rows is not None else list_saved_runs()
+    newest = newest_thread_ids(found)
+    return [row for row in found if str(row.get("thread_id")) not in newest]
+
+
+def visible_answer_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    found = rows if rows is not None else list_saved_runs()
+    newest = newest_thread_ids(found)
+    return [
+        row
+        for row in found
+        if str(row.get("thread_id")) in newest and (row.get("pause") or {}).get("kind") == "clarify"
+    ]
+
+
+def visible_decision_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    found = rows if rows is not None else list_saved_runs()
+    newest = newest_thread_ids(found)
+    return [
+        row
+        for row in found
+        if str(row.get("thread_id")) in newest
+        and row.get("status") == "paused"
+        and (row.get("pause") or {}).get("kind") != "clarify"
+    ]
+
+
+def visible_past_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    found = rows if rows is not None else list_saved_runs()
+    newest = newest_thread_ids(found)
+    return [row for row in found if str(row.get("thread_id")) in newest and row.get("status") != "paused"]
+
+
+def runs_for_request(request_id: str, rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    wanted = (request_id or "").strip()
+    found = rows if rows is not None else list_saved_runs()
+    return [row for row in found if str(row.get("request_id") or "") == wanted]
+
+
+def newest_run_for_request(request_id: str, rows: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    found = runs_for_request(request_id, rows)
+    return found[0] if found else None
+
+
+def received_request_state(request_id: str, rows: list[dict[str, Any]] | None = None) -> str:
+    row = newest_run_for_request(request_id, rows)
+    if not row:
+        return "not investigated yet"
+    if row.get("status") == "paused":
+        return "needs your decision"
+    return "decided"

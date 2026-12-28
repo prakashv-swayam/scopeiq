@@ -1,27 +1,38 @@
 from __future__ import annotations
 
+import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
-from langchain_core.messages import AIMessage, AIMessageChunk
+from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
+from langgraph.checkpoint.sqlite import SqliteSaver
 from streamlit.testing.v1 import AppTest
 
+import app_backend
 from app_backend import (
     LiveTrail,
+    developer_message,
     escape_html,
     handle_stream_chunk,
     load_results_summary,
+    load_run,
     looks_like_run_id,
+    need_to_do_text,
     results_tables_html,
     resume_run,
+    saved_trail_steps,
     short_title,
     similar_past_decisions,
     split_open_questions,
     start_run,
+    suggested_next_step,
     waiting_runs,
 )
+from investigator.graph import build_graph
 from investigator.memory import save_decision
-from tests.test_graph import GraphFakeModel, QUOTE, _evidence_and_report, _happy_structured, _project
+from investigator.schemas import TriageResult
+from tests.test_graph import GraphFakeModel, QUOTE, _evidence_and_report, _happy_structured, _project, _start_state
 
 APP_PATH = Path(__file__).resolve().parent.parent / "app.py"
 
@@ -330,6 +341,13 @@ def _page_text(app: AppTest) -> str:
     bits += [str(item.value) for item in app.text]
     bits += [str(btn.label) for btn in app.button]
     bits += [str(btn.label) for btn in app.sidebar.button]
+    bits += [str(item.label) for item in app.expander]
+    bits += [str(item.value) for item in app.code]
+    bits += [str(item.value) for item in app.sidebar.markdown]
+    bits += [str(item.value) for item in app.sidebar.caption]
+    bits += [str(item.label) for item in app.radio]
+    bits += [str(item.label) for item in app.selectbox]
+    bits += [str(item.label) for item in app.toggle]
     return " ".join(bits)
 
 
@@ -342,8 +360,8 @@ def test_app_opens_on_how_it_works(monkeypatch: Any) -> None:
     app.run()
     assert not app.exception
     text = _page_text(app)
-    assert "This app reads a customer's change request" in text
-    assert "Start a new request" in text
+    assert "This app reads a customer request" in text
+    assert "Investigate a customer request" in text
     assert "Loop:" not in text
     assert "Side boxes:" not in text
 
@@ -358,26 +376,29 @@ def test_investigate_shows_three_steps_not_start_here(monkeypatch: Any) -> None:
     text = _page_text(app)
     assert "Step 1" in text
     assert "Step 2" in text
-    assert "Step 3" in text
-    assert "Start here" not in text
+    assert "Investigate a customer request" in text
+    assert "Start here when a customer sends something new." in text
+    assert "Request source" not in text
     sidebar = " ".join(str(btn.label) for btn in app.sidebar.button)
     sidebar += " ".join(str(item.value) for item in app.sidebar.markdown)
     assert "Step 1" not in sidebar
-    assert "Investigate" not in sidebar
+    assert "Choose from the requests received" not in sidebar
 
 
 def test_investigate_button_inactive_until_request_ready() -> None:
     app = AppTest.from_file(str(APP_PATH), default_timeout=60)
     app.session_state["page"] = "Investigate"
-    app.session_state["request_mode"] = "Write my own"
+    app.session_state["request_mode"] = "Add a new one"
     app.run()
-    buttons = [btn for btn in app.button if str(btn.label) == "Investigate"]
+    buttons = [btn for btn in app.button if str(btn.label) == "Start the investigation"]
     assert buttons
     assert buttons[0].disabled
-    app.session_state["request_mode"] = "Pick an example"
-    app.session_state["example_choice"] = short_title("", "P1")
+    app.session_state["request_mode"] = "Choose from the requests received"
     app.run()
-    buttons = [btn for btn in app.button if str(btn.label) == "Investigate"]
+    labels = [str(item) for item in app.selectbox[0].options]
+    chosen = next(label for label in labels if label.startswith("P1 "))
+    app.selectbox[0].set_value(chosen).run()
+    buttons = [btn for btn in app.button if str(btn.label) == "Start the investigation"]
     assert buttons
     assert not buttons[0].disabled
 
@@ -399,14 +420,15 @@ def test_waiting_count_matches_visible_cards(tmp_path: Path, monkeypatch: Any) -
     labels = [str(btn.label) for btn in app.sidebar.button]
     visible = [label for label in labels if "T1" in label or short_title("Limit the description") in label]
     heading = " ".join(str(item.value) for item in app.sidebar.markdown)
-    assert f"Waiting for you ({len(visible)})" in heading or "Waiting for you (1)" in heading
+    heading += " ".join(str(item.value) for item in app.sidebar.caption)
+    assert f"Needs your decision ({len(visible)})" in heading or "Needs your decision (1)" in heading
     assert paused["thread_id"]
 
 
 def test_results_show_every_finding_and_so_what() -> None:
     data = load_results_summary()
     app = AppTest.from_file(str(APP_PATH), default_timeout=60)
-    app.session_state["page"] = "Results"
+    app.session_state["page"] = "How reliable is the agent?"
     app.run()
     text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
     for item in list(data.get("overall_messages") or []) + list(data.get("per_request_messages") or []):
@@ -415,3 +437,605 @@ def test_results_show_every_finding_and_so_what() -> None:
     assert data["next_step"] in text
     assert "Which version should you use for what?" in text
     assert "12 past changes, 3 runs each. A small test." in text
+    assert "This page is about the agent itself, not about one customer request." in text
+
+
+def _open_investigate(thread_id: str) -> AppTest:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["open_thread"] = thread_id
+    app.session_state["page"] = "Investigate"
+    app.run()
+    return app
+
+
+def test_opened_run_shows_five_sections_in_order(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = _open_investigate(str(paused["thread_id"]))
+    assert not app.exception
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    headings = [
+        "1. The answer",
+        "2. The contract",
+        "3. What would change",
+        "4. Still open",
+        "5. Your decision",
+    ]
+    positions = [text.find(item) for item in headings]
+    assert all(pos >= 0 for pos in positions)
+    assert positions == sorted(positions)
+    assert "What you need to do here" in text
+    assert "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes." in text
+    assert "How the agent got here" in text
+
+
+def test_next_step_names_close_call_and_earlier_rejection(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    save_decision(
+        request="Limit the description",
+        files=["hc/views.py"],
+        verdict="in_scope",
+        human_decision="reject",
+        reason="Need a developer to confirm",
+        db_path=tmp_path / "runs" / "memory.sqlite",
+    )
+    row = {
+        "request": "Limit the description",
+        "request_id": "T1",
+        "status_label": "Waiting for approval",
+        "state": {
+            "request": "Limit the description",
+            "close_call": "true",
+            "scope": {"verdict": "in_scope", "close_call": "true", "clauses": ["2.4"]},
+            "not_verified": [],
+            "impacts": [],
+        },
+        "pause": {"kind": "approve"},
+    }
+    step, why = suggested_next_step(row)
+    assert step == "Ask a developer to confirm the file list before you approve."
+    assert "close call" in why.lower()
+    assert "rejected a similar request" in why.lower()
+
+    real_load = load_run
+
+    def fake_load(thread_id: str) -> dict[str, Any] | None:
+        loaded = real_load(thread_id)
+        if not loaded:
+            return loaded
+        state = dict(loaded.get("state") or {})
+        scope = dict(state.get("scope") or {})
+        scope["close_call"] = "true"
+        scope["verdict"] = "in_scope"
+        state["scope"] = scope
+        state["close_call"] = "true"
+        loaded["state"] = state
+        loaded["pause"] = dict(loaded.get("pause") or {})
+        loaded["pause"]["scope"] = scope
+        return loaded
+
+    monkeypatch.setattr("app_backend.load_run", fake_load)
+    app = _open_investigate(str(paused["thread_id"]))
+    assert not app.exception
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "Ask a developer to confirm the file list before you approve." in text
+    assert "close call" in text.lower()
+    assert "rejected a similar request" in text.lower()
+
+
+def test_each_status_shows_the_right_guidance(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    waiting = load_run(str(paused["thread_id"]))
+    assert waiting
+    assert need_to_do_text(waiting) == "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes."
+    app = _open_investigate(str(paused["thread_id"]))
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes." in text
+
+    model = GraphFakeModel(structured=_happy_structured(), replies=[])
+    approved = resume_run(
+        str(paused["thread_id"]),
+        {"action": "approve", "reason": "", "text": ""},
+        model,
+        issue_fn=lambda *_a: {"status": "created", "url": "https://example.test/issues/9", "detail": "created"},
+    )
+    assert need_to_do_text(approved) == "This one is finished. Nothing to do."
+    app = _open_investigate(str(approved["thread_id"]))
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "This one is finished. Nothing to do." in text
+    assert "Open the GitHub issue" in text
+    assert "https://example.test/issues/9" in text
+
+    reject_dir = tmp_path / "rej"
+    reject_dir.mkdir()
+    paused_reject = _paused_run(reject_dir, monkeypatch)
+    rejected = resume_run(
+        str(paused_reject["thread_id"]),
+        {"action": "reject", "reason": "Not this quarter", "text": ""},
+        GraphFakeModel(structured=_happy_structured(), replies=[]),
+        issue_fn=lambda *_a: {"status": "dry_run", "url": "dry-run", "detail": "dry"},
+    )
+    app = _open_investigate(str(rejected["thread_id"]))
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "This one is finished. Nothing to do." in text
+    assert "Not this quarter" in text
+
+    ask_dir = tmp_path / "ask"
+    ask_dir.mkdir()
+    _isolate(ask_dir, monkeypatch)
+    snap_root = ask_dir / "snapshots"
+    _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    clarify = start_run(
+        "T1",
+        "Please improve it",
+        "T1",
+        GraphFakeModel(
+            structured=_happy_structured(triage=[TriageResult(kind="unclear", question="Which screen?")]),
+            replies=[],
+        ),
+    )
+    asked = load_run(str(clarify["thread_id"]))
+    assert asked
+    assert need_to_do_text(asked) == "The request is not clear enough. Answer the question below and the agent will continue."
+    app = _open_investigate(str(clarify["thread_id"]))
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "The request is not clear enough. Answer the question below and the agent will continue." in text
+    assert "Your answer is added to the request. The agent then investigates the code." in text
+    assert "1. The answer" not in text
+
+    ans_dir = tmp_path / "ans"
+    ans_dir.mkdir()
+    _isolate(ans_dir, monkeypatch)
+    snap_root = ans_dir / "snapshots"
+    _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    answered = start_run(
+        "T1",
+        "How long is history kept?",
+        "T1",
+        GraphFakeModel(
+            structured=_happy_structured(triage=[TriageResult(kind="question")]),
+            replies=[],
+        ),
+    )
+    done = load_run(str(answered["thread_id"]))
+    assert done
+    assert need_to_do_text(done) == "This one is finished. Nothing to do."
+    app = _open_investigate(str(answered["thread_id"]))
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "This one is finished. Nothing to do." in text
+    assert "History is kept for a limited time." in text
+
+
+def test_developer_message_contains_files_and_open_questions() -> None:
+    row = {
+        "title": "Limit the description",
+        "request": "Limit the description",
+        "request_id": "T1",
+        "state": {
+            "impacts": [
+                {"file": "hc/views.py", "change_needed": "must_change"},
+                {"file": "hc/models.py", "change_needed": "check_only"},
+            ],
+            "not_verified": ["API", "The SMS template wording is still unclear."],
+        },
+    }
+    text = developer_message(row)
+    assert "hc/views.py" in text
+    assert "hc/models.py" not in text
+    assert "The SMS template wording is still unclear." in text
+    assert "Is anything missing from this list?" in text
+
+
+def test_successful_search_with_timed_out_words_is_not_a_failure(tmp_path: Path, monkeypatch: Any) -> None:
+    trail = LiveTrail()
+    handle_stream_chunk(
+        (
+            "messages",
+            AIMessage(
+                "",
+                tool_calls=[{"name": "search_code", "args": {"text": "desc", "file_pattern": "**/*"}, "id": "s1"}],
+            ),
+        ),
+        trail,
+    )
+    handle_stream_chunk(
+        (
+            "messages",
+            ToolMessage(
+                content="hc/views.py:1: desc: str | None = None  # request timed out",
+                name="search_code",
+                tool_call_id="s1",
+                status="success",
+            ),
+        ),
+        trail,
+    )
+    assert "Search failed: timed out" not in trail.lines()
+    assert "The agent searched again" not in trail.lines()
+
+    saved = saved_trail_steps(
+        {
+            "trail": [
+                {"step": "investigate", "tool": "", "input": "budget=25", "result": "1 tool calls"},
+                {
+                    "step": "investigate",
+                    "tool": "search_code",
+                    "input": '{"text": "desc"}',
+                    "result": "hc/views.py:1: desc: str | None = None  # request timed out",
+                },
+            ]
+        }
+    )
+    lines = [step["text"] for step in saved]
+    assert "Search failed: timed out" not in lines
+    assert lines.index("Searched the code for: desc") < lines.index("Finished looking through the code")
+
+    _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    project = _project(snap_root / "T1")
+    views = project / "hc" / "views.py"
+    views.write_text(QUOTE + "  # request timed out\n" + "\n" * 5, encoding="utf-8")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    result = start_run(
+        "T1",
+        "Limit the description",
+        "T1",
+        GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()),
+        simulate_failure=False,
+    )
+    live = list(result.get("live_trail") or [])
+    assert "Search failed: timed out" not in live
+    assert "The agent searched again" not in live
+    saved_lines = [step["text"] for step in saved_trail_steps(result.get("state") or {})]
+    assert "Search failed: timed out" not in saved_lines
+    search_at = next(i for i, line in enumerate(saved_lines) if line.startswith("Searched the code for:"))
+    finished_at = saved_lines.index("Finished looking through the code")
+    assert finished_at > search_at
+
+
+def _sidebar_run_buttons(app: AppTest) -> list[Any]:
+    skip = {"Investigate a customer request"}
+    return [btn for btn in app.sidebar.button if str(btn.label) not in skip]
+
+
+def _click_page(app: AppTest, name: str) -> None:
+    app.segmented_control[0].set_value(name).run()
+
+
+def test_open_run_then_investigate_from_how_it_works(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    run_buttons = _sidebar_run_buttons(app)
+    assert run_buttons
+    run_buttons[0].click().run()
+    assert not app.exception
+    _click_page(app, "How it works")
+    assert not app.exception
+    start = [btn for btn in app.button if str(btn.label) == "Investigate a customer request"]
+    assert start
+    start[0].click().run()
+    assert not app.exception
+    text = _page_text(app)
+    assert "Which customer request?" in text
+    assert "Start the investigation" in text
+    assert paused["thread_id"]
+
+
+def test_open_run_then_investigate_from_results(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    _sidebar_run_buttons(app)[0].click().run()
+    _click_page(app, "How reliable is the agent?")
+    assert not app.exception
+    start = [btn for btn in app.sidebar.button if str(btn.label) == "Investigate a customer request"]
+    assert start
+    start[0].click().run()
+    assert not app.exception
+    text = _page_text(app)
+    assert "Which customer request?" in text
+    assert paused["thread_id"]
+
+
+def test_every_left_panel_run_opens_without_error(tmp_path: Path, monkeypatch: Any) -> None:
+    _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    labels = [str(btn.label) for btn in _sidebar_run_buttons(app)]
+    assert labels
+    for label in labels:
+        app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+        app.run()
+        match = [btn for btn in app.sidebar.button if str(btn.label) == label]
+        assert match
+        match[0].click().run()
+        assert not app.exception
+        text = _page_text(app)
+        assert "Limit the description" in text or "T1" in text
+
+
+def test_switching_pages_with_and_without_open_run(tmp_path: Path, monkeypatch: Any) -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    for name in ("How it works", "Investigate", "How reliable is the agent?", "How it works"):
+        _click_page(app, name)
+        assert not app.exception
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    _sidebar_run_buttons(app)[0].click().run()
+    assert not app.exception
+    for name in ("How it works", "Investigate", "How reliable is the agent?", "Investigate"):
+        _click_page(app, name)
+        assert not app.exception
+    assert paused["thread_id"]
+
+
+def test_choosing_received_request_activates_button() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["page"] = "Investigate"
+    app.run()
+    buttons = [btn for btn in app.button if str(btn.label) == "Start the investigation"]
+    assert buttons and buttons[0].disabled
+    labels = [str(item) for item in app.selectbox[0].options]
+    chosen = next(label for label in labels if label.startswith("P1 "))
+    app.selectbox[0].set_value(chosen).run()
+    buttons = [btn for btn in app.button if str(btn.label) == "Start the investigation"]
+    assert buttons and not buttons[0].disabled
+    text = _page_text(app)
+    assert "Code version: the one in use when this request came in (set automatically)." in text
+
+
+def test_existing_run_offers_to_open_result(tmp_path: Path, monkeypatch: Any) -> None:
+    _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    start_run("P1", "Limit the description", "T1", GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()))
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["page"] = "Investigate"
+    app.run()
+    labels = [str(item) for item in app.selectbox[0].options]
+    chosen = next(label for label in labels if label.startswith("P1 "))
+    app.selectbox[0].set_value(chosen).run()
+    assert not app.exception
+    text = _page_text(app)
+    assert "This request already has a result. Open it, or start a new investigation below." in text
+    assert "Open the existing result" in text
+    assert "What the customer wrote (P1)" in text
+    assert "Or start the investigation again below." not in text
+    assert "Demo data: real past changes of an open-source product." not in text
+    assert "needs your decision" in chosen
+
+
+def test_old_panel_words_are_gone() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    text = _page_text(app)
+    app.session_state["page"] = "Investigate"
+    app.run()
+    text += " " + _page_text(app)
+    for word in ("Waiting for you (", "### Waiting for you", "Pick an example", "Past runs", "+ New request", "Start a new request"):
+        assert word not in text
+    assert "New request" not in text.replace("Investigate a customer request", "")
+    assert "Needs your decision" in text
+    assert "Completed requests" in text
+    assert "Decided" not in text
+    assert "Investigate a customer request" in text
+
+
+def _button_is_primary(btn: Any) -> bool:
+    raw = str(getattr(btn.proto, "type", "") or getattr(btn, "type", "")).lower()
+    return "primary" in raw
+
+
+def test_waiting_for_answer_shows_box_and_send_works(tmp_path: Path, monkeypatch: Any) -> None:
+    runs = _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    project = _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    db = runs / "graph.sqlite"
+    conn = sqlite3.connect(db, check_same_thread=False)
+    model = GraphFakeModel(
+        structured=_happy_structured(
+            triage=[
+                TriageResult(kind="unclear", question="Which screen?"),
+                TriageResult(kind="defect_or_change"),
+            ]
+        ),
+        replies=_evidence_and_report(),
+    )
+    graph = build_graph(model, SqliteSaver(conn))
+    graph.invoke(_start_state(project, "Please improve it"), {"configurable": {"thread_id": "T1"}})
+    conn.close()
+    app = _open_investigate("T1")
+    assert not app.exception
+    assert not any("Something went wrong" in str(item.value) for item in app.error)
+    assert any(str(item.label) == "Your answer" for item in app.text_area)
+    assert any(str(item.label) == "Send answer" for item in app.button)
+    monkeypatch.setattr("investigator.config.get_model", lambda: model)
+    app.text_area[0].set_value("The night dashboard").run()
+    send = [btn for btn in app.button if str(btn.label) == "Send answer"]
+    assert send
+    send[0].click().run()
+    assert not app.exception
+    assert not any("Something went wrong" in str(item.value) for item in app.error)
+    opened = load_run("T1")
+    assert opened
+    assert (opened.get("pause") or {}).get("kind") == "approve"
+
+
+def test_run_list_is_cached_until_database_changes(tmp_path: Path, monkeypatch: Any) -> None:
+    _paused_run(tmp_path, monkeypatch)
+    app_backend.LIST_SAVED_RUNS_CALLS = 0
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["page"] = "Investigate"
+    app.run()
+    first = app_backend.LIST_SAVED_RUNS_CALLS
+    assert first >= 1
+    app.session_state["request_mode"] = "Add a new one"
+    app.run()
+    app.session_state["request_mode"] = "Choose from the requests received"
+    app.run()
+    app.session_state["request_mode"] = "Add a new one"
+    app.run()
+    assert app_backend.LIST_SAVED_RUNS_CALLS == first
+    start_run(
+        "T1",
+        "Limit the description again",
+        "T1",
+        GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()),
+    )
+    app.run()
+    assert app_backend.LIST_SAVED_RUNS_CALLS == first + 1
+
+
+def test_demo_switch_only_with_query_param() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    labels = [str(item.label) for item in app.toggle]
+    assert "Demo: simulate a search failure" not in labels
+    assert "Demo options" not in _page_text(app)
+    app.query_params["demo"] = "1"
+    app.run()
+    labels = [str(item.label) for item in app.toggle]
+    assert "Demo: simulate a search failure" in labels
+    text = _page_text(app)
+    assert "For demonstrations only. The first two code searches fail on purpose, so you can see the agent recover." in text
+    _click_page(app, "Investigate")
+    labels = [str(item.label) for item in app.toggle]
+    assert "Demo: simulate a search failure" in labels
+    _click_page(app, "How reliable is the agent?")
+    labels = [str(item.label) for item in app.toggle]
+    assert "Demo: simulate a search failure" in labels
+
+
+def test_only_newest_run_of_a_request_is_in_main_groups(tmp_path: Path, monkeypatch: Any) -> None:
+    first = _paused_run(tmp_path, monkeypatch)
+    time.sleep(1.1)
+    second = start_run(
+        "T1",
+        "Limit the description",
+        "T1",
+        GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()),
+    )
+    assert first["thread_id"] != second["thread_id"]
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    main_keys = [
+        str(btn.key)
+        for btn in app.sidebar.button
+        if str(getattr(btn, "key", "")).startswith(("card-answer-", "card-wait-", "card-past-"))
+    ]
+    older_keys = [
+        str(btn.key)
+        for btn in list(app.sidebar.button) + list(app.button)
+        if str(getattr(btn, "key", "")).startswith("card-old-")
+    ]
+    assert any(str(second["thread_id"]) in key for key in main_keys)
+    assert all(str(first["thread_id"]) not in key for key in main_keys)
+    assert any(str(first["thread_id"]) in key for key in older_keys)
+
+
+def test_no_card_highlighted_on_other_pages(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    _sidebar_run_buttons(app)[0].click().run()
+    _click_page(app, "How it works")
+    run_buttons = _sidebar_run_buttons(app)
+    assert run_buttons
+    assert not any(_button_is_primary(btn) for btn in run_buttons)
+    _click_page(app, "How reliable is the agent?")
+    run_buttons = _sidebar_run_buttons(app)
+    assert not any(_button_is_primary(btn) for btn in run_buttons)
+    assert paused["thread_id"]
+
+
+def test_old_results_page_name_is_gone() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.run()
+    options = [str(item) for item in app.segmented_control[0].options]
+    assert "Results" not in options
+    assert "How reliable is the agent?" in options
+    assert "How reliable is it?" not in options
+    text = _page_text(app)
+    assert "Results" not in text
+    assert "How reliable is it?" not in text
+    assert "The requests in this demo are real past changes of Healthchecks, an open-source product. The contract and the customer are invented." in text
+    assert "Completed requests" in text
+    assert "Approved, rejected or answered. Kept for reference." in text
+
+
+def _draft_box(app: AppTest) -> Any:
+    boxes = [item for item in app.text_area if str(item.label) == "Draft change request"]
+    assert boxes
+    return boxes[0]
+
+
+def test_unchanged_draft_sends_approve(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    monkeypatch.setenv("CII_FAKE_ISSUE", "1")
+    model = GraphFakeModel(structured=_happy_structured(), replies=[])
+    monkeypatch.setattr("investigator.config.get_model", lambda: model)
+    app = _open_investigate(str(paused["thread_id"]))
+    labels = [str(btn.label) for btn in app.button]
+    assert "Approve and create GitHub issue" in labels
+    assert "Save my edits and approve" not in labels
+    assert "Approve with my edits and create GitHub issue" not in labels
+    approve = [btn for btn in app.button if str(btn.label) == "Approve and create GitHub issue"]
+    approve[0].click().run()
+    assert not app.exception
+    done = load_run(str(paused["thread_id"]))
+    assert done
+    assert (done.get("state") or {}).get("decision", {}).get("action") == "approve"
+
+
+def test_changed_draft_sends_edit_with_new_text(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    monkeypatch.setenv("CII_FAKE_ISSUE", "1")
+    model = GraphFakeModel(structured=_happy_structured(), replies=[])
+    monkeypatch.setattr("investigator.config.get_model", lambda: model)
+    app = _open_investigate(str(paused["thread_id"]))
+    _draft_box(app).set_value("Edited draft for the customer request.").run()
+    labels = [str(btn.label) for btn in app.button]
+    assert "Approve with my edits and create GitHub issue" in labels
+    approve = [btn for btn in app.button if str(btn.label) == "Approve with my edits and create GitHub issue"]
+    approve[0].click().run()
+    assert not app.exception
+    done = load_run(str(paused["thread_id"]))
+    assert done
+    decision = (done.get("state") or {}).get("decision") or {}
+    assert decision.get("action") == "edit"
+    draft = (done.get("state") or {}).get("draft") or {}
+    assert "Edited draft for the customer request." in str(draft.get("body") or decision.get("text") or "")
+
+
+def test_reject_without_reason_is_refused_on_screen(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = _open_investigate(str(paused["thread_id"]))
+    reject = [btn for btn in app.button if str(btn.label) == "Reject"]
+    assert reject
+    reject[0].click().run()
+    assert not app.exception
+    errors = " ".join(str(item.value) for item in app.error)
+    assert "reason" in errors.lower()
+    still = load_run(str(paused["thread_id"]))
+    assert still
+    assert still.get("status") == "paused"
+
+
+def test_quote_heading_uses_chosen_request_id() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["page"] = "Investigate"
+    app.run()
+    labels = [str(item) for item in app.selectbox[0].options]
+    chosen = next(label for label in labels if label.startswith("P2 "))
+    app.selectbox[0].set_value(chosen).run()
+    text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
+    assert "What the customer wrote (P2)" in text
+    assert "Demo data: real past changes of an open-source product." not in text
+
+

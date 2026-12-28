@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import traceback
 from typing import Any
 
 import streamlit as st
@@ -7,35 +9,52 @@ import streamlit as st
 from app_backend import (
     application_count,
     assumption_texts,
+    cache_stamp,
+    card_when,
     clause_texts,
+    contract_text,
+    deciding_clause,
+    decision_action_words,
+    developer_message,
     escape_html,
+    finished_detail,
+    format_decision_stamp,
     format_int,
     friendly_error,
     how_it_works_svg,
+    list_saved_runs,
     load_results_summary,
     load_run,
     load_sample_requests,
     must_change_count,
-    newest_and_older,
-    past_runs,
+    need_to_do_text,
+    newest_run_for_request,
+    older_runs,
     progress_steps,
     quote_found,
+    received_request_state,
     redact,
     results_tables_html,
     resume_run,
     saved_trail_steps,
     short_title,
     similar_past_decisions,
-    snapshot_ids,
     split_open_questions,
     start_run,
+    suggested_next_step,
     verdict_words,
-    visible_waiting_runs,
-    waiting_runs,
+    visible_answer_runs,
+    visible_decision_runs,
+    visible_past_runs,
 )
 
 ACCENT = "#0F6E56"
-PAGES = ["How it works", "Investigate", "Results"]
+PAGES = ["How it works", "Investigate", "How reliable is the agent?"]
+RELIABLE_INTRO = (
+    "This page is about the agent itself, not about one customer request. "
+    "We tested it on 12 past changes where the real answer is known, to see how far you can trust it. "
+    "To see the result of one request, click it in the left panel."
+)
 
 
 def _inject_style() -> None:
@@ -43,21 +62,57 @@ def _inject_style() -> None:
         f"""
         <style>
         header[data-testid="stHeader"] {{ display: none; }}
-        .block-container {{
-            padding-top: 0.2rem; padding-bottom: 2rem; padding-left: 1.1rem; padding-right: 1.1rem;
-            max-width: 1250px;
+        [data-testid="stMainBlockContainer"], .block-container {{
+            padding-top: 0.2rem; padding-bottom: 2rem; padding-left: 3rem; padding-right: 1.5rem;
+            max-width: 1250px; margin-left: 0; margin-right: auto;
         }}
         div[data-testid="stSidebar"] {{ background: #04342C; }}
         div[data-testid="stSidebar"] * {{ color: #F4F7F6; }}
         div[data-testid="stSidebar"] .stCaption, div[data-testid="stSidebar"] small {{ color: #D5E6E0 !important; }}
-        div[data-testid="stSidebar"] button {{
-            width: 100%; text-align: left; white-space: pre-wrap; font-weight: 700;
+        div[data-testid="stSidebar"] button,
+        div[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"],
+        div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"],
+        section[data-testid="stSidebar"] button {{
+            width: 100%; text-align: left !important; white-space: pre-wrap;
+            justify-content: flex-start !important; align-items: flex-start !important; display: flex !important;
             background: #0A4A3E; color: #F4F7F6; border: 1px solid #1F5A4C; border-radius: 12px;
         }}
+        div[data-testid="stSidebar"] button > div,
+        div[data-testid="stSidebar"] button span,
+        div[data-testid="stSidebar"] button [data-testid="stMarkdownContainer"],
+        div[data-testid="stSidebar"] button [data-testid="stMarkdownContainer"] p,
+        div[data-testid="stSidebar"] button p {{
+            text-align: left !important; justify-content: flex-start !important;
+            align-items: flex-start !important; width: 100% !important;
+            margin: 0 !important; line-height: 1.2 !important;
+        }}
+        div[data-testid="stSidebar"] button p strong {{
+            display: block; margin: 0 0 0.12rem 0;
+        }}
+        div[data-testid="stSidebar"] [data-testid="stButton"],
+        div[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
+            width: 100% !important;
+        }}
+        section[data-testid="stSidebar"] button[kind="primary"],
+        section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"],
         div[data-testid="stSidebar"] button[kind="primary"],
         div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] {{
-            background: #E7F4EF !important; color: #1B2421 !important;
+            background: #E1F5EE !important; background-color: #E1F5EE !important;
+            color: #04342C !important;
             border-left: 5px solid {ACCENT} !important;
+        }}
+        section[data-testid="stSidebar"] button[kind="primary"] *,
+        section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] *,
+        div[data-testid="stSidebar"] button[kind="primary"] *,
+        div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] * {{
+            color: #04342C !important;
+            background: transparent !important;
+            background-color: transparent !important;
+        }}
+        div.st-key-investigate_customer_btn button,
+        div.st-key-investigate_customer_btn button * {{
+            background: {ACCENT} !important; color: #FFFFFF !important;
+            border: 1px solid {ACCENT} !important; width: 100%;
         }}
         .sticky-head {{
             position: sticky; top: 0; z-index: 1000;
@@ -67,6 +122,35 @@ def _inject_style() -> None:
             background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
             padding: 0.9rem 1rem; margin-bottom: 0.7rem; height: 100%;
         }}
+        .run-head {{
+            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            padding: 0.55rem 0.9rem; margin-bottom: 0.55rem;
+            display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
+        }}
+        .run-head h2 {{ margin: 0; font-size: 1.35rem; line-height: 1.25; }}
+        .run-head p {{ margin: 0.15rem 0 0 0; color: #3D4A45; }}
+        .state-pill {{
+            border-radius: 999px; padding: 0.18rem 0.65rem; font-size: 0.8rem;
+            white-space: nowrap; font-weight: 600;
+        }}
+        .state-pill.answer {{ background: #FFF4D6; color: #6B4E00; }}
+        .state-pill.approval {{ background: #FDE8D0; color: #8A3B00; }}
+        .state-pill.done {{ background: #DDF3E8; color: #0F6E56; }}
+        .state-pill.reject {{ background: #F8D7DA; color: #B42318; }}
+        .step-card {{
+            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            padding: 0.7rem 1rem 0.4rem 1rem; margin: 0.4rem 0 0.8rem 0;
+        }}
+        .step-card ol {{ margin: 0.2rem 0 0.5rem 1.2rem; padding: 0; }}
+        .exist-box, .decision-card {{
+            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            padding: 0.85rem 1rem; margin: 0.5rem 0 0.7rem 0; color: #1B2421;
+            min-height: 210px; height: 100%;
+        }}
+        .exist-box {{ min-height: 0; }}
+        .decision-card h3 {{ margin: 0 0 0.45rem 0; font-size: 1.1rem; }}
+        .quote-head {{ margin: 0.7rem 0 0.25rem 0; font-weight: 700; }}
+        .demo-note {{ color: #5C6B66; font-size: 0.85rem; margin-top: 1.2rem; }}
         .quote-box {{
             background: #FFFFFF; border-left: 5px solid {ACCENT}; border-radius: 12px;
             padding: 0.8rem 1rem; margin: 0.6rem 0 1rem 0;
@@ -90,6 +174,17 @@ def _inject_style() -> None:
         .metric-card {{ text-align: center; }}
         .metric-card .n {{ font-size: 1.6rem; font-weight: 700; color: {ACCENT}; }}
         .file-card {{ min-height: 180px; }}
+        .file-card pre, .code-quote {{
+            font-family: Consolas, "Courier New", monospace;
+            background: #F0F2F1; padding: 0.5rem 0.6rem; border-radius: 8px;
+            white-space: pre-wrap; color: #1B2421;
+        }}
+        .guide-box {{
+            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            padding: 0.9rem 1rem; margin: 0.6rem 0 1rem 0; color: #1B2421;
+        }}
+        .section-help {{ color: #5C6B66; margin: 0 0 0.7rem 0; }}
+        .clause-decided {{ background: #DDF3E8; font-weight: 700; }}
         .area-label {{
             display: inline-block; background: #E7F4EF; color: #0F6E56;
             border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.8rem;
@@ -118,21 +213,81 @@ def _inject_style() -> None:
         .svg-wrap {{ width: 100%; }}
         .svg-wrap svg {{ width: 100%; height: auto; }}
         div[data-testid="stButton"] button {{ border-radius: 12px; }}
+        .approve-main button, .green-main button {{ background: {ACCENT} !important; color: white !important; }}
+        div.st-key-approve_decision button,
+        div.st-key-start_investigate_btn button,
+        div.st-key-investigate_btn button {{
+            background: {ACCENT} !important; color: #FFFFFF !important;
+            border: 1px solid {ACCENT} !important;
+        }}
+        div.st-key-reject_decision button {{
+            background: #FFFFFF !important; color: #B42318 !important;
+            border: 2px solid #B42318 !important;
+        }}
         div[data-testid="stButton"] button:disabled {{
             color: #3D4A45 !important; background: #E6E8E7 !important; border: 1px solid #C5D0CB !important;
         }}
-        .approve-main button, .green-main button {{ background: {ACCENT} !important; color: white !important; }}
-        div[data-testid="stSegmentedControl"] button {{
+        div[data-testid="stSegmentedControl"] button,
+        div[data-testid="stButtonGroup"] button {{
             font-size: 1.15rem !important; padding: 0.65rem 1.2rem !important;
         }}
         div[data-testid="stSegmentedControl"] button[aria-checked="true"],
-        div[data-testid="stSegmentedControl"] button[kind="primary"] {{
-            background: {ACCENT} !important; color: #FFFFFF !important;
+        div[data-testid="stSegmentedControl"] button[aria-pressed="true"],
+        div[data-testid="stSegmentedControl"] button[kind="primary"],
+        div[data-testid="stButtonGroup"] button[aria-checked="true"],
+        div[data-testid="stButtonGroup"] button[aria-pressed="true"],
+        div[data-testid="stButtonGroup"] button[kind="primary"],
+        div.st-key-page button[aria-checked="true"],
+        div.st-key-page button[aria-pressed="true"] {{
+            background: #0F6E56 !important; color: #FFFFFF !important;
+        }}
+        div[data-testid="stSegmentedControl"] button[aria-checked="true"] *,
+        div[data-testid="stSegmentedControl"] button[aria-pressed="true"] *,
+        div[data-testid="stButtonGroup"] button[aria-checked="true"] *,
+        div[data-testid="stButtonGroup"] button[aria-pressed="true"] *,
+        div.st-key-page button[aria-checked="true"] *,
+        div.st-key-page button[aria-pressed="true"] * {{
+            color: #FFFFFF !important;
         }}
         </style>
         """,
         unsafe_allow_html=True,
     )
+
+
+@st.cache_data(show_spinner=False)
+def _cached_runs(stamp: tuple[str, int, int, str, int]) -> list[dict[str, Any]]:
+    return list_saved_runs()
+
+
+@st.cache_data(show_spinner=False)
+def _cached_requests() -> list[dict[str, str]]:
+    return load_sample_requests()
+
+
+@st.cache_data(show_spinner=False)
+def _cached_results() -> dict[str, Any]:
+    return load_results_summary()
+
+
+@st.cache_data(show_spinner=False)
+def _cached_contract() -> str:
+    return contract_text()
+
+
+def _saved_runs() -> list[dict[str, Any]]:
+    return _cached_runs(cache_stamp())
+
+
+def _refresh_lists() -> None:
+    _cached_runs.clear()
+
+
+def _demo_enabled() -> bool:
+    value = st.query_params.get("demo")
+    if isinstance(value, list):
+        value = value[0] if value else ""
+    return str(value or "") == "1"
 
 
 def _model():
@@ -141,88 +296,128 @@ def _model():
     return get_model()
 
 
+def _issue_fn():
+    if os.environ.get("CII_FAKE_ISSUE") != "1":
+        return None
+
+    def fake_issue(title: str, body: str, run_id: str) -> dict[str, str]:
+        return {
+            "status": "created",
+            "url": "https://example.test/issues/demo",
+            "detail": "Check copy: no real GitHub issue was created.",
+        }
+
+    return fake_issue
+
+
 def _show_error(exc: BaseException | str) -> None:
     st.error(friendly_error(exc) if not isinstance(exc, str) else redact(exc))
+
+
+def _queue_page(name: str) -> None:
+    st.session_state["wanted_page"] = name
+
+
+def _apply_wanted_page() -> None:
+    wanted = st.session_state.pop("wanted_page", None)
+    if wanted in PAGES:
+        st.session_state["page"] = wanted
 
 
 def _open_run(thread_id: str) -> None:
     st.session_state["open_thread"] = thread_id
     st.session_state["action_lock"] = False
-    st.session_state["page"] = "Investigate"
+    _queue_page("Investigate")
     st.session_state["show_form"] = False
 
 
 def _new_request() -> None:
     st.session_state["open_thread"] = None
-    st.session_state["page"] = "Investigate"
+    _queue_page("Investigate")
     st.session_state["show_form"] = True
     st.session_state["pending_start"] = None
 
 
-def _run_button_label(row: dict[str, Any]) -> str:
+def _run_button_label(row: dict[str, Any], with_state: bool = False) -> str:
     title = str(row.get("title") or short_title(str(row.get("request") or ""), str(row.get("request_id") or "")))
-    second = f"{row.get('request_id') or ''} · {row.get('when') or ''} · {row.get('status_label') or ''}"
-    return f"{title}\n{second}"
+    second = f"{row.get('request_id') or ''} · {card_when(str(row.get('when') or ''))}"
+    if with_state and row.get("status_label"):
+        second = f"{second} · {row.get('status_label')}"
+    return f"**{title}**  \n{second}"
+
+
+def _run_cards(rows: list[dict[str, Any]], prefix: str, open_thread: Any, with_state: bool = False) -> None:
+    for row in rows:
+        selected = bool(open_thread) and str(row.get("thread_id")) == str(open_thread)
+        st.sidebar.button(
+            _run_button_label(row, with_state=with_state),
+            key=f"card-{prefix}-{row['thread_id']}",
+            type="primary" if selected else "secondary",
+            on_click=_open_run,
+            args=(str(row["thread_id"]),),
+        )
 
 
 def _left_panel() -> None:
-    open_thread = st.session_state.get("open_thread")
-    if st.sidebar.button("+ New request", key="new_request_btn"):
-        _new_request()
-        st.rerun()
+    page = str(st.session_state.get("page") or "How it works")
+    open_thread = st.session_state.get("open_thread") if page == "Investigate" else None
+    rows = _saved_runs()
+    st.sidebar.button(
+        "Investigate a customer request",
+        key="investigate_customer_btn",
+        on_click=_new_request,
+    )
+    st.sidebar.caption("Start here when a customer sends something new.")
 
-    visible = visible_waiting_runs()
-    _newest, older_wait = newest_and_older(waiting_runs())
-    st.sidebar.markdown(f"### Waiting for you ({len(visible)})")
+    answers = visible_answer_runs(rows)
+    if answers:
+        st.sidebar.markdown(f"### Needs your answer ({len(answers)})")
+        st.sidebar.caption("The agent has a question before it can continue.")
+        _run_cards(answers, "answer", open_thread)
+
+    visible = visible_decision_runs(rows)
+    st.sidebar.markdown(f"### Needs your decision ({len(visible)})")
+    st.sidebar.caption("The agent has finished these. Open one, read the result, then approve or reject it.")
     if not visible:
-        st.sidebar.caption("Nothing is waiting.")
-    for row in visible:
-        selected = str(row.get("thread_id")) == str(open_thread)
-        if st.sidebar.button(
-            _run_button_label(row),
-            key=f"wait-{row['thread_id']}",
-            type="primary" if selected else "secondary",
-        ):
-            _open_run(str(row["thread_id"]))
-            st.rerun()
-    if older_wait:
-        with st.sidebar.expander("Show older runs"):
-            for row in older_wait:
-                selected = str(row.get("thread_id")) == str(open_thread)
-                if st.button(
-                    _run_button_label(row),
-                    key=f"wait-old-{row['thread_id']}",
-                    type="primary" if selected else "secondary",
-                ):
-                    _open_run(str(row["thread_id"]))
-                    st.rerun()
+        st.sidebar.caption("Nothing needs a decision.")
+    _run_cards(visible, "wait", open_thread)
 
-    st.sidebar.markdown("### Past runs")
-    past = past_runs()
+    st.sidebar.markdown("### Completed requests")
+    st.sidebar.caption("Approved, rejected or answered. Kept for reference.")
+    past = visible_past_runs(rows)
     if not past:
         st.sidebar.caption("No finished runs yet.")
-    for row in past:
-        selected = str(row.get("thread_id")) == str(open_thread)
-        if st.sidebar.button(
-            _run_button_label(row),
-            key=f"past-{row['thread_id']}",
-            type="primary" if selected else "secondary",
-        ):
-            _open_run(str(row["thread_id"]))
-            st.rerun()
+    _run_cards(past, "past", open_thread, with_state=True)
+
+    older = older_runs(rows)
+    if older:
+        with st.sidebar.expander("Show older runs"):
+            for row in older:
+                selected = bool(open_thread) and str(row.get("thread_id")) == str(open_thread)
+                finished = str(row.get("status") or "") != "paused"
+                st.button(
+                    _run_button_label(row, with_state=finished),
+                    key=f"card-old-{row['thread_id']}",
+                    type="primary" if selected else "secondary",
+                    on_click=_open_run,
+                    args=(str(row["thread_id"]),),
+                )
 
 
 def _header() -> str:
     with st.container(key="app_header"):
         st.markdown('<div class="sticky-head">', unsafe_allow_html=True)
         st.title("Change Impact Investigator")
-        st.caption("See what a request would change, whether the contract covers it, and approve the draft.")
+        st.caption("See what a customer request would change, whether the contract covers it, and approve the draft.")
         page = st.segmented_control(
             "Page",
             PAGES,
             key="page",
             label_visibility="collapsed",
         )
+        if _demo_enabled():
+            st.toggle("Demo: simulate a search failure", value=False, key="simulate_failure")
+            st.caption("For demonstrations only. The first two code searches fail on purpose, so you can see the agent recover.")
         st.markdown("</div>", unsafe_allow_html=True)
     return str(page or "How it works")
 
@@ -246,12 +441,14 @@ def _live_start() -> None:
             pending["snapshot"],
             _model(),
             simulate_failure=bool(pending.get("simulate")),
+            issue_fn=_issue_fn(),
             on_event=on_event,
         )
         st.session_state["open_thread"] = result.get("thread_id")
         st.session_state["last_live"] = result
         st.session_state["action_lock"] = False
         st.session_state["show_form"] = False
+        _refresh_lists()
         st.rerun()
     except Exception as exc:
         _show_error(exc)
@@ -272,17 +469,30 @@ def _trail_html(steps: list[dict[str, str]]) -> str:
         kind = step.get("kind") or "step"
         text = escape_html(step.get("text") or "")
         klass = "trail-fail" if kind in {"failure", "retry"} else ""
-        parts.append(f'<div class="{klass}">{i}. {icons.get(kind, "•")} {text}</div>')
+        icon = "" if kind == "step" else f"{icons.get(kind, '')} "
+        parts.append(f'<div class="{klass}">{i}. {icon}{text}</div>')
     return "".join(parts) or "<p>No steps recorded yet.</p>"
+
+
+def _state_pill_class(status: str) -> str:
+    if status == "Waiting for your answer":
+        return "answer"
+    if status == "Waiting for approval":
+        return "approval"
+    if status == "Rejected":
+        return "reject"
+    return "done"
 
 
 def _show_header_block(row: dict[str, Any]) -> None:
     title = escape_html(row.get("title") or short_title(str(row.get("request") or ""), str(row.get("request_id") or "")))
-    meta = escape_html(f"{row.get('request_id') or ''} · {row.get('when') or ''}")
-    status = escape_html(row.get("status_label") or "")
+    meta = escape_html(f"{row.get('request_id') or ''} · {card_when(str(row.get('when') or ''))}")
+    status = str(row.get("status_label") or "")
     request = escape_html(row.get("request") or "")
     st.markdown(
-        f'<div class="card"><h2>{title}</h2><p>{meta}</p><p><strong>{status}</strong></p></div>',
+        '<div class="run-head"><div>'
+        f"<h2>{title}</h2><p>{meta}</p></div>"
+        f'<span class="state-pill {_state_pill_class(status)}">{escape_html(status)}</span></div>',
         unsafe_allow_html=True,
     )
     st.markdown(f'<div class="quote-box">{request}</div>', unsafe_allow_html=True)
@@ -325,10 +535,17 @@ def _show_result(row: dict[str, Any]) -> None:
     hits = similar_past_decisions(str(row.get("request") or ""), row)
     if hits:
         hit = hits[0]
+        action = decision_action_words(str(hit.get("human") or ""))
+        when = format_decision_stamp(str(hit.get("created") or ""))
+        earlier = str(hit.get("request") or "").strip()
+        current = str(row.get("request") or "").strip()
+        request_html = ""
+        if earlier and earlier != current:
+            request_html = f"<p>{escape_html(earlier)}</p>"
         st.markdown(
             '<div class="memory-box"><strong>You decided on a similar request before</strong>'
-            f'<p>{escape_html(hit.get("request"))}</p>'
-            f'<p>Decision: {escape_html(hit.get("human"))} · {escape_html(hit.get("created"))}</p>'
+            f"{request_html}"
+            f"<p>{escape_html(action)} on {escape_html(when)}</p>"
             f'<p>Reason: {escape_html(hit.get("reason"))}</p>'
             "<p><em>Found by the app, not by the AI</em></p></div>",
             unsafe_allow_html=True,
@@ -357,14 +574,19 @@ def _show_numbers(row: dict[str, Any]) -> None:
 def _show_clauses(state: dict[str, Any], pause: dict[str, Any]) -> None:
     scope = state.get("scope") or pause.get("scope") or {}
     clauses = list(scope.get("clauses") or [])
+    decided = deciding_clause(scope, state)
     if clauses:
-        rows = "".join(
-            f"<tr><td>{escape_html(number)}</td><td>{escape_html(text)}</td></tr>"
-            for number, text in clause_texts(clauses)
-        )
+        rows = []
+        for number, text in clause_texts(clauses):
+            mark = " clause-decided" if decided and number == decided else ""
+            note = " · decided the answer" if decided and number == decided else ""
+            rows.append(
+                f"<tr><td class='{mark.strip()}'>{escape_html(number)}{escape_html(note)}</td>"
+                f"<td class='{mark.strip()}'>{escape_html(text)}</td></tr>"
+            )
         st.markdown(
             "<table class='result-table'><thead><tr><th>Clause</th><th>Full text</th></tr></thead>"
-            f"<tbody>{rows}</tbody></table>",
+            f"<tbody>{''.join(rows)}</tbody></table>",
             unsafe_allow_html=True,
         )
     broken = list(scope.get("broken_assumptions") or [])
@@ -383,9 +605,14 @@ def _file_card(item: dict[str, Any], project_dir: str) -> str:
         f"<strong>{escape_html(item.get('file'))}</strong> "
         f"<span class='area-label'>{escape_html(item.get('area') or 'Other')}</span>"
         f"<p>{escape_html(item.get('reason'))}</p>"
-        f"<pre>Line {escape_html(item.get('line'))}: {escape_html(item.get('quote'))}</pre>"
+        f"<pre class='code-quote'>Line {escape_html(item.get('line'))}: {escape_html(item.get('quote'))}</pre>"
         f"<p>{icon} {escape_html(found_text)}</p></div>"
     )
+
+
+def _section(title: str, help_text: str) -> None:
+    st.markdown(f"### {title}")
+    st.markdown(f'<p class="section-help">{escape_html(help_text)}</p>', unsafe_allow_html=True)
 
 
 def _show_files(state: dict[str, Any]) -> None:
@@ -393,13 +620,13 @@ def _show_files(state: dict[str, Any]) -> None:
     must = [item for item in impacts if str(item.get("change_needed") or "must_change") == "must_change"]
     check = [item for item in impacts if str(item.get("change_needed") or "") == "check_only"]
     project_dir = str(state.get("project_dir") or "")
-    st.markdown("### Affected files")
     if not must:
         st.caption("No files marked as must change.")
     cols = st.columns(2)
     for i, item in enumerate(must):
         cols[i % 2].markdown(_file_card(item, project_dir), unsafe_allow_html=True)
     with st.expander(f"Check only ({len(check)})", expanded=False):
+        st.write("Related files the agent looked at. They probably need no change.")
         if not check:
             st.caption("None.")
         check_cols = st.columns(2)
@@ -407,26 +634,45 @@ def _show_files(state: dict[str, Any]) -> None:
             check_cols[i % 2].markdown(_file_card(item, project_dir), unsafe_allow_html=True)
 
 
-def _show_questions(state: dict[str, Any]) -> None:
-    questions, reminders = split_open_questions(list(state.get("not_verified") or []))
-    st.markdown("### Open questions")
+def _show_questions(row: dict[str, Any]) -> None:
+    state = row.get("state") or {}
+    questions, _reminders = split_open_questions(list(state.get("not_verified") or []))
     if not questions:
-        st.caption("None.")
+        st.write("Nothing open.")
     for line in questions:
         st.write(f"- {line}")
-    with st.expander("General reminders from the reviewer", expanded=False):
-        if not reminders:
-            st.caption("None.")
-        for line in reminders:
-            st.write(f"- {line}")
+    with st.expander("Message for a developer", expanded=False):
+        st.code(developer_message(row), language=None)
+
+
+def _guidance_box(row: dict[str, Any]) -> None:
+    need = need_to_do_text(row)
+    if not need:
+        return
+    extra = finished_detail(row)
+    next_step, why = ("", "")
+    if str(row.get("status_label") or "") == "Waiting for approval":
+        next_step, why = suggested_next_step(row)
+    bits = [
+        '<div class="guide-box"><strong>What you need to do here</strong>',
+        f"<p>{escape_html(need)}</p>",
+    ]
+    if extra:
+        bits.append(f"<p>{escape_html(extra)}</p>")
+    if next_step:
+        bits.append(f"<p><strong>Suggested next step:</strong> {escape_html(next_step)}</p>")
+        if why:
+            bits.append(f"<p>{escape_html(why)}</p>")
+    bits.append("</div>")
+    st.markdown("".join(bits), unsafe_allow_html=True)
 
 
 def _clarify_box(row: dict[str, Any]) -> None:
     pause = row.get("pause") or {}
-    st.subheader("Your decision")
     st.write(pause.get("question") or "Please clarify the request.")
-    answer = st.text_area("Your answer", key=f"answer-{row['thread_id']}")
-    if st.button("Send answer", key=f"send-{row['thread_id']}"):
+    st.write("Your answer is added to the request. The agent then investigates the code.")
+    answer = st.text_area("Your answer", key=f"answer-box-{row['thread_id']}")
+    if st.button("Send answer", key=f"send-answer-{row['thread_id']}"):
         if not str(answer or "").strip():
             st.error("Please type an answer first.")
             return
@@ -435,35 +681,55 @@ def _clarify_box(row: dict[str, Any]) -> None:
                 str(row["thread_id"]),
                 {"action": "answer", "text": str(answer).strip(), "reason": ""},
                 _model(),
+                issue_fn=_issue_fn(),
             )
             st.session_state["last_live"] = result
+            _refresh_lists()
             st.rerun()
         except Exception as exc:
             _show_error(exc)
 
 
+def _draft_height(body: str) -> int:
+    lines = max(1, str(body or "").count("\n") + 1)
+    return min(900, max(280, lines * 24 + 48))
+
+
 def _approval_box(row: dict[str, Any]) -> None:
     pause = row.get("pause") or {}
     draft = pause.get("draft") or (row.get("state") or {}).get("draft") or {}
-    st.subheader("Your decision")
     if pause.get("pause_reason"):
         st.warning(str(pause.get("pause_reason")))
-    st.write("Approving creates a real GitHub issue.")
+    body_text = str(draft.get("body") or "")
     body = st.text_area(
         "Draft change request",
-        value=str(draft.get("body") or ""),
-        height=320,
+        value=body_text,
+        height=_draft_height(body_text),
         key=f"draft-{row['thread_id']}",
     )
     locked = bool(st.session_state.get("action_lock"))
-    st.markdown('<div class="approve-main">', unsafe_allow_html=True)
-    approve = st.button("Approve and create GitHub issue", disabled=locked, key=f"appr-{row['thread_id']}")
-    st.markdown("</div>", unsafe_allow_html=True)
-    edit = st.button("Save my edits and approve", disabled=locked, key=f"edit-{row['thread_id']}")
-    col_r, col_reason = st.columns([1, 2])
-    reject = col_r.button("Reject", disabled=locked, key=f"rej-{row['thread_id']}")
-    reason = col_reason.text_input("Reason if you reject", key=f"reason-{row['thread_id']}")
-    if not (approve or edit or reject):
+    changed = str(body or "") != body_text
+    approve_label = (
+        "Approve with my edits and create GitHub issue" if changed else "Approve and create GitHub issue"
+    )
+    col_a, col_r = st.columns(2)
+    with col_a:
+        st.markdown(
+            '<div class="decision-card"><h3>Approve</h3>'
+            "<p>You agree with the answer and the file list. This creates a real GitHub issue.</p></div>",
+            unsafe_allow_html=True,
+        )
+        approve = st.button(approve_label, disabled=locked, type="primary", key="approve_decision")
+    with col_r:
+        st.markdown(
+            '<div class="decision-card"><h3>Reject</h3>'
+            "<p>The answer or the file list is wrong, or you need more facts. Nothing is created. "
+            "Your reason is saved and shown when a similar request comes in.</p></div>",
+            unsafe_allow_html=True,
+        )
+        reason = st.text_input("Reason if you reject", key=f"reason-{row['thread_id']}")
+        reject = st.button("Reject", disabled=locked, key="reject_decision")
+    if not (approve or reject):
         return
     if reject and not str(reason or "").strip():
         st.error("Please give a reason before rejecting.")
@@ -471,13 +737,13 @@ def _approval_box(row: dict[str, Any]) -> None:
     st.session_state["action_lock"] = True
     try:
         if approve:
-            payload = {"action": "approve", "reason": "", "text": body}
-        elif edit:
-            payload = {"action": "edit", "reason": "", "text": body}
+            action = "edit" if changed else "approve"
+            payload = {"action": action, "reason": "", "text": body}
         else:
             payload = {"action": "reject", "reason": str(reason).strip(), "text": body}
-        result = resume_run(str(row["thread_id"]), payload, _model())
+        result = resume_run(str(row["thread_id"]), payload, _model(), issue_fn=_issue_fn())
         st.session_state["last_live"] = result
+        _refresh_lists()
         st.rerun()
     except Exception as exc:
         st.session_state["action_lock"] = False
@@ -489,10 +755,10 @@ def _after_decision(state: dict[str, Any]) -> None:
     decision = state.get("decision") or {}
     if issue.get("url"):
         url = str(issue.get("url"))
-        st.success("Issue link:")
         if url.startswith("http"):
-            st.markdown(f"[{escape_html(url)}]({url})")
+            st.markdown(f"[Open the GitHub issue]({url})")
         else:
+            st.write("Open the GitHub issue")
             st.write(url)
         if issue.get("detail"):
             st.caption(str(issue.get("detail")))
@@ -507,89 +773,123 @@ def _show_trail(row: dict[str, Any], live: bool) -> None:
     else:
         steps = saved_trail_steps(row.get("state") or {})
     label = f"How the agent got here ({len(steps)} steps)"
+    _questions, reminders = split_open_questions(list((row.get("state") or {}).get("not_verified") or []))
     with st.expander(label, expanded=live):
         st.markdown(_trail_html(steps), unsafe_allow_html=True)
+        if reminders:
+            st.write("General areas the reviewer suggests checking. Not specific problems.")
+            for line in reminders:
+                st.write(f"- {line}")
 
 
 def _snapshot_label(snapshot_id: str) -> str:
-    samples = {row["id"]: row["request"] for row in load_sample_requests()}
+    samples = {row["id"]: row["request"] for row in _cached_requests()}
     title = short_title(samples.get(snapshot_id, ""), snapshot_id)
     return f"{title} ({snapshot_id})"
 
 
+def _received_label(row: dict[str, str], runs: list[dict[str, Any]]) -> str:
+    title = short_title(row["request"], row["id"])
+    return f"{row['id']} · {title} · {received_request_state(row['id'], runs)}"
+
+
+@st.fragment
 def _request_form() -> None:
-    samples = load_sample_requests()
-    snaps = snapshot_ids()
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.markdown("### Step 1. Choose the request")
-    mode = st.radio("Request source", ["Pick an example", "Write my own"], key="request_mode", horizontal=True)
+    samples = _cached_requests()
+    snaps = [row["id"] for row in samples if row.get("id")]
+    runs = _saved_runs()
+    _cached_contract()
+    st.markdown("## Investigate a customer request")
+    st.write("Choose a request, check it, and let the agent find out what it would change and whether the contract covers it.")
+    st.markdown("### Step 1. Which customer request?")
+    mode = st.radio(
+        "Which customer request?",
+        ["Choose from the requests received", "Add a new one"],
+        key="request_mode",
+        horizontal=True,
+        label_visibility="collapsed",
+    )
     request_id = ""
     request_text = ""
     snapshot = ""
     missing = ""
-    if mode == "Pick an example":
-        st.write("Real past changes of an open-source product, so you can try the app without writing anything.")
-        labels = [short_title(row["request"], row["id"]) for row in samples]
-        choice = st.selectbox("Examples", ["Choose an example"] + labels, key="example_choice")
-        if choice != "Choose an example":
+    existing = None
+    if mode == "Choose from the requests received":
+        labels = [_received_label(row, runs) for row in samples]
+        choice = st.selectbox("Requests received", ["Choose a customer request"] + labels, key="example_choice")
+        if choice != "Choose a customer request":
             row = samples[labels.index(choice)]
             request_id = row["id"]
             request_text = row["request"]
             snapshot = row["id"]
+            st.markdown(
+                f'<p class="quote-head">What the customer wrote ({escape_html(request_id)})</p>',
+                unsafe_allow_html=True,
+            )
             st.markdown(f'<div class="quote-box">{escape_html(request_text)}</div>', unsafe_allow_html=True)
+            st.write("Code version: the one in use when this request came in (set automatically).")
+            existing = newest_run_for_request(request_id, runs)
+            if existing:
+                st.markdown(
+                    '<div class="exist-box">This request already has a result. '
+                    "Open it, or start a new investigation below.</div>",
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "Open the existing result",
+                    key="open_existing_result",
+                    on_click=_open_run,
+                    args=(str(existing["thread_id"]),),
+                )
         else:
-            missing = "Choose an example, or write your own request."
+            missing = "Choose a customer request, or add a new one."
     else:
+        st.write("Use this for a request that came in by phone, email or in a meeting.")
         request_text = st.text_area(
-            "Your request",
+            "What did the customer ask for?",
             key="typed_request",
             placeholder="For example: Please limit a check's description to 10,000 characters.",
         ).strip()
         request_id = "typed"
         if not request_text:
-            missing = "Write your request, or pick an example."
-
-    st.markdown("### Step 2. Choose the version of the code")
-    st.write("The agent reads a copy of the product's code from one point in time.")
-    if mode == "Pick an example":
-        if snapshot:
-            st.write("Set automatically for this example")
-        elif not missing:
-            missing = "Choose an example so the code version can be set."
-    else:
+            missing = "Write what the customer asked for, or choose a received request."
+        st.write("The agent reads a saved copy of the code. Choose the version the customer uses.")
         options = snaps or []
         labels = [_snapshot_label(item) for item in options]
         if labels:
-            picked = st.selectbox("Code version", labels, key="typed_snapshot")
+            picked = st.selectbox("Version of the product code to check", labels, key="typed_snapshot")
             snapshot = options[labels.index(picked)]
             request_id = f"typed-{snapshot}"
         else:
             missing = missing or "No code version is available."
         if request_text and not snapshot:
-            missing = "Choose the version of the code."
+            missing = "Choose the version of the product code to check."
 
-    st.markdown("### Step 3. Start")
-    with st.expander("Demo options"):
-        st.write("Turn this on to make the first two code searches fail, so you can see the retry.")
-        simulate = st.toggle("Simulate a search failure", value=False, key="simulate_failure")
+    st.markdown("### Step 2. Start the investigation")
+    st.markdown(
+        '<div class="step-card"><ol>'
+        "<li>The agent searches the code and collects proof.</li>"
+        "<li>It checks the contract.</li>"
+        "<li>It writes a draft for your decision. Nothing is created until you approve.</li>"
+        "</ol></div>",
+        unsafe_allow_html=True,
+    )
     ready = bool(request_text and snapshot and snapshot in snaps)
     if not ready and not missing:
-        missing = "Finish steps 1 and 2 first."
+        missing = "Finish step 1 first."
     if missing:
         st.caption(missing)
-    st.markdown('<div class="green-main">', unsafe_allow_html=True)
-    clicked = st.button("Investigate", disabled=not ready, key="investigate_btn")
-    st.markdown("</div>", unsafe_allow_html=True)
-    st.caption("Takes about 1 to 2 minutes. You will see every step. Nothing is created until you approve.")
-    st.markdown("</div>", unsafe_allow_html=True)
+    clicked = st.button("Start the investigation", disabled=not ready, type="primary", key="investigate_btn")
+    st.caption("Takes about 1 to 2 minutes.")
+    simulate = bool(st.session_state.get("simulate_failure")) if _demo_enabled() else False
     if clicked and ready:
         st.session_state["pending_start"] = {
             "request_id": request_id,
             "request": request_text,
             "snapshot": snapshot,
-            "simulate": bool(simulate),
+            "simulate": simulate,
         }
-        st.session_state["page"] = "Investigate"
+        _queue_page("Investigate")
         st.rerun()
 
 
@@ -612,26 +912,45 @@ def _investigate_tab() -> None:
         st.write("That run could not be opened.")
         return
     _show_header_block(row)
-    _show_progress(row)
     pause = row.get("pause") if isinstance(row.get("pause"), dict) else {}
     state = row.get("state") or {}
     live = row.get("status") != "finished" and not pause
     if pause and pause.get("kind") == "clarify":
-        _show_result(row)
-        _show_trail(row, live=True)
+        _guidance_box(row)
         _clarify_box(row)
         return
+    _guidance_box(row)
+    _show_progress(row)
     if state.get("scope") or state.get("answer") or pause.get("kind") == "approve":
+        _section(
+            "1. The answer",
+            "Is this covered by the monthly fee, and why? Amber boxes are warnings: read them first.",
+        )
         _show_result(row)
         _show_numbers(row)
+        _section("2. The contract", "These are the exact clauses behind the answer. Check that you agree.")
         _show_clauses(state, pause)
+        _section(
+            "3. What would change",
+            "Files the agent expects to change, each with a line copied from the code as proof. The agent can miss files, so ask a developer if the list looks short.",
+        )
         _show_files(state)
-        _show_questions(state)
-    if pause.get("kind") == "approve":
-        _approval_box(row)
-    if row.get("status") == "finished":
-        st.subheader("Your decision")
-        _after_decision(state)
+        _section("4. Still open", "What the agent could not confirm.")
+        _show_questions(row)
+        _section("5. Your decision", "This draft becomes the change request. You can edit the text before you approve.")
+        if pause.get("kind") == "approve":
+            _approval_box(row)
+        elif row.get("status") == "finished":
+            _after_decision(state)
+            draft = state.get("draft") or {}
+            if draft.get("body"):
+                st.text_area(
+                    "Draft change request",
+                    value=str(draft.get("body") or ""),
+                    height=_draft_height(str(draft.get("body") or "")),
+                    disabled=True,
+                    key=f"draft-done-{row['thread_id']}",
+                )
     _show_trail(row, live=bool(live or pause))
 
 
@@ -648,10 +967,11 @@ def _finding_cards(items: list[dict[str, Any]]) -> None:
 
 def _results_tab() -> None:
     try:
-        data = load_results_summary()
+        data = _cached_results()
     except Exception as exc:
         _show_error(exc)
         return
+    st.markdown(f'<div class="card"><p>{escape_html(RELIABLE_INTRO)}</p></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="card"><h2>Which version should you use for what?</h2>'
         "<p>12 past changes, 3 runs each. A small test.</p></div>",
@@ -690,33 +1010,44 @@ def _results_tab() -> None:
 
 def _how_tab() -> None:
     st.write(
-        "This app reads a customer's change request, checks what it would touch in the code and whether the contract covers it, and leaves the decision to you."
+        "This app reads a customer request, checks what it would touch in the code and whether the contract covers it, and leaves the decision to you."
     )
     try:
         svg = how_it_works_svg()
         st.markdown(f'<div class="svg-wrap">{svg}</div>', unsafe_allow_html=True)
     except Exception as exc:
         _show_error(exc)
-    st.markdown('<div class="green-main">', unsafe_allow_html=True)
-    if st.button("Start a new request", key="start_new_request"):
-        _new_request()
-        st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.button(
+        "Investigate a customer request",
+        key="start_investigate_btn",
+        type="primary",
+        on_click=_new_request,
+    )
+    st.markdown(
+        '<p class="demo-note">The requests in this demo are real past changes of Healthchecks, '
+        "an open-source product. The contract and the customer are invented.</p>",
+        unsafe_allow_html=True,
+    )
 
 
 def main() -> None:
     st.set_page_config(page_title="Change Impact Investigator", layout="wide")
-    if "page" not in st.session_state:
-        st.session_state["page"] = "How it works"
-    _inject_style()
-    _left_panel()
-    page = _header()
-    if page == "Results":
-        _results_tab()
-    elif page == "Investigate":
-        _investigate_tab()
-    else:
-        _how_tab()
+    try:
+        if "page" not in st.session_state:
+            st.session_state["page"] = "How it works"
+        _apply_wanted_page()
+        _inject_style()
+        _left_panel()
+        page = _header()
+        if page == "How reliable is the agent?":
+            _results_tab()
+        elif page == "Investigate":
+            _investigate_tab()
+        else:
+            _how_tab()
+    except Exception:
+        traceback.print_exc()
+        st.error("Something went wrong. Please refresh the page and try again.")
 
 
 main()

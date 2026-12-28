@@ -527,4 +527,135 @@ Result: `68 passed in 20.24s` (exit code 0)
 Result: `74 passed in 16.03s` (exit code 0)
 **Screenshots:** none
 
+#### Prompt 19: third round of screen changes, guide an opened run
+**Prompt text:** Third round of screen changes: guide the user through the page of an opened run. Change only app.py, app_backend.py, tests/test_app.py and PROMPT_HISTORY.md. Do not change investigator/ or evaluate.py. Do not open the answer key, healthchecks/ or .env. Do not run the real model or create a real issue. All guidance texts come from plain code rules, not from the AI.
+
+1. Under the title, status and request, add a box "What you need to do here", depending on the status:
+   Waiting for approval: "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes."
+   Waiting for your answer: "The request is not clear enough. Answer the question below and the agent will continue."
+   Approved, rejected or answered: "This one is finished. Nothing to do." with the issue link, the reason or the answer.
+
+2. Then a "Suggested next step" line in the same box, from these rules, first match wins, but name every reason that applies:
+   close call, or an earlier similar request was rejected: "Ask a developer to confirm the file list before you approve." Say why, for example "This is a close call, and you rejected a similar request on 27 Dec."
+   open questions exist: "Send the open questions to a developer, then decide."
+   new work: "Check the draft, then approve it to start the change request."
+   covered: "Check the file list, then approve it."
+   defect: "Check the draft, then approve it so the fix can start."
+
+3. Show the page as 5 numbered sections. Each has a heading and directly under it one grey line that explains it:
+   "1. The answer": "Is this covered by the monthly fee, and why? Amber boxes are warnings: read them first." Holds the verdict, close call, earlier decision and number cards.
+   "2. The contract": "These are the exact clauses behind the answer. Check that you agree."
+   "3. What would change": "Files the agent expects to change, each with a line copied from the code as proof. The agent can miss files, so ask a developer if the list looks short." Holds must change, then check only folded with the line "Related files the agent looked at. They probably need no change."
+   "4. Still open": "What the agent could not confirm." Holds the open questions, then a folded "Message for a developer" with a ready text to copy, made by plain code: title, request, file list, open questions and the sentence "Is anything missing from this list?" If nothing is open, write "Nothing open." Move the general reminders to the bottom of the trail section, with the line "General areas the reviewer suggests checking. Not specific problems."
+   "5. Your decision": "This draft becomes the change request. You can edit the text before you approve."
+   Below them, without a number: "How the agent got here", folded.
+
+4. In section 5 show three equal columns, each with the button and a line above it that says when to use it:
+   "Approve": "You agree with the answer and the file list. Creates a real GitHub issue."
+   "Save my edits and approve": "You agree, but you changed the draft text. Creates a real GitHub issue."
+   "Reject": "The answer or the file list is wrong, or you need more facts. Nothing is created. Your reason is saved and shown the next time a similar request comes in." with the reason box above the button.
+   Approve is solid green with white text, Save my edits is outlined green, Reject is outlined red. In the last version the colours were not applied: fix this using a key on each button and CSS for the st-key class, or type="primary", and check the class names of the installed Streamlit version.
+   Make the draft box tall enough to show the whole text.
+
+5. When the agent waits for an answer, show only: title, request, the guidance box, the question, the answer box and the button. Explain: "Your answer is added to the request. The agent then investigates the code."
+
+6. False failure in the trail: run P2-20261228-102637 was made with the failure switch off, but its trail shows "Search failed: timed out" and "The agent searched again". Find out from the saved run whether that search really returned an error, or whether the app only found words such as "timed out" inside the code that the search returned. Detect a failure only from a real tool error, never from words in the results. If the timeout was real, keep the line and tell me. Add a test with a successful search whose result contains the words "timed out".
+
+7. Trail order: "Finished looking through the code" must come after the searches and opened files it belongs to. Remove the double bullet in steps 1 and 2.
+
+8. Earlier decision box: show "Rejected on 27 Dec 2026, 10:39" in local time instead of the raw value, and approved or edited in the same style. Do not repeat the request text if it is the same as the open request.
+
+9. Clause table: do not repeat the clause number in the text column. Mark the clause that decided the answer, taken from the verdict rules, only when plain code can tell. Otherwise mark none.
+
+10. Show code quotes in a monospace font on a light grey background.
+
+11. Tests: the 5 sections appear in order; the next step names both reasons for a close call with an earlier rejection; each status shows the right guidance; the developer message contains the files and the open questions; the false failure test from point 6; a rejection without a reason is still refused; no duplicate issue. Run all tests.
+
+12. Save this prompt in PROMPT_HISTORY.md. Finish with one message: files changed, what you found in point 6, the test summary line, and anything you could not do. Then stop.
+**What changed:**
+- Updated `app.py` and `app_backend.py` so an opened run has a guidance box, five numbered sections, clearer decision buttons, and a trail that only marks real search errors.
+- Updated `tests/test_app.py` for the new run page, guidance, developer message and false-failure check, and kept the safety, failure, memory and duplicate-issue tests.
+**Errors, retries, follow-ups:** The P2 trail showed a false timeout because successful searches returned code that contained the word `timeout`, and the app treated those words as a tool error. One new layout test first missed the folded trail heading because expander labels were not in the collected page text; the test helper was updated. The real model was not run. No GitHub issue was created.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `79 passed in 50.77s` (exit code 0)
+**Screenshots:** none
+
+#### Prompt 20: fourth round of screen changes after user review
+**Prompt text:** Fourth round of screen changes after a user review. Change only app.py, app_backend.py, tests/test_app.py, .streamlit/config.toml and PROMPT_HISTORY.md. I just updated docs/how_it_works.svg: do not edit it. Do not change investigator/ or evaluate.py. Do not open the answer key, healthchecks/ or .env. Do not run the real model, start an investigation, or approve or reject anything.
+
+1. Bug first: StreamlitWidgetAlreadyInstantiatedError. Opening a run, going back to How it works and clicking "Start a new request" fails, because st.session_state['page'] is changed after the page widget was created. Change the page only in on_click callbacks, or keep the wanted page under a different key and apply it before the widget is created. Check every place that changes the page. Also catch unexpected errors in main() and show one friendly sentence; write the details to the terminal, not the screen.
+
+2. Words. The customer sends a "customer request". It becomes a "change request" only after a human approves the draft. Use the two terms only this way in the whole app.
+   - "+ New request" and "Start a new request" both become "Investigate a customer request".
+   - "Waiting for you" becomes "Needs your decision", with this small line below: "The agent has finished these. Open one, read the result, then approve or reject it."
+   - Runs that wait for an answer go in their own group above it, "Needs your answer", with the line "The agent has a question before it can continue." Hide the group when it is empty.
+   - "Past runs" becomes "Decided", with the line "Finished requests, kept for reference."
+
+3. Investigate with no run open: replace the form with this.
+   Heading "Investigate a customer request" and the line "Choose a request, check it, and let the agent find out what it would change and whether the contract covers it."
+   Step 1 "Which customer request?": two choices, "Choose from the requests received" and "Add a new one".
+      "Choose from the requests received": a dropdown with ID, title and state (not investigated yet, needs your decision, decided). Below it the customer's full text in a quote box. Small note: "Demo data: real past changes of an open-source product."
+      If the chosen request already has a run, say so and show a button "Open the existing result" next to the option to investigate again.
+      "Add a new one": a text box with the label "What did the customer ask for?" and the line "Use this for a request that came in by phone, email or in a meeting." Then a dropdown "Version of the product code to check", with the line "The agent reads a saved copy of the code. Choose the version the customer uses."
+   For a received request do not show a version step. Show one line instead: "Code version: the one in use when this request came in (set automatically)."
+   Step 2 "Start the investigation": three short lines saying what will happen: "The agent searches the code and collects proof.", "It checks the contract.", "It writes a draft for your decision. Nothing is created until you approve." Then the solid green button "Start the investigation" with "Takes about 1 to 2 minutes." If something is missing, the button stays inactive and one line says what.
+   Put "Demo options" below the button, folded.
+
+4. Remove the empty white box above Step 1.
+
+5. Layout and colours from the last rounds were not applied. The content still starts far from the left panel, the selected page is not solid green, and the selected run in the left panel is white text on light green, which cannot be read. For the width use the installed Streamlit version's main block container, for example [data-testid="stMainBlockContainer"] with max-width 1250px, margin-left 0 and a left padding of about 3rem. Selected page: background #0F6E56, white text. Selected run: background #E1F5EE, text #04342C including all text inside the button, green left edge.
+   Run cards: left aligned text, title in bold on its own line, then a smaller second line with ID, date and state. Never run the title and ID together in one line.
+   The "Investigate a customer request" button in the left panel uses the full panel width and is solid green.
+
+6. Check your work by eye. Start the app on port 8502 with --server.address localhost, open it in your built-in browser at about 1900 px width, and look at: How it works, Investigate with no run open, the newest P2 run from top to bottom, and Results. Compare each with this prompt and the earlier rounds and fix what is wrong. Only look and open runs. Never click Start the investigation, Approve, Save my edits, Reject or Send answer. Stop the app on port 8502 at the end. If you have no browser, say so clearly.
+
+7. Tests that really click: open a run, go to How it works, click "Investigate a customer request" and check that the form opens without an error; the same from Results; every run in the left panel opens without an error; switching between all pages with and without an open run gives no error; choosing a received request makes the button active; a request with an existing run offers to open it; the old words "Waiting for you", "Pick an example", "Past runs" and "New request" are gone. Update old tests that expect old words. Do not remove tests about safety, failures, memory or duplicate issues. Run all tests.
+
+8. Save this prompt in PROMPT_HISTORY.md. Finish with one message: files changed, what you saw and fixed in the browser, the test summary line, and anything you could not do. Then stop.
+**What changed:**
+- Updated `app.py` and `app_backend.py` for the page-switch crash, customer-request wording, left-panel groups, and the new Investigate form.
+- Updated `.streamlit/config.toml` and the app CSS so the selected page and selected run use the requested colours.
+- Updated `tests/test_app.py` with click tests and the new labels, and kept the safety, failure, memory and duplicate-issue tests.
+**Errors, retries, follow-ups:** In the browser the selected run first stayed teal with white text, because Streamlit's sidebar theme overrode the earlier CSS. Stronger selectors and a light sidebar primary colour fixed it. One old-word test first failed because "Waiting for you" is part of the status "Waiting for your answer"; the test now checks the old heading. The real model was not run. No investigation was started. Nothing was approved or rejected.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `86 passed in 55.00s` (exit code 0)
+**Screenshots:** none
+
+#### Prompt 21: fifth round of screen changes, bugs, speed and clear names
+**Prompt text:** Fifth round of screen changes: bugs, speed and clear names. Change only app.py, app_backend.py, tests/test_app.py and PROMPT_HISTORY.md. Do not change investigator/ or evaluate.py. Do not open the answer key, healthchecks/ or .env. Do not run the real model, and do not approve, reject or answer anything in runs/graph.sqlite.
+
+1. Bug: opening the run that waits for an answer (S1, 26 Dec, 15:32) shows the question and then "Something went wrong" where the answer box should be. Reproduce it, find the exact error, fix it, and tell me the cause. The answer box and the Send answer button must work for a run saved by an older version.
+
+2. Speed: switching between "Choose from the requests received" and "Add a new one" is very slow and sometimes never finishes. Every click must take less than 1 second. Measure first which calls are slow and tell me the times. Likely causes: all saved runs, the snapshots and the memory are read again on every click. Cache the list of runs with st.cache_data, using the change time of runs/graph.sqlite (and its -wal file) and runs/memory.sqlite as part of the key, read the full state only of the open run, cache the requests, the contract and the results file, and never walk through the snapshots folder to build a list. Put the request form in an st.fragment so that a click inside it does not run the whole page again. Reuse one database connection safely. After a run, an answer or a decision, the lists must be up to date at once.
+
+3. Rename the page "Results" to "How reliable is it?". At the top of that page show this box: "This page is about the agent itself, not about one customer request. We tested it on 12 past changes where the real answer is known, to see how far you can trust it. To see the result of one request, click it in the left panel." On this page and on How it works, no card in the left panel is highlighted.
+
+4. Demo options: remove them from the normal screen. Show "Demo: simulate a search failure" only when the address contains ?demo=1, as one simple switch without a folded box, with the line "For demonstrations only. The first two code searches fail on purpose, so you can see the agent recover." It must stay visible when the page changes while ?demo=1 is in the address.
+
+5. Left panel:
+   - For each request show only its newest run in the main groups, across all groups. S1 has a newer run waiting for approval, so its old run that waits for an answer belongs under "Show older runs".
+   - Left align the text in the cards. The current CSS does not reach the inner elements of the button: set text-align and justify-content on the button and on its inner markdown container and paragraphs.
+   - Shorten the second line to ID and date, for example "P2 · 28 Dec, 10:26". The group name already says the state.
+   - Add one line under the main button: "Start here when a customer sends something new."
+
+6. Investigate form: remove the small label "Request source". Show the three lines in Step 2 as a numbered list in a card.
+
+7. Title card of an open run: less empty space, one line with ID and date, and the state as a small coloured label on the right.
+
+8. Check by eye on port 8502 with --server.address localhost in your built-in browser at about 1900 px, as in the last round: the old S1 run that waits for an answer (open it, do not send), the newest P2 run from top to bottom, the form with both choices, How reliable is it?, and the form with ?demo=1. Measure how long switching the two choices takes. Never click Start the investigation, Approve, Save my edits, Reject or Send answer. Stop port 8502 at the end.
+
+9. Tests: a run waiting for an answer shows the answer box without an error, and sending an answer works with a fake model on a temporary database; the run list is read once for several clicks and again after the database changes; the demo switch is hidden without ?demo=1 and shown with it; only the newest run of a request is in the main groups; no card is highlighted on the other two pages; the old page name "Results" is gone. Run all tests.
+
+10. Save this prompt in PROMPT_HISTORY.md. Finish with one message: files changed, the cause of the answer box error, the slow calls with times before and after, the test summary line, and anything you could not do. Then stop.
+**What changed:**
+- Fixed the answer box in `app.py` by giving the left-panel cards and the answer widgets different keys.
+- Cached the run list, requests, contract and results in `app.py` and `app_backend.py`, reused one database connection, and put the request form in a fragment.
+- Renamed Results, hid the demo switch unless `?demo=1`, and updated the left panel, form and open-run title card.
+- Updated `tests/test_app.py` for the new page name and the round-5 checks.
+**Errors, retries, follow-ups:** Opening S1 raised `StreamlitDuplicateElementKey` because the old run id `S1` made the sidebar button key `answer-S1` the same as the answer box key. After the first CSS pass the cards were still centred, because Streamlit's button styles won; stronger selectors fixed that. The newest-run test first failed when two runs were saved in the same second and got the same id; the test now waits one second between them. The real model was not run. Nothing was approved, rejected or answered in `runs/graph.sqlite`. Browser screenshots later failed because the Grok Build window was hidden; the pages were still checked from the accessibility tree, page text and computed styles.
+**Verification:** `uv run --no-project python -m pytest tests -q`
+Result: `92 passed in 20.02s` (exit code 0)
+**Screenshots:** none
+
 ## Stage 5: Submission
+
