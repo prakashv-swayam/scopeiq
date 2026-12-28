@@ -1,0 +1,217 @@
+{
+  "CR01": {
+    "files": [
+      "hc/front/forms.py",
+      "hc/api/views.py",
+      "templates/front/update_name_modal.html",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_update_check.py",
+      "hc/front/tests/test_add_check.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.2",
+      "3.1"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "CR02": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/accounts/views.py",
+      "templates/accounts/project.html",
+      "templates/docs/projects_teams.md",
+      "hc/accounts/tests/test_project_model.py",
+      "hc/accounts/tests/test_project.py",
+      "hc/accounts/admin.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "2.4",
+      "3.9",
+      "4.3"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "CR03": {
+    "files": [
+      "templates/front/details.html",
+      "templates/front/log.html",
+      "hc/front/views.py",
+      "hc/front/tests/test_details.py",
+      "static/js/ping_details.js"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "3.10",
+      "4.2",
+      "2.4",
+      "1.3"
+    ],
+    "assumptions": [
+      "A3"
+    ]
+  },
+  "CR04": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/integrations/sms/transport.py",
+      "hc/integrations/whatsapp/transport.py",
+      "hc/lib/emails.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "2.4",
+      "3.5"
+    ],
+    "assumptions": [
+      "A4"
+    ]
+  },
+  "CR05": {
+    "files": [
+      "hc/integrations/email/transport.py",
+      "hc/integrations/email/tests/test_notify.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "4.1",
+      "1.3"
+    ],
+    "assumptions": []
+  },
+  "CR06": {
+    "files": [
+      "hc/accounts/models.py",
+      "templates/emails/report-body-text.html",
+      "templates/emails/report-summary-html.html",
+      "hc/accounts/tests/test_profile_model.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "3.7",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR07": {
+    "files": [
+      "hc/accounts/views.py",
+      "hc/accounts/forms.py",
+      "hc/accounts/models.py",
+      "hc/api/models.py",
+      "hc/accounts/tests/test_login_totp.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "3.11",
+      "2.1",
+      "2.4"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "CR08": {
+    "files": [
+      "hc/integrations/po/views.py",
+      "hc/integrations/po/forms.py",
+      "hc/integrations/po/urls.py",
+      "hc/integrations/po/templates/add_pushover.html",
+      "templates/front/channels.html",
+      "hc/integrations/po/tests/test_add.py",
+      "hc/front/tests/test_channels.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "3.6",
+      "4.2",
+      "2.3",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR09": {
+    "files": [
+      "hc/api/models.py",
+      "hc/integrations/gotify/forms.py",
+      "hc/integrations/gotify/templates/add_gotify.html",
+      "hc/integrations/gotify/transport.py",
+      "hc/integrations/gotify/tests/test_add.py",
+      "hc/integrations/gotify/tests/test_notify.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "4.1",
+      "2.3",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR10": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/api/tests/test_sendalerts.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "1.2",
+      "2.1",
+      "3.8"
+    ],
+    "assumptions": []
+  },
+  "CR11": {
+    "files": [
+      "hc/api/management/commands/smtpd.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "3.2",
+      "2.1"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "CR12": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/accounts/views.py",
+      "hc/api/decorators.py",
+      "hc/front/views.py",
+      "templates/accounts/project.html",
+      "hc/accounts/tests/test_project.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "3.12",
+      "2.1"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "S1": {
+    "files": [],
+    "verdict": "needs_clarification",
+    "clauses": [],
+    "assumptions": []
+  },
+  "S2": {
+    "files": [],
+    "verdict": "question",
+    "clauses": [],
+    "assumptions": []
+  }
+}

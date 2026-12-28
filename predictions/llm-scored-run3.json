@@ -1,0 +1,207 @@
+{
+  "CR01": {
+    "files": [
+      "hc/api/models.py",
+      "hc/front/forms.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_update_check.py",
+      "hc/front/tests/test_add_check.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "3.1"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "CR02": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/accounts/views.py",
+      "hc/accounts/tests/test_project.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "3.9",
+      "4.3",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR03": {
+    "files": [
+      "hc/accounts/middleware.py",
+      "hc/front/tests/test_my_checks.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.10",
+      "1.3"
+    ],
+    "assumptions": [
+      "A3"
+    ]
+  },
+  "CR04": {
+    "files": [
+      "hc/integrations/sms/transport.py",
+      "hc/integrations/whatsapp/transport.py",
+      "templates/emails/sms-limit-body-html.html",
+      "templates/emails/sms-limit-body-text.html",
+      "hc/integrations/sms/tests/test_notify.py",
+      "hc/integrations/whatsapp/tests/test_notify.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.5",
+      "1.3"
+    ],
+    "assumptions": [
+      "A4"
+    ]
+  },
+  "CR05": {
+    "files": [
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/integrations/email/transport.py",
+      "hc/api/tests/test_smtpd.py",
+      "hc/api/tests/test_sendalerts.py",
+      "hc/integrations/email/tests/test_notify.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "3.4",
+      "4.2",
+      "2.3",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR06": {
+    "files": [
+      "hc/api/management/commands/sendreports.py",
+      "hc/api/tests/test_sendreports.py",
+      "templates/emails/report-body-html.html",
+      "templates/emails/report-body-text.html"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "3.7",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR07": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/accounts/views.py",
+      "hc/accounts/tests/test_login_totp.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "4.4",
+      "2.3",
+      "2.4"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "CR08": {
+    "files": [
+      "hc/integrations/po/views.py",
+      "hc/integrations/po/urls.py",
+      "hc/integrations/po/templates/add_pushover.html",
+      "hc/integrations/po/tests/test_add.py",
+      "templates/front/channels.html"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "3.6",
+      "4.2",
+      "2.3",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "CR09": {
+    "files": [
+      "hc/integrations/gotify/forms.py",
+      "hc/integrations/gotify/templates/add_gotify.html",
+      "hc/integrations/gotify/views.py",
+      "hc/integrations/gotify/transport.py",
+      "hc/api/models.py",
+      "hc/integrations/gotify/tests/test_add.py",
+      "hc/integrations/gotify/tests/test_notify.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.1",
+      "2.4"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "CR10": {
+    "files": [
+      "hc/api/management/commands/sendreports.py",
+      "hc/api/tests/test_sendreports.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "3.8",
+      "2.1"
+    ],
+    "assumptions": []
+  },
+  "CR11": {
+    "files": [
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/tests/test_smtpd.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "1.2",
+      "2.1",
+      "3.2"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "CR12": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/api/decorators.py",
+      "hc/accounts/tests/test_profile_model.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "3.12",
+      "2.4"
+    ],
+    "assumptions": [
+      "A1"
+    ]
+  },
+  "S1": {
+    "files": [],
+    "verdict": "needs_clarification",
+    "clauses": [],
+    "assumptions": []
+  },
+  "S2": {
+    "files": [],
+    "verdict": "question",
+    "clauses": [],
+    "assumptions": []
+  }
+}

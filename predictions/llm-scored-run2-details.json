@@ -1,0 +1,974 @@
+{
+  "CR01": {
+    "check_only": [
+      "hc/api/views.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_update_name.py",
+      "templates/front/add_check_modal.html",
+      "templates/front/update_name_modal.html",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The Check model is the central place to define the description length limit consistently for callers."
+      },
+      {
+        "file": "hc/api/forms.py",
+        "change_needed": "must_change",
+        "reason": "API check creation and updates should reject descriptions longer than the allowed limit."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "Check creation or editing through the web form must enforce the same limit."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "check_only",
+        "reason": "Check API endpoints may accept descriptions through request handling; verify they use the validated form/model path."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "Web endpoints that create or edit checks should route description values through the updated validation."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for the maximum accepted description length and an over-limit create request."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that an over-limit description cannot be saved during an update."
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "change_needed": "must_change",
+        "reason": "Cover the description limit on web check creation."
+      },
+      {
+        "file": "hc/front/tests/test_update_name.py",
+        "change_needed": "check_only",
+        "reason": "Check whether this edit flow accepts descriptions and add limit coverage if it does."
+      },
+      {
+        "file": "templates/front/add_check_modal.html",
+        "change_needed": "check_only",
+        "reason": "Check whether the description control should expose a matching maxlength to guide users in the browser; server-side validation remains necessary."
+      },
+      {
+        "file": "templates/front/update_name_modal.html",
+        "change_needed": "check_only",
+        "reason": "Check whether this modal includes a description field that should expose a matching maxlength."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The limit could be documented if the project documents check description constraints; the request does not explicitly require documentation."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21177,
+      "output_tokens": 1994,
+      "model_calls": 3
+    },
+    "seconds": 25.45,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:28:37.958662+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: cap a check’s description at 10,000 characters.",
+    "scope_reason": "The request is to add a length limit to an existing text field, expressly included by clause 3.1 and covered by clause 2.2. Enforcing it through the API will reject inputs the API accepted in the Baseline, so the change request should identify the A2 assumption break.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR02": {
+    "check_only": [
+      "hc/accounts/forms.py",
+      "hc/accounts/admin.py",
+      "hc/accounts/migrations/0010_profile_team_limit.py",
+      "hc/accounts/tests/test_project_model.py",
+      "templates/accounts/project.html",
+      "templates/docs/projects_teams.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "Likely place for the persisted team limit; removing a plan-level cap may require changing the limit attribute or related model behavior."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "Likely contains the server-side path that accepts invitations or adds team members and enforces the cap."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "Could enforce the same cap during form validation; inspect to ensure no independent limit check remains."
+      },
+      {
+        "file": "hc/accounts/admin.py",
+        "change_needed": "check_only",
+        "reason": "Could expose or manage a team-limit field that is no longer needed for plan enforcement; check whether this remains useful for other administrative purposes."
+      },
+      {
+        "file": "hc/accounts/migrations/0010_profile_team_limit.py",
+        "change_needed": "check_only",
+        "reason": "This migration records the introduction of the team-limit field. Historical migrations are normally left intact; check whether removing the model field requires a new migration instead."
+      },
+      {
+        "file": "hc/accounts/tests/test_project.py",
+        "change_needed": "must_change",
+        "reason": "Likely exercises team membership and invitation behavior; update/add coverage confirming members can be invited beyond the former cap."
+      },
+      {
+        "file": "hc/accounts/tests/test_project_model.py",
+        "change_needed": "check_only",
+        "reason": "Likely includes assertions around the team-limit field or member counts; check and revise if those behaviors are asserted."
+      },
+      {
+        "file": "templates/accounts/project.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders the team member list and invitation controls; remove any limit warning or disabled state if present."
+      },
+      {
+        "file": "templates/docs/projects_teams.md",
+        "change_needed": "check_only",
+        "reason": "Check for descriptions of plan-based invitation limits and update if they exist."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20724,
+      "output_tokens": 1711,
+      "model_calls": 3
+    },
+    "seconds": 14.72,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:29:03.410744+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Remove the team-invite limit across all plans.",
+    "scope_reason": "Removing the team-invite cap changes the plan limit/business rule, which is excluded by 4.3 and is not a defect against 3.9, which promises invitations up to the plan limit. Since the change is new work, 2.4 could cover it only if it touches no more than 2 application files and requires no database change. The request identifies two code files, but database change is unsure; if removing the limit requires a migration, 2.4 does not apply. The A1 no-database-change assumption is potentially broken.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR03": {
+    "check_only": [
+      "hc/accounts/middleware.py",
+      "hc/accounts/models.py",
+      "hc/front/context_processors.py",
+      "hc/front/views.py",
+      "static/js/checks.js",
+      "static/js/details.js",
+      "static/js/log.js",
+      "static/js/ping_details.js",
+      "templates/front/checks_table.html",
+      "templates/front/last_ping_cell.html",
+      "templates/front/details.html",
+      "templates/front/details_events.html",
+      "templates/front/log_row.html",
+      "templates/front/log_rows.html",
+      "hc/front/tests/test_my_checks.py",
+      "hc/front/tests/test_details.py",
+      "hc/front/tests/test_log.py",
+      "hc/front/tests/test_log_events.py",
+      "hc/front/tests/test_ping_details.py",
+      "hc/accounts/tests/test_profile.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/middleware.py",
+        "change_needed": "check_only",
+        "reason": "Likely place to activate the authenticated user's saved timezone for each request; inspect whether existing middleware already does this."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "Related to reading the saved timezone; the existing profile timezone migration suggests storage is already present, so likely no edit is needed."
+      },
+      {
+        "file": "hc/front/context_processors.py",
+        "change_needed": "check_only",
+        "reason": "Could provide profile timezone data or formatting context to UI templates; inspect before deciding whether an edit is needed."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "May supply timestamp values to dashboard, details, or log screens; inspect for server-side formatting and timezone handling."
+      },
+      {
+        "file": "static/js/checks.js",
+        "change_needed": "check_only",
+        "reason": "Likely related to live dashboard behavior and may format dates/times in the browser's local timezone; verify and change if so."
+      },
+      {
+        "file": "static/js/details.js",
+        "change_needed": "check_only",
+        "reason": "Likely related to detail-page dates/times or live event updates; verify and change if it uses the browser timezone."
+      },
+      {
+        "file": "static/js/log.js",
+        "change_needed": "check_only",
+        "reason": "Potential browser-side date/time formatter for log rows; inspect and update if it relies on the laptop timezone."
+      },
+      {
+        "file": "static/js/ping_details.js",
+        "change_needed": "check_only",
+        "reason": "Potential browser-side date/time formatter for ping details; inspect whether this view displays timestamps and update if needed."
+      },
+      {
+        "file": "templates/front/checks_table.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders timestamp fields in the checks table; inspect for timezone-sensitive values and update if needed."
+      },
+      {
+        "file": "templates/front/last_ping_cell.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders a timestamp in the dashboard; inspect for browser-local formatting and update if needed."
+      },
+      {
+        "file": "templates/front/details.html",
+        "change_needed": "check_only",
+        "reason": "Likely contains or includes date/time fields on the check detail screen; inspect and update affected display points."
+      },
+      {
+        "file": "templates/front/details_events.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders the live-updating event log's dates/times; inspect and update affected display points."
+      },
+      {
+        "file": "templates/front/log_row.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders individual log timestamps; inspect for browser-local formatting and update if needed."
+      },
+      {
+        "file": "templates/front/log_rows.html",
+        "change_needed": "check_only",
+        "reason": "Likely renders a collection of log rows; inspect for timezone-sensitive date/time values and update if needed."
+      },
+      {
+        "file": "hc/front/tests/test_my_checks.py",
+        "change_needed": "check_only",
+        "reason": "Relevant tests for dashboard timestamp behavior; add or adjust coverage if dashboard display changes."
+      },
+      {
+        "file": "hc/front/tests/test_details.py",
+        "change_needed": "check_only",
+        "reason": "Relevant tests for check detail timestamp behavior; add or adjust coverage if detail rendering changes."
+      },
+      {
+        "file": "hc/front/tests/test_log.py",
+        "change_needed": "check_only",
+        "reason": "Relevant tests for log timestamp behavior; add or adjust coverage if log rendering changes."
+      },
+      {
+        "file": "hc/front/tests/test_log_events.py",
+        "change_needed": "check_only",
+        "reason": "Relevant tests for event timestamp behavior; add or adjust coverage if event rendering changes."
+      },
+      {
+        "file": "hc/front/tests/test_ping_details.py",
+        "change_needed": "check_only",
+        "reason": "Relevant if ping-detail timestamps are affected; inspect and add coverage only if that view is in scope."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "check_only",
+        "reason": "Useful to verify timezone selection/persistence; likely no edit unless preference behavior itself changes."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20561,
+      "output_tokens": 3151,
+      "model_calls": 3
+    },
+    "seconds": 23.98,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:29:18.131938+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change: show dates and times using the time zone saved in each user's profile, rather than the current laptop's time zone.",
+    "scope_reason": "This is a change to the supported date-display behavior, not a defect: section 3.10 permits browser or check time zones, while the request asks for the user's profile time zone. It is new work, but the supplied count is 0 application files and no database change is required, so it qualifies for the small change allowance in clause 2.4. The request breaks assumption A3 and that must be stated in the change request.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR04": {
+    "check_only": [
+      "hc/accounts/models.py",
+      "hc/api/models.py",
+      "templates/emails/sms-limit-subject.html",
+      "hc/api/tests/test_sendalerts.py",
+      "hc/accounts/tests/test_project.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/sms/transport.py",
+        "change_needed": "must_change",
+        "reason": "Likely sends SMS and triggers notification on exhausted monthly allowance; recipient and payload behavior need updating."
+      },
+      {
+        "file": "hc/integrations/whatsapp/transport.py",
+        "change_needed": "must_change",
+        "reason": "Likely handles WhatsApp notification dispatch and the exhausted monthly allowance behavior."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "May provide team member relationships or owner/member context used to address quota notices to the whole team."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "The failed-to-send alert details may need to be passed through or retrieved from check/notification models."
+      },
+      {
+        "file": "templates/emails/sms-limit-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Existing email template for monthly SMS limit notices may need copy/presentation changes to include the unsent alert."
+      },
+      {
+        "file": "templates/emails/sms-limit-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Text version of the SMS limit notice may need to include the unsent alert."
+      },
+      {
+        "file": "templates/emails/sms-limit-subject.html",
+        "change_needed": "check_only",
+        "reason": "Could be updated if the notice meaning/recipient scope changes, but likely no subject change is required."
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Tests for SMS notification and limit handling should cover all team members receiving the notice and failed alert context."
+      },
+      {
+        "file": "hc/integrations/whatsapp/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Tests should verify team-wide notice behavior and inclusion of the alert that was blocked by quota."
+      },
+      {
+        "file": "hc/api/tests/test_sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "The blocked alert can be delivered via the alert sending pipeline; relevant tests may need to verify context and quota notification behavior."
+      },
+      {
+        "file": "hc/accounts/tests/test_project.py",
+        "change_needed": "check_only",
+        "reason": "Potentially relevant for validating which team members are recipients, depending on how notification code obtains team membership."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21279,
+      "output_tokens": 1518,
+      "model_calls": 3
+    },
+    "seconds": 13.69,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:29:42.111707+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: notify the whole team when monthly SMS or WhatsApp allowance is exhausted, and include the alert that could not be sent.",
+    "scope_reason": "Section 3.5 only promises to tell the account owner when the monthly limit is reached. Expanding notices to the whole team breaks A4, and adding the unsent alert changes notice content; these are not included in section 3. The small-change allowance does not apply because the supplied application file count is 4, above its maximum of 2, even though no database change is indicated. A customer-approved change request is required before starting.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR05": {
+    "check_only": [
+      "hc/lib/emails.py",
+      "hc/api/tests/test_ping_model.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "Likely receives/parses incoming job email; may need to preserve the original message rather than only its extracted text."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "Likely defines the persisted ping data that must make the original email available when a later alert is composed."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "must_change",
+        "reason": "The alert worker is the likely point where the triggering ping's original email is passed into notification delivery."
+      },
+      {
+        "file": "hc/integrations/email/transport.py",
+        "change_needed": "must_change",
+        "reason": "Likely composes and sends email notifications; should attach the source email rather than include its raw text in the alert message."
+      },
+      {
+        "file": "hc/lib/emails.py",
+        "change_needed": "check_only",
+        "reason": "Potential shared helper for constructing multipart email messages and attachments; check whether the email transport uses it."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Check whether raw email text is currently rendered in the alert body and remove it if that is where it is inserted."
+      },
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Check the HTML alert counterpart for the same raw-text rendering behavior."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "Should cover retaining the original incoming message when a job reports by email."
+      },
+      {
+        "file": "hc/api/tests/test_sendalerts.py",
+        "change_needed": "must_change",
+        "reason": "Should cover that email-triggered alerts deliver an attachment and do not paste the raw email text into the alert message."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Should verify message attachment handling and that the notification body no longer embeds the raw original email."
+      },
+      {
+        "file": "hc/api/tests/test_ping_model.py",
+        "change_needed": "check_only",
+        "reason": "Check whether model tests need updates for preserving original email data across ping persistence."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21553,
+      "output_tokens": 1856,
+      "model_calls": 3
+    },
+    "seconds": 14.83,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:29:55.802876+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: for alerts triggered by jobs reported via email, attach the original email rather than including its raw text in the alert message.",
+    "scope_reason": "The request changes the alert email content and format by replacing text in the message with an attached original email, which is excluded under 4.2 and otherwise new work under 2.3. It affects more than 2 application files, so it does not qualify for the small change allowance in 2.4. The stated need to retain the original email until a later alert likely requires a database change, breaking A1.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR06": {
+    "check_only": [
+      "hc/api/management/commands/sendreports.py",
+      "templates/emails/report-summary-html.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/sendreports.py",
+        "change_needed": "check_only",
+        "reason": "Weekly/monthly report generation likely prepares period data and context consumed by the email templates, including any downtime-check count."
+      },
+      {
+        "file": "templates/emails/report-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Likely HTML body template used for report emails; the new summary sentence needs to appear at the top of report email content."
+      },
+      {
+        "file": "templates/emails/report-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Plain-text counterpart of the report body needs the same summary sentence at the top."
+      },
+      {
+        "file": "hc/api/tests/test_sendreports.py",
+        "change_needed": "must_change",
+        "reason": "Existing sendreports tests should verify summary counts and placement for weekly and monthly emails."
+      },
+      {
+        "file": "templates/emails/report-summary-html.html",
+        "change_needed": "check_only",
+        "reason": "Potentially a separate summary/template used by report emails; inspect whether it participates in weekly/monthly report content and needs the new sentence."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20749,
+      "output_tokens": 831,
+      "model_calls": 3
+    },
+    "seconds": 8.42,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:30:10.632880+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: add a one-sentence summary at the top of weekly and monthly report emails stating how many checks had downtime.",
+    "scope_reason": "Adding downtime-count content changes report content, which is otherwise excluded under 4.2. But this new work touches only two Application files and requires no database change, so it is covered by the small change allowance in 2.4. The test file does not count as an Application file under 1.3.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR07": {
+    "check_only": [
+      "hc/accounts/forms.py",
+      "templates/accounts/login_totp.html",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "A previously accepted authenticator code must be recorded so subsequent attempts can be rejected, including across requests and server restarts."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "The login path must atomically check and mark a valid code as consumed before completing authentication."
+      },
+      {
+        "file": "hc/accounts/tests/test_login_totp.py",
+        "change_needed": "must_change",
+        "reason": "Tests should cover accepting a valid code once and rejecting reuse, including consecutive submission behavior."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "Related to login input validation; likely unchanged if replay detection belongs in the view/model flow."
+      },
+      {
+        "file": "templates/accounts/login_totp.html",
+        "change_needed": "check_only",
+        "reason": "Related login UI; likely needs no changes because replay rejection can reuse current error handling."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The README mentions two-factor authentication but describes WebAuthn; verify whether the authenticator-code behavior needs documenting."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21030,
+      "output_tokens": 1431,
+      "model_calls": 3
+    },
+    "seconds": 13.34,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:30:19.054330+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Implement one-time-use enforcement for authenticator-app login codes, rejecting any code that has already been accepted.",
+    "scope_reason": "The request concerns replay protection for authenticator-app login codes. Section 3.11 only covers one-time login codes with a 90-second validity and does not promise replay prevention for authenticator-app codes; the requested security improvement is beyond section 3 and is excluded by 4.4. It requires a database change, so it does not qualify for the 2.4 small change allowance even though the application-file count is two.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR08": {
+    "check_only": [
+      "hc/front/views.py",
+      "hc/front/urls.py",
+      "templates/front/channels.html",
+      "templates/front/channel_description.html",
+      "static/js/channels.js",
+      "hc/front/tests/test_channels.py",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/po/forms.py",
+        "change_needed": "must_change",
+        "reason": "The Pushover settings form likely needs to support loading and validating existing integration settings for editing, in addition to adding one."
+      },
+      {
+        "file": "hc/integrations/po/views.py",
+        "change_needed": "must_change",
+        "reason": "An edit flow needs a view that loads the existing Pushover integration, saves changed settings, and preserves access controls."
+      },
+      {
+        "file": "hc/integrations/po/urls.py",
+        "change_needed": "must_change",
+        "reason": "The edit view needs a route reachable from the existing integration-management UI."
+      },
+      {
+        "file": "hc/integrations/po/templates/add_pushover.html",
+        "change_needed": "must_change",
+        "reason": "The existing add form likely needs to be reusable or adjusted to present the edit state and save action."
+      },
+      {
+        "file": "hc/integrations/po/tests/test_add.py",
+        "change_needed": "must_change",
+        "reason": "Tests should cover editing existing settings while retaining coverage for the add flow."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "Check whether shared channel-management behavior needs changes to link into the Pushover edit flow; likely reusable as-is."
+      },
+      {
+        "file": "hc/front/urls.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the existing generic channel URLs already route users to integration-specific edit pages."
+      },
+      {
+        "file": "templates/front/channels.html",
+        "change_needed": "check_only",
+        "reason": "Check whether the channel list exposes an edit affordance or relies on integration-specific pages; may require no change if the existing UI is generic."
+      },
+      {
+        "file": "templates/front/channel_description.html",
+        "change_needed": "check_only",
+        "reason": "Check whether the shared channel description page needs to link to the new Pushover edit flow."
+      },
+      {
+        "file": "static/js/channels.js",
+        "change_needed": "check_only",
+        "reason": "Check for client-side handling of integration edit actions; likely no change if editing uses a standard form post."
+      },
+      {
+        "file": "hc/front/tests/test_channels.py",
+        "change_needed": "check_only",
+        "reason": "Check whether shared channel-management tests should assert access to the new edit entry point."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The existing Pushover section documents its setup workflow; check whether it should mention that an existing integration can be edited."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21408,
+      "output_tokens": 2398,
+      "model_calls": 3
+    },
+    "seconds": 19.83,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:30:32.395922+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is for a product change: allow editing the settings of an existing Pushover integration instead of requiring deletion and re-creation.",
+    "scope_reason": "Clause 3.6 includes editing only for integrations that already have an edit screen in the Baseline; the request describes Pushover as requiring deletion and re-creation, so this edit capability is not included. Adding an edit screen/flow is also a screen change under 4.2. The supplied impacts identify four application files that must change (form, view, route, and page template), exceeding clause 2.4's two-file limit, even though no database change is expected. It is therefore new work under 2.3 and needs an approved change request.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR09": {
+    "check_only": [
+      "hc/integrations/gotify/views.py",
+      "README.md",
+      "templates/docs/configuring_notifications.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/gotify/forms.py",
+        "change_needed": "must_change",
+        "reason": "The integration needs separate user-configurable levels for down and recovery notifications."
+      },
+      {
+        "file": "hc/integrations/gotify/templates/add_gotify.html",
+        "change_needed": "must_change",
+        "reason": "The setup UI likely renders the Gotify form and must expose the two urgency choices."
+      },
+      {
+        "file": "hc/integrations/gotify/transport.py",
+        "change_needed": "must_change",
+        "reason": "Outgoing Gotify requests need to use the configured urgency based on down versus recovery event."
+      },
+      {
+        "file": "hc/integrations/gotify/views.py",
+        "change_needed": "check_only",
+        "reason": "Check how Gotify setup or edit submissions persist the two settings for delivery."
+      },
+      {
+        "file": "hc/integrations/gotify/tests/test_add.py",
+        "change_needed": "must_change",
+        "reason": "Cover rendering, validation, and persistence of urgency settings in the Gotify setup flow."
+      },
+      {
+        "file": "hc/integrations/gotify/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Verify down and recovery notifications send the independently configured urgency values."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "Check whether the existing integrations overview needs a Gotify setup or urgency note; Gotify is not currently documented in the provided README."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "check_only",
+        "reason": "Check whether the general notification configuration docs document per-integration options that should mention Gotify urgency."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 21151,
+      "output_tokens": 1091,
+      "model_calls": 3
+    },
+    "seconds": 10.46,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:30:52.230707+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add separate configurable urgency levels for Gotify notifications when a check goes down and when it recovers.",
+    "scope_reason": "This adds configurable urgency settings and corresponding message behavior for the existing Gotify integration, which section 4.1 excludes. The confirmed application-file count is 3, exceeding the 2-file allowance in 2.4, so that allowance does not apply regardless of the unresolved database impact.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR10": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/api/tests/test_update_check.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/sendreports.py",
+        "change_needed": "must_change",
+        "reason": "The reported failure is specifically that hourly reminders are not sent after a schedule edit causes a check to become down; this is the existing command responsible for sending reminders."
+      },
+      {
+        "file": "hc/api/tests/test_sendreports.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that an hourly reminder is sent when shortening a check's schedule makes it down."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "This model is potentially involved in calculating down state after schedule edits, but the symptom says that transition already occurs; likely inspect only unless the reminder-side fix requires changes here."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "check_only",
+        "reason": "Related to the schedule edit that precedes the reminder failure; likely no edit is needed if the existing behavior correctly marks the check down."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20990,
+      "output_tokens": 1347,
+      "model_calls": 3
+    },
+    "seconds": 12.13,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:31:02.698338+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Hourly reminders should be sent after shortening a check's schedule causes it to enter the down state.",
+    "scope_reason": "Section 3.8 requires enabled hourly reminders whenever at least one of a user's checks is down, regardless of how it became down. The check entered the down state after its schedule was shortened, so failing to send a reminder does not meet the stated behavior. Correcting that is a Defect covered by clause 2.1.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR11": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The request concerns validation of capital letters in the check-name portion of ping addresses; the SMTP listener is the likely place where email ping recipients are parsed and rejected with a clear error."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that an uppercase check-name component is rejected and that the response/error is clear."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 20918,
+      "output_tokens": 940,
+      "model_calls": 3
+    },
+    "seconds": 9.73,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:31:14.829349+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Clause 3.2 requires name-based addresses to use lowercase letters, digits, hyphens, and underscores, with any other address refused with an error. Accepting uppercase letters violates that behavior, so correcting it is a Defect covered under clause 2.1.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "CR12": {
+    "check_only": [
+      "hc/accounts/migrations/0004_profile_api_key.py",
+      "hc/accounts/tests/test_profile.py",
+      "hc/accounts/admin.py",
+      "hc/accounts/views.py",
+      "hc/accounts/forms.py",
+      "hc/accounts/migrations/0049_convert_email_lowercase.py",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "Defines the account/profile API key field and likely the point for storing an irreversible digest and validating presented keys."
+      },
+      {
+        "file": "hc/accounts/migrations/0004_profile_api_key.py",
+        "change_needed": "check_only",
+        "reason": "Migration introducing the API key is related history; inspect for patterns, but preserve it and add a forward migration for existing readable keys."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "must_change",
+        "reason": "Likely contains coverage for profile/API key generation or matching; test the digest storage and accepted presented key behavior."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "check_only",
+        "reason": "Profile view tests may cover creating, rotating, displaying, or consuming API keys; ensure UI semantics still work when keys are not retrievable from storage."
+      },
+      {
+        "file": "hc/accounts/admin.py",
+        "change_needed": "check_only",
+        "reason": "Admin registration may expose profile API-key field in readable form or expect its value; check and prevent revealing key/digest unnecessarily."
+      },
+      {
+        "file": "hc/api/decorators.py",
+        "change_needed": "must_change",
+        "reason": "API authentication may compare incoming API keys against stored profile values; it must use the updated verification mechanism."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "check_only",
+        "reason": "Account/profile views may issue or rotate API keys and need to show the raw key only at issuance, since it cannot be recovered from a digest."
+      },
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "check_only",
+        "reason": "Forms may expose or write API-key values in profile settings; check if relevant to key issuance and avoid treating a digest as user-editable plaintext."
+      },
+      {
+        "file": "hc/accounts/migrations/0049_convert_email_lowercase.py",
+        "change_needed": "check_only",
+        "reason": "Latest listed account migration provides migration ordering context; actual new migration filename is not in the provided file list and must not be invented for this report."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "Document whether a forward migration is needed and the limitation that existing plaintext API keys are transformed, with any implications for recovering/sharing keys, if this behavior merits user-facing notice."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 17892,
+      "output_tokens": 1104,
+      "model_calls": 3
+    },
+    "seconds": 10.93,
+    "indexing_seconds": 0.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:31:24.566236+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "PulseWatch accepts API keys for its own access, and clause 3.12 requires such credentials to be stored so they cannot be read back from the database. Readable API-key storage therefore fails the supported behavior and is a Defect covered by the monthly fee.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "S1": {
+    "check_only": [],
+    "reasons": [],
+    "tokens": {
+      "input_tokens": 204,
+      "output_tokens": 42,
+      "model_calls": 1
+    },
+    "seconds": 1.06,
+    "indexing_seconds": 0.0,
+    "model_calls": 1,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:31:35.493683+00:00",
+    "triage_kind": "unclear",
+    "triage_assumed": "",
+    "scope_reason": "",
+    "close_call": "",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "S2": {
+    "check_only": [],
+    "reasons": [],
+    "tokens": {
+      "input_tokens": 207,
+      "output_tokens": 19,
+      "model_calls": 1
+    },
+    "seconds": 0.97,
+    "indexing_seconds": 0.0,
+    "model_calls": 1,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:31:36.554389+00:00",
+    "triage_kind": "question",
+    "triage_assumed": "",
+    "scope_reason": "",
+    "close_call": "",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  }
+}

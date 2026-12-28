@@ -1,0 +1,2122 @@
+{
+  "CR01": {
+    "check_only": [
+      "hc/front/views.py",
+      "templates/front/add_check_modal.html",
+      "templates/front/update_name_modal.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "Set the shared 10,000-character limit for check descriptions so all creation and update paths can use the same constraint."
+      },
+      {
+        "file": "hc/api/forms.py",
+        "change_needed": "must_change",
+        "reason": "Ensure API-created and API-updated checks reject descriptions longer than 10,000 characters."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "Apply the same limit to descriptions entered through the web UI, including form-level error handling and any rendered maxlength attribute."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "Check the web update path to ensure it uses the constrained form and does not bypass description validation."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Cover rejection of descriptions over the limit and acceptance at exactly 10,000 characters through API creation."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "must_change",
+        "reason": "Cover the limit on API updates, including preservation of the existing description when an invalid update is submitted."
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "change_needed": "must_change",
+        "reason": "Cover the description boundary through check creation in the web UI."
+      },
+      {
+        "file": "hc/front/tests/test_update_name.py",
+        "change_needed": "must_change",
+        "reason": "Cover the description boundary through the web check-edit flow."
+      },
+      {
+        "file": "templates/front/add_check_modal.html",
+        "change_needed": "check_only",
+        "reason": "Check whether the description input needs a client-side maxlength or validation message; server-side validation remains authoritative."
+      },
+      {
+        "file": "templates/front/update_name_modal.html",
+        "change_needed": "check_only",
+        "reason": "Check whether the description input needs a client-side maxlength or validation message; server-side validation remains authoritative."
+      },
+      {
+        "file": "templates/docs/configuring_checks.md",
+        "change_needed": "must_change",
+        "reason": "Document the description limit where check names, tags, and descriptions are explained."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "must_change",
+        "reason": "Document the maximum length for the `desc` request parameter."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30652,
+      "output_tokens": 2948,
+      "model_calls": 3
+    },
+    "seconds": 67.13,
+    "indexing_seconds": 3.01,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:52:04.566541+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Limit check descriptions to 10,000 characters.",
+    "scope_reason": "Section 3.1 expressly includes adding sensible length limits to existing text fields when the Customer asks. Applying this to the check description is covered. The API validation impact means the change will reject some descriptions that the API may accept in the Baseline, so it breaks assumption A2 and that must be stated in the change request.",
+    "close_call": "false",
+    "tries": 3,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/cloning_checks.md",
+        "start": 1,
+        "end": 37
+      },
+      {
+        "path": "templates/docs/attaching_logs.md",
+        "start": 51,
+        "end": 99
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/front/checks.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 51,
+        "end": 109
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "hc/accounts/migrations/0007_profile_check_limit.py",
+        "start": 1,
+        "end": 15
+      },
+      {
+        "path": "hc/accounts/admin.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/accounts/migrations/0002_profile_ping_log_limit.py",
+        "start": 1,
+        "end": 13
+      },
+      {
+        "path": "hc/integrations/sms/tests/test_notify.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "README.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/front/tests/test_transfer.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/front/templatetags/hc_extras.py",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/integrations/call/tests/test_notify.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "hc/front/tests/test_copy.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 201,
+        "end": 260
+      }
+    ],
+    "opened_files": []
+  },
+  "CR02": {
+    "check_only": [
+      "hc/accounts/tests/test_profile_model.py",
+      "hc/accounts/migrations/0010_profile_team_limit.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "Rejects invitations for new users when project.can_invite_new_users() reports the team-size limit has been reached. Remove this restriction while retaining invite rate limiting and manager authorization."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "Defines the team-size check used by the invitation endpoint and may contain the profile team_limit field that backs plan-specific limits."
+      },
+      {
+        "file": "templates/accounts/project.html",
+        "change_needed": "must_change",
+        "reason": "Hides the invitation action and changes the form inputs based on can_invite_new_users, and displays an upgrade prompt when the cap is reached."
+      },
+      {
+        "file": "templates/docs/projects_teams.md",
+        "change_needed": "must_change",
+        "reason": "Explains a plan-dependent Team Size limit and how shared seats across projects are counted; this becomes obsolete when invitations are unlimited."
+      },
+      {
+        "file": "hc/accounts/tests/test_project.py",
+        "change_needed": "must_change",
+        "reason": "Contains tests expecting team-limit rejection and special behavior based on reaching the team limit; revise to assert invitations work regardless of the configured limit."
+      },
+      {
+        "file": "hc/accounts/admin.py",
+        "change_needed": "must_change",
+        "reason": "Exposes team_limit as a configurable admin limit; if the limit is removed from the profile model, remove this admin field reference as well."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "check_only",
+        "reason": "Related to profile model behavior and may have assertions or fixtures tied to team_limit; verify whether tests need adjustment when the field is removed."
+      },
+      {
+        "file": "hc/accounts/migrations/0010_profile_team_limit.py",
+        "change_needed": "check_only",
+        "reason": "Introduced the team_limit database field. Keep the historical migration intact; removing that field from the current model would require a new migration, which is not an existing filename in the provided list."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 28001,
+      "output_tokens": 1996,
+      "model_calls": 3
+    },
+    "seconds": 15.92,
+    "indexing_seconds": 2.89,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:52:29.552777+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Remove the team-invitation limit for every plan.",
+    "scope_reason": "Removing team-invitation limits changes the plan limits/business rules, which are not included. The small-change allowance in 2.4 does not apply because the stated Application file count is 4, exceeding its maximum of 2; the database-change uncertainty is not needed to reach this verdict.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "hc/accounts/views.py",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 101,
+        "end": 115
+      },
+      {
+        "path": "templates/accounts/project.html",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/accounts/admin.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/emails/sms-limit-body-text.html",
+        "start": 1,
+        "end": 9
+      },
+      {
+        "path": "templates/emails/phone-call-limit-body-text.html",
+        "start": 1,
+        "end": 9
+      },
+      {
+        "path": "templates/emails/phone-call-limit-body-html.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/emails/sms-limit-body-html.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/accounts/project.html",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "hc/accounts/tests/test_project.py",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/accounts/tests/test_project.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "hc/accounts/tests/test_project.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/migrations/0010_profile_team_limit.py",
+        "start": 1,
+        "end": 15
+      },
+      {
+        "path": "templates/emails/signal-rate-limited-body-text.html",
+        "start": 1,
+        "end": 12
+      },
+      {
+        "path": "hc/accounts/migrations/0013_remove_profile_team_access_allowed.py",
+        "start": 1,
+        "end": 11
+      },
+      {
+        "path": "hc/accounts/tests/test_project.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/accounts/project.html",
+        "start": 151,
+        "end": 210
+      }
+    ],
+    "opened_files": []
+  },
+  "CR03": {
+    "check_only": [
+      "hc/front/tests/test_my_checks.py",
+      "hc/front/tests/test_log_events.py",
+      "hc/front/tests/test_ping_details.py",
+      "static/js/checks.js",
+      "static/js/log.js",
+      "static/js/ping_details.js",
+      "static/js/search.js",
+      "templates/front/checks_table.html",
+      "templates/front/details_events.html",
+      "templates/front/log_row.html",
+      "templates/front/ping_details.html",
+      "templates/docs/configuring_checks.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/middleware.py",
+        "change_needed": "must_change",
+        "reason": "Likely place to activate the authenticated user's saved profile timezone for rendering requests."
+      },
+      {
+        "file": "hc/settings.py",
+        "change_needed": "must_change",
+        "reason": "Register the timezone activation middleware if it is not already enabled."
+      },
+      {
+        "file": "templates/base.html",
+        "change_needed": "must_change",
+        "reason": "Shared page template can make the active profile timezone available to browser-side date formatting code."
+      },
+      {
+        "file": "static/js/details.js",
+        "change_needed": "must_change",
+        "reason": "This code formats event dates and times with Moment; without an explicit profile timezone it can use the browser's local timezone."
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "must_change",
+        "reason": "Current help describes timezone use for alerts and reports; update it to include displayed dates and times."
+      },
+      {
+        "file": "hc/front/tests/test_details.py",
+        "change_needed": "must_change",
+        "reason": "Add or adapt assertions proving rendered/browser-formatted dates use the profile timezone, not the test client's timezone."
+      },
+      {
+        "file": "hc/front/tests/test_my_checks.py",
+        "change_needed": "check_only",
+        "reason": "Check dashboard date rendering under a profile timezone distinct from the process/browser default."
+      },
+      {
+        "file": "hc/front/tests/test_log_events.py",
+        "change_needed": "check_only",
+        "reason": "Check log timestamp presentation under the profile timezone."
+      },
+      {
+        "file": "hc/front/tests/test_ping_details.py",
+        "change_needed": "check_only",
+        "reason": "Check ping timestamp presentation under the profile timezone."
+      },
+      {
+        "file": "static/js/checks.js",
+        "change_needed": "check_only",
+        "reason": "Check whether this code formats any visible timestamps using browser-local time and needs the profile timezone."
+      },
+      {
+        "file": "static/js/log.js",
+        "change_needed": "check_only",
+        "reason": "Check whether this code formats visible timestamps using browser-local time and needs the profile timezone."
+      },
+      {
+        "file": "static/js/ping_details.js",
+        "change_needed": "check_only",
+        "reason": "Check whether this code formats visible timestamps using browser-local time and needs the profile timezone."
+      },
+      {
+        "file": "static/js/search.js",
+        "change_needed": "check_only",
+        "reason": "Check whether this code formats visible timestamps using browser-local time and needs the profile timezone."
+      },
+      {
+        "file": "templates/front/checks_table.html",
+        "change_needed": "check_only",
+        "reason": "Server-rendered check timestamps may be governed by activated request timezone; verify whether any explicit formatting or JavaScript hooks require template changes."
+      },
+      {
+        "file": "templates/front/details_events.html",
+        "change_needed": "check_only",
+        "reason": "Check event timestamps may be formatted server-side or passed to browser code; verify formatting behavior after timezone activation."
+      },
+      {
+        "file": "templates/front/log_row.html",
+        "change_needed": "check_only",
+        "reason": "Log row timestamps may need explicit timezone markup or configuration if not handled by request timezone activation."
+      },
+      {
+        "file": "templates/front/ping_details.html",
+        "change_needed": "check_only",
+        "reason": "Verify date/time rendering uses the active profile timezone."
+      },
+      {
+        "file": "templates/docs/configuring_checks.md",
+        "change_needed": "check_only",
+        "reason": "Check whether timezone documentation should clarify that profile timezone controls displayed dates/times, separate from a check's schedule timezone."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30495,
+      "output_tokens": 2559,
+      "model_calls": 3
+    },
+    "seconds": 20.39,
+    "indexing_seconds": 3.04,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:52:48.369070+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change: display dates and times using the time zone saved in each user's profile, rather than the current laptop's time zone.",
+    "scope_reason": "Section 3.10 supports browser-timezone or check-timezone date display, not the requested saved profile timezone. The request also breaks A3. The supplied count is 5 Application files, so it exceeds the 2-file limit in clause 2.4; the database change is not the blocker.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/accounts/tests/test_profile.py",
+        "start": 151,
+        "end": 165
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/front/tests/test_details.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "static/js/details.js",
+        "start": 151,
+        "end": 201
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/front/oncalendar_preview.html",
+        "start": 1,
+        "end": 38
+      },
+      {
+        "path": "templates/front/docs_cron.html",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/api/tests/test_check_model.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/accounts/forms.py",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": []
+  },
+  "CR04": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "The account profile owns SMS quota enforcement and notice sending; it must address all team members and provide the attempted alert content to the email templates."
+      },
+      {
+        "file": "hc/integrations/whatsapp/transport.py",
+        "change_needed": "must_change",
+        "reason": "The transport triggers the SMS-quota notice when WhatsApp cannot be sent; it needs to pass the undelivered alert content into that notice."
+      },
+      {
+        "file": "hc/integrations/sms/transport.py",
+        "change_needed": "must_change",
+        "reason": "SMS quota exhaustion follows the same allowance-notice path and must pass the failed alert content for inclusion in the team email."
+      },
+      {
+        "file": "templates/emails/sms-limit-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Update the notice to identify the team-wide audience and include the alert that could not be delivered."
+      },
+      {
+        "file": "templates/emails/sms-limit-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Update the HTML notice to identify the team-wide audience and include the undelivered alert content."
+      },
+      {
+        "file": "hc/integrations/whatsapp/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Extend the existing quota test to verify team recipients and that the failed alert is present in the notice."
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Cover team recipients and inclusion of the undelivered alert when the SMS monthly quota is exhausted."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "must_change",
+        "reason": "The docs currently promise only a warning to the account's primary email; update this to reflect team-wide notices and the included undelivered alert."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27628,
+      "output_tokens": 1834,
+      "model_calls": 3
+    },
+    "seconds": 16.61,
+    "indexing_seconds": 2.91,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:53:11.799782+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Section 3.5 promises notice to the account owner; notifying everyone on the team expands that behavior and breaks A4. Including the undelivered alert changes email content, which is excluded by 4.2. The stated application-file count is 5 and there is no database change, so the request does not qualify for the two-file allowance in 2.4.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/emails/phone-call-limit-body-text.html",
+        "start": 1,
+        "end": 13
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-html.html",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "templates/emails/sms-limit-body-text.html",
+        "start": 1,
+        "end": 9
+      },
+      {
+        "path": "templates/emails/sms-limit-body-html.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/emails/phone-call-limit-body-html.html",
+        "start": 1,
+        "end": 26
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-text.html",
+        "start": 1,
+        "end": 14
+      },
+      {
+        "path": "hc/integrations/whatsapp/transport.py",
+        "start": 51,
+        "end": 80
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/management/commands/senddeletionscheduled.py",
+        "start": 51,
+        "end": 95
+      },
+      {
+        "path": "hc/accounts/management/commands/sendinactivitynotices.py",
+        "start": 51,
+        "end": 90
+      },
+      {
+        "path": "hc/integrations/whatsapp/tests/test_notify.py",
+        "start": 101,
+        "end": 159
+      },
+      {
+        "path": "templates/emails/report-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "hc/integrations/call/tests/test_notify.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/integrations/whatsapp/templates/whatsapp_form.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/deletion-scheduled-body-text.html",
+        "start": 1,
+        "end": 15
+      },
+      {
+        "path": "hc/integrations/signal/templates/signal_result.html",
+        "start": 1,
+        "end": 22
+      }
+    ],
+    "opened_files": []
+  },
+  "CR05": {
+    "check_only": [
+      "templates/docs/email.md",
+      "hc/integrations/email/transport.py",
+      "hc/integrations/email/tests/test_notify.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The SMTP receiver must preserve the complete original message, including headers and MIME structure, so it can later be attached to an alert."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The original inbound email needs to remain available between receipt and alert delivery; the ping data model is the likely persistence point."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "must_change",
+        "reason": "The alert flow needs to pass the triggering email data to email notification generation."
+      },
+      {
+        "file": "hc/lib/emails.py",
+        "change_needed": "must_change",
+        "reason": "The shared alert email construction needs to add the original message as an attachment instead of embedding its raw text."
+      },
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Remove the raw email content from the alert message body when it is being attached."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The current text alert template inserts the last ping body; email-originated pings should be attached rather than pasted into the alert."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "Cover retaining the original message when an email ping is received."
+      },
+      {
+        "file": "hc/api/tests/test_sendalerts.py",
+        "change_needed": "must_change",
+        "reason": "Verify alert delivery includes the original email attachment for email-reported jobs."
+      },
+      {
+        "file": "hc/lib/tests/test_emails.py",
+        "change_needed": "must_change",
+        "reason": "Test alert message attachment construction and ensure the email is attached rather than included as body text."
+      },
+      {
+        "file": "templates/docs/email.md",
+        "change_needed": "check_only",
+        "reason": "Document the changed behavior for email-originated jobs whose reports trigger alerts."
+      },
+      {
+        "file": "hc/integrations/email/transport.py",
+        "change_needed": "check_only",
+        "reason": "Check whether this transport shares the alert-email builder and whether it must receive the original email attachment too."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "change_needed": "check_only",
+        "reason": "Check coverage for the email notification integration in case it uses a separate message construction path."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 29899,
+      "output_tokens": 3026,
+      "model_calls": 3
+    },
+    "seconds": 22.63,
+    "indexing_seconds": 3.0,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:53:31.323492+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "The request changes the supported alert-email behavior: clause 3.4 specifies the last ping content as text inside the message, while the request asks to attach the original email instead. This is also a change to email content under 4.2. The stated six application files exceed the two-file limit in 2.4, so the small change allowance does not apply even if no database change is needed.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/signal/templates/signal_result.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "hc/lib/emails.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/emails/report-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/front/event_summary.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 801,
+        "end": 860
+      },
+      {
+        "path": "templates/docs/attaching_logs.md",
+        "start": 51,
+        "end": 99
+      },
+      {
+        "path": "templates/emails/alert-body-html.html",
+        "start": 151,
+        "end": 172
+      },
+      {
+        "path": "hc/integrations/email/templates/email_form.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "templates/emails/alert-body-text.html",
+        "start": 51,
+        "end": 92
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 101,
+        "end": 130
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 29
+      }
+    ],
+    "opened_files": []
+  },
+  "CR06": {
+    "check_only": [
+      "templates/emails/report-summary-html.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "The profile sends report context and computes each check's downtime records; a count of checks with downtime for report-period windows can be added here for template use."
+      },
+      {
+        "file": "templates/emails/report-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The HTML report email body is where the requested one-sentence summary should appear at the top."
+      },
+      {
+        "file": "templates/emails/report-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Plain-text email recipients also need the sentence at the top of the weekly and monthly report."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "must_change",
+        "reason": "Existing report-email tests should assert the downtime-check count appears in weekly and monthly report content."
+      },
+      {
+        "file": "templates/emails/report-summary-html.html",
+        "change_needed": "check_only",
+        "reason": "The table's downtime records determine the reporting period and might inform how a summary count is rendered; verify that its per-check records align with the summary data passed to the body."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30092,
+      "output_tokens": 664,
+      "model_calls": 3
+    },
+    "seconds": 9.39,
+    "indexing_seconds": 2.9,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:53:56.962946+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add a one-sentence summary at the top of weekly and monthly report emails stating how many checks had downtime.",
+    "scope_reason": "Adding downtime-count summaries changes report content, which is excluded by clause 4.2. It touches 3 Application files, exceeding the small change allowance in clause 2.4; no database change does not alter that. A change request approved by the Customer is required under clause 2.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "templates/emails/report-body-html.html",
+        "start": 1,
+        "end": 27
+      },
+      {
+        "path": "templates/emails/report-summary-html.html",
+        "start": 51,
+        "end": 92
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/emails/report-body-text.html",
+        "start": 1,
+        "end": 45
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/tests/test_sendreports.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "templates/emails/nag-body-html.html",
+        "start": 1,
+        "end": 34
+      },
+      {
+        "path": "templates/emails/report-summary-html.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/management/commands/sendreports.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/tests/test_notifications.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/api/tests/test_sendreports.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "hc/api/management/commands/sendreports.py",
+        "start": 101,
+        "end": 125
+      }
+    ],
+    "opened_files": []
+  },
+  "CR07": {
+    "check_only": [
+      "hc/api/tests/test_tokenbucket.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "Login handling should enforce single-use acceptance when verifying TOTP codes; the shown code invokes the code authorization mechanism."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The TOTP code authorization method stores the per-user code-use marker; this is central to ensuring a code cannot be accepted twice."
+      },
+      {
+        "file": "hc/accounts/tests/test_login_totp.py",
+        "change_needed": "must_change",
+        "reason": "Tests should cover that a TOTP login code is accepted once and rejected on a repeated attempt, including any concurrency-safe behavior introduced."
+      },
+      {
+        "file": "hc/api/tests/test_tokenbucket.py",
+        "change_needed": "check_only",
+        "reason": "If single-use enforcement is implemented using TokenBucket, verify the authorization mechanism behaves as expected for repeated code authorizations."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 29133,
+      "output_tokens": 950,
+      "model_calls": 3
+    },
+    "seconds": 10.05,
+    "indexing_seconds": 2.85,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:54:09.253817+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to change authenticator-app login-code handling so each code is accepted at most once.",
+    "scope_reason": "Clause 3.11 only promises rejection of a reused one-time login code within its 90-second validity; preventing authenticator-app codes from ever being reused is additional security work under 4.4. The stated change affects 2 Application files and requires no database change, so it is covered by the small change allowance in 2.4. The Supplier must show the affected-file list.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "hc/accounts/tests/test_profile.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/accounts/remove_totp.html",
+        "start": 1,
+        "end": 38
+      },
+      {
+        "path": "templates/accounts/add_totp.html",
+        "start": 1,
+        "end": 55
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 901,
+        "end": 943
+      },
+      {
+        "path": "hc/accounts/tests/test_login_webauthn.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/tests/test_remove_totp.py",
+        "start": 1,
+        "end": 48
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 1451,
+        "end": 1510
+      },
+      {
+        "path": "templates/accounts/login_webauthn.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/accounts/login_totp.html",
+        "start": 1,
+        "end": 52
+      },
+      {
+        "path": "README.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/self_hosted.md",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "hc/accounts/tests/test_transfer_project.py",
+        "start": 151,
+        "end": 186
+      },
+      {
+        "path": "templates/emails/login-body-text.html",
+        "start": 1,
+        "end": 21
+      },
+      {
+        "path": "hc/accounts/tests/test_change_email_verify.py",
+        "start": 51,
+        "end": 81
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 1551,
+        "end": 1587
+      },
+      {
+        "path": "hc/accounts/middleware.py",
+        "start": 51,
+        "end": 82
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": []
+  },
+  "CR08": {
+    "check_only": [
+      "hc/integrations/po/tests/test_notify.py",
+      "templates/docs/configuring_notifications.md",
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/po/views.py",
+        "change_needed": "must_change",
+        "reason": "The view currently handles subscription setup and renders the settings form. It will need to load and save settings for an existing Pushover channel while preserving the add flow."
+      },
+      {
+        "file": "hc/integrations/po/forms.py",
+        "change_needed": "must_change",
+        "reason": "The form logic likely parses Pushover priority settings. Editing requires validating submitted settings and populating the form from the channel's current value."
+      },
+      {
+        "file": "hc/integrations/po/urls.py",
+        "change_needed": "must_change",
+        "reason": "An edit route or route variant may be needed to identify the existing Pushover channel."
+      },
+      {
+        "file": "hc/integrations/po/templates/add_pushover.html",
+        "change_needed": "must_change",
+        "reason": "The settings form needs to display the existing values and provide an edit/save experience rather than only an add/subscribe flow."
+      },
+      {
+        "file": "templates/front/channels.html",
+        "change_needed": "must_change",
+        "reason": "The project integrations page is where users add integrations; check whether the existing Pushover entry also needs an edit action or link."
+      },
+      {
+        "file": "hc/integrations/po/tests/test_add.py",
+        "change_needed": "must_change",
+        "reason": "Extend the existing view tests to cover editing and saving settings for an existing Pushover integration, including that the channel remains the same."
+      },
+      {
+        "file": "hc/integrations/po/tests/test_notify.py",
+        "change_needed": "check_only",
+        "reason": "Verify that updated settings continue to be interpreted correctly by the Pushover transport; the test file may not need changes if existing coverage already suffices."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "check_only",
+        "reason": "Check whether the guide should mention editing an existing integration; the general notification setup guidance may already make this clear without a change."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The README documents how Pushover is configured for a self-hosted instance, not how a project integration is edited; likely no change is needed."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 31273,
+      "output_tokens": 2641,
+      "model_calls": 3
+    },
+    "seconds": 20.47,
+    "indexing_seconds": 3.03,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:54:22.150964+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to add the ability to edit settings for an existing Pushover integration, rather than deleting and recreating it.",
+    "scope_reason": "Section 3.6 includes editing only for integrations that already have an edit screen in the Baseline. The request describes adding an edit flow for Pushover, so it is not included work and falls under 2.3. The small-change allowance in 2.4 does not apply: the supplied application file count is 5, above the 2-file limit, even though no database change is expected.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "CONTRIBUTING.md",
+        "start": 51,
+        "end": 77
+      },
+      {
+        "path": "README.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover_help.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/po/views.py",
+        "start": 51,
+        "end": 94
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover_help.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 651,
+        "end": 710
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover_help.html",
+        "start": 101,
+        "end": 118
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "hc/integrations/spike/templates/add_spike.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 801,
+        "end": 860
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 31
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 751,
+        "end": 810
+      }
+    ],
+    "opened_files": []
+  },
+  "CR09": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/integrations/gotify/forms.py",
+        "change_needed": "must_change",
+        "reason": "Add and validate separate urgency settings for down and up notification events."
+      },
+      {
+        "file": "hc/integrations/gotify/views.py",
+        "change_needed": "must_change",
+        "reason": "Persist the two configured urgency values when creating or updating a Gotify integration."
+      },
+      {
+        "file": "hc/integrations/gotify/templates/add_gotify.html",
+        "change_needed": "must_change",
+        "reason": "Expose separate urgency selectors for notifications when a check goes down and when it comes back up."
+      },
+      {
+        "file": "hc/integrations/gotify/transport.py",
+        "change_needed": "must_change",
+        "reason": "Select the configured urgency according to the flip status and include it in the Gotify message payload."
+      },
+      {
+        "file": "hc/integrations/gotify/tests/test_add.py",
+        "change_needed": "must_change",
+        "reason": "Cover saving the separate down/up urgency settings through the integration form."
+      },
+      {
+        "file": "hc/integrations/gotify/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Verify that down and up notifications send their respective configured urgency values to Gotify."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 31101,
+      "output_tokens": 1315,
+      "model_calls": 3
+    },
+    "seconds": 13.17,
+    "indexing_seconds": 2.97,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:54:45.658867+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add separate configurable urgency levels for Gotify notifications when a check goes down and when it comes back up.",
+    "scope_reason": "Separate down/up urgency settings add new settings to an existing Gotify integration, which section 4.1 excludes from included work. The request affects 4 application files, so it exceeds clause 2.4's two-file limit; the database uncertainty does not change that result.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "hc/integrations/email/templates/email_form.html",
+        "start": 51,
+        "end": 94
+      },
+      {
+        "path": "hc/integrations/gotify/templates/gotify_message.html",
+        "start": 1,
+        "end": 23
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/mattermost/templates/add_mattermost.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "hc/integrations/gotify/transport.py",
+        "start": 1,
+        "end": 32
+      },
+      {
+        "path": "hc/integrations/gotify/templates/add_gotify.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "README.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/pd/templates/add_pd_simple.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover_help.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/integrations/po/templates/add_pushover.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/gotify/tests/test_notify.py",
+        "start": 101,
+        "end": 159
+      },
+      {
+        "path": "hc/api/transports.py",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": []
+  },
+  "CR10": {
+    "check_only": [
+      "hc/api/management/commands/sendreports.py",
+      "hc/api/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Schedule edits that immediately mark a check down are handled here; the transition currently creates a processed flip without sending an alert, so the reminder path needs to account for this state change."
+      },
+      {
+        "file": "hc/front/tests/test_update_timeout.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for shortening a schedule so the check goes down, then ensure that state is eligible for subsequent hourly reminders."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "Profile.send_report filters currently-down checks and sends ongoing nags; this is the reminder logic implicated by a check entering down through a schedule edit."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "must_change",
+        "reason": "Extend profile reminder tests to cover a check made down by a schedule change and verify it appears in the hourly nag."
+      },
+      {
+        "file": "hc/api/management/commands/sendreports.py",
+        "change_needed": "check_only",
+        "reason": "The worker repeatedly invokes the reminder handler; verify its due-reminder cadence remains compatible with the fix, though the defect appears to be in reminder eligibility rather than dispatch."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "The schedule-edit path relies on check state and Flip records; verify model-level status/flip behavior if the reminder filter is adjusted."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 29841,
+      "output_tokens": 1774,
+      "model_calls": 3
+    },
+    "seconds": 15.27,
+    "indexing_seconds": 2.84,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:55:01.800264+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request reports a likely defect: hourly reminders were enabled but were not sent after the check went down.",
+    "scope_reason": "Section 3.8 requires an enabled hourly reminder whenever at least one check is down, regardless of how it became down. The reported missed reminder after the schedule change appears to violate that requirement. The stated database change is no, so A1 is not broken.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 101,
+        "end": 130
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/nag-body-html.html",
+        "start": 1,
+        "end": 34
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/emails/nag-body-text.html",
+        "start": 1,
+        "end": 26
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-text.html",
+        "start": 1,
+        "end": 25
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/management/commands/sendreports.py",
+        "start": 101,
+        "end": 133
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "README.md",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "static/js/checks.js",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": []
+  },
+  "CR11": {
+    "check_only": [
+      "templates/docs/http_api.md",
+      "templates/docs/slug_urls.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "Reject slug-based ping requests whose check-name/slug segment contains uppercase letters, returning an explicit error instead of accepting the address."
+      },
+      {
+        "file": "hc/api/tests/test_ping_by_slug.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for uppercase slug rejection and the clear error response, while preserving valid lowercase slug behavior."
+      },
+      {
+        "file": "templates/docs/http_api.md",
+        "change_needed": "check_only",
+        "reason": "Document the invalid-format response and its meaning for slug-based ping addresses."
+      },
+      {
+        "file": "templates/docs/slug_urls.md",
+        "change_needed": "check_only",
+        "reason": "Already states that slug characters are lowercase ASCII letters, digits, underscore, and hyphen; verify the new runtime error wording matches this guidance."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 31734,
+      "output_tokens": 1474,
+      "model_calls": 3
+    },
+    "seconds": 24.26,
+    "indexing_seconds": 2.92,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:55:19.908382+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request reports invalid ping check names with uppercase letters being accepted and asks for rejection with a clear error.",
+    "scope_reason": "Clause 3.2 requires name-based addresses with characters outside lowercase letters, digits, hyphens and underscores to be refused with an error. Accepting uppercase letters therefore violates supported behavior and is a Defect covered by 2.1. The requested rejection conflicts with A2, which says ping addresses must keep accepting every input accepted in the Baseline; that broken assumption must be identified in the change request.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 154
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/slug_urls.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "templates/docs/slug_urls.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 751,
+        "end": 810
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 451,
+        "end": 510
+      }
+    ],
+    "opened_files": []
+  },
+  "CR12": {
+    "check_only": [
+      "templates/accounts/project.html",
+      "hc/api/views.py",
+      "hc/front/views.py",
+      "hc/api/tests/test_metrics.py",
+      "hc/api/tests/test_list_checks.py",
+      "hc/accounts/admin.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "The project model is where API-key values are persisted; change storage/access so database values are protected while callers still authenticate and display the usable keys as intended."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "Creates and revokes project API keys and sets up the project settings response that exposes keys to authorized users; confirm it works with protected storage."
+      },
+      {
+        "file": "templates/accounts/project.html",
+        "change_needed": "check_only",
+        "reason": "Displays the API keys and uses the read-only key to construct a metrics link; may need adjustment if storage changes how keys are retrieved or shown."
+      },
+      {
+        "file": "hc/api/decorators.py",
+        "change_needed": "must_change",
+        "reason": "Likely validates incoming API keys against project credentials; it must compare requests correctly with protected stored values."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "check_only",
+        "reason": "API endpoints may retrieve or compare project API keys directly, so check for any authentication or key-dependent behavior not handled by the decorator."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "The project settings page links to a Prometheus endpoint using the read-only API key; verify the endpoint continues to validate that key."
+      },
+      {
+        "file": "hc/accounts/tests/test_project.py",
+        "change_needed": "must_change",
+        "reason": "Tests the project settings key creation/revocation flow and should cover the changed persistence behavior."
+      },
+      {
+        "file": "hc/accounts/tests/test_project_model.py",
+        "change_needed": "must_change",
+        "reason": "Related project-model tests should verify API key handling with protected storage."
+      },
+      {
+        "file": "hc/api/tests/test_metrics.py",
+        "change_needed": "check_only",
+        "reason": "Checks the read-only API-key path used by the Prometheus endpoint."
+      },
+      {
+        "file": "hc/api/tests/test_list_checks.py",
+        "change_needed": "check_only",
+        "reason": "Representative API endpoint tests should be checked for valid and invalid API key authentication after the storage change."
+      },
+      {
+        "file": "hc/accounts/admin.py",
+        "change_needed": "check_only",
+        "reason": "Check whether project API key fields are exposed or rendered in the administration interface after changing model storage."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27840,
+      "output_tokens": 2937,
+      "model_calls": 3
+    },
+    "seconds": 23.0,
+    "indexing_seconds": 3.2,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:55:47.086610+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: protect stored API keys so a database leak does not reveal the keys.",
+    "scope_reason": "Section 3.12 expressly requires API keys to be stored so they cannot be read back from the database. Readable stored API keys therefore fail the supported behavior, and correcting that defect is covered under 2.1. The stated database change breaks assumption A1.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "README.md",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1301,
+        "end": 1360
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 1251,
+        "end": 1310
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/accounts/project.html",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "templates/accounts/project.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/self_hosted.md",
+        "start": 151,
+        "end": 191
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 1251,
+        "end": 1310
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1351,
+        "end": 1410
+      },
+      {
+        "path": "hc/lib/webauthn.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "README.md",
+        "start": 251,
+        "end": 310
+      }
+    ],
+    "opened_files": []
+  },
+  "S1": {
+    "check_only": [],
+    "reasons": [],
+    "tokens": {
+      "input_tokens": 204,
+      "output_tokens": 42,
+      "model_calls": 1
+    },
+    "seconds": 1.04,
+    "indexing_seconds": 0.0,
+    "model_calls": 1,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:56:13.292891+00:00",
+    "triage_kind": "unclear",
+    "triage_assumed": "",
+    "scope_reason": "",
+    "close_call": "",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  },
+  "S2": {
+    "check_only": [],
+    "reasons": [],
+    "tokens": {
+      "input_tokens": 207,
+      "output_tokens": 19,
+      "model_calls": 1
+    },
+    "seconds": 0.89,
+    "indexing_seconds": 0.0,
+    "model_calls": 1,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-27T16:56:14.338495+00:00",
+    "triage_kind": "question",
+    "triage_assumed": "",
+    "scope_reason": "",
+    "close_call": "",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": []
+  }
+}
