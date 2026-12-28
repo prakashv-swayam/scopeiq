@@ -378,6 +378,7 @@ def test_guided_agent_gets_the_suggested_files(tmp_path: Path, monkeypatch: Any)
     assert "Starting list from a first search" in asked and '"hc/views.py"' in asked
     assert "hc/invented.py" not in asked, "a file that does not exist must not reach the agent"
     assert "Assumed: Limit the field." in asked
+    assert "must_change" not in asked.split("the files the list missed.")[1], "the agent must not see rag's own guess"
     assert pred["files"] == ["hc/views.py"]
     assert detail["guided"]["undecided_at_the_end"] == []
 

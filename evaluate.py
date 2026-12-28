@@ -102,6 +102,8 @@ START_LIST_PREFIX = (
     "1. Open every file on this list and compare it with the request.\n"
     "2. Put every file on this list in your report: must_change if it has to be edited, "
     "check_only if it does not, with the reason.\n"
+    "Use must_change only if the request cannot be met without editing the file, or if the file is a test that must "
+    "cover the new behaviour. An edit that would only be a nice extra is check_only.\n"
     "3. Then follow the leads from these files and add the files the list missed.\n"
 )
 UNDECIDED_PREFIX = "Files from the starting list without a decision. Open them and decide on each one: "
@@ -580,7 +582,6 @@ def run_guided_impacts(
     start_list = [
         {
             "file": norm_path(str(item.get("file") or "")),
-            "first_guess": str(item.get("change_needed") or "must_change"),
             "why": str(item.get("reason") or ""),
         }
         for item in suggestions

@@ -712,5 +712,12 @@ Result: `96 passed in 16.41s`
 **Verification:** `python -m pytest -q`: 106 passed. The real model was not run here.
 **Screenshots:** none
 
+#### Guided version: one adjustment after the first practice run (by Claude)
+**First practice run (P1 to P3, 1 run each):** rag found 10 of 19 files with 6 wrong extra files, the agent 13 with 3, guided 12 with 6. Guided decided on every suggested file and had no errors, but in P1 it accepted optional improvements, such as extra checks in browser code, as files that must change.
+**What changed:** 1. The agent no longer sees whether rag marked a file as must_change or check_only, so it has to judge for itself. 2. A clearer rule: an edit that would only be a nice extra is check_only. Only the starting list text in `evaluate.py` changed.
+**Rule:** this is the only adjustment. After one more practice run the version is frozen, whatever that run shows.
+**Verification:** `python -m pytest -q`: 106 passed.
+**Screenshots:** 46-guided-practice-results
+
 ## Stage 5: Submission
 

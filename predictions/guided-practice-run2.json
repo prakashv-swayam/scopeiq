@@ -1,0 +1,48 @@
+{
+  "P1": {
+    "files": [
+      "hc/front/validators.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_cron_preview.py",
+      "hc/front/tests/test_oncalendar_preview.py",
+      "hc/front/tests/test_validate_schedule.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "3.1",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "P2": {
+    "files": [
+      "hc/integrations/telegram/transport.py",
+      "hc/integrations/telegram/templates/telegram_message.html",
+      "hc/integrations/telegram/tests/test_notify.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "4.1"
+    ],
+    "assumptions": []
+  },
+  "P3": {
+    "files": [
+      "hc/accounts/forms.py",
+      "hc/accounts/views.py",
+      "templates/accounts/notifications.html",
+      "templates/accounts/profile.html",
+      "hc/accounts/tests/test_profile.py",
+      "hc/accounts/tests/test_notifications.py",
+      "static/js/notifications.js"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  }
+}

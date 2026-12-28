@@ -1,0 +1,774 @@
+{
+  "P1": {
+    "check_only": [
+      "static/js/update-timeout-modal.js",
+      "static/js/add-check-modal.js",
+      "static/js/docs_cron.js",
+      "hc/api/views.py",
+      "hc/api/tests/test_create_check.py",
+      "templates/front/cron_preview.html",
+      "templates/front/oncalendar_preview.html",
+      "hc/front/forms.py",
+      "hc/front/urls.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_asciitable_tag.py",
+      "hc/front/tests/test_badges.py",
+      "hc/front/tests/test_basics.py",
+      "hc/front/tests/test_channels.py",
+      "hc/front/tests/test_channel_checks.py",
+      "hc/front/tests/test_clear_events.py",
+      "hc/front/tests/test_contact_vcf.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/validators.py",
+        "change_needed": "must_change",
+        "reason": "Both validators currently proceed to parser construction without a length check. Adding a common upper bound here protects the schedule validation endpoint and any paths that use these validators."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Cron preview passes through CronPreviewForm, but OnCalendar preview constructs OnCalendar directly. Add rejection before that parsing/iteration; validate_schedule will receive the shared validator guard."
+      },
+      {
+        "file": "hc/front/tests/test_cron_preview.py",
+        "change_needed": "must_change",
+        "reason": "The request requires coverage that an oversized cron expression is rejected rather than evaluated."
+      },
+      {
+        "file": "hc/front/tests/test_oncalendar_preview.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for an oversized OnCalendar expression; this endpoint currently parses directly in its view."
+      },
+      {
+        "file": "hc/front/tests/test_validate_schedule.py",
+        "change_needed": "must_change",
+        "reason": "The endpoint invokes the cron/OnCalendar validators, so tests should ensure oversized values return false for both schedule kinds."
+      },
+      {
+        "file": "static/js/update-timeout-modal.js",
+        "change_needed": "check_only",
+        "reason": "The UI sends schedules to preview, but server-side length rejection is needed regardless of client behavior. A JavaScript guard is optional and is not required to prevent parsing."
+      },
+      {
+        "file": "static/js/add-check-modal.js",
+        "change_needed": "check_only",
+        "reason": "This client calls the validation endpoint; the shared server validator can reject the value before parsing without an additional client-side edit."
+      },
+      {
+        "file": "static/js/docs_cron.js",
+        "change_needed": "check_only",
+        "reason": "This also submits to the cron preview endpoint, whose form and shared validator can reject oversized input. A separate client check is unnecessary for the requested behavior."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "check_only",
+        "reason": "API input already has a 100-character field limit before its schedule validator runs, so this independent API path already rejects oversized expressions."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "check_only",
+        "reason": "The API already tests that long cron expressions are rejected; the requested schedule-screen change does not require changing this API coverage."
+      },
+      {
+        "file": "templates/front/cron_preview.html",
+        "change_needed": "check_only",
+        "reason": "The template already renders the invalid-expression message for form errors; oversized input can use this existing message."
+      },
+      {
+        "file": "templates/front/oncalendar_preview.html",
+        "change_needed": "check_only",
+        "reason": "The template already renders an invalid-schedule state when the view sets bad_schedule, so no distinct message is required."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "check_only",
+        "reason": "The schedule forms already set max_length=100, including CronPreviewForm. The shared validator plus an explicit guard in the direct OnCalendar preview path can use the existing limit without changing these form definitions."
+      },
+      {
+        "file": "hc/front/urls.py",
+        "change_needed": "check_only",
+        "reason": "The endpoints are already routed to the preview and validation views; no routing adjustment is needed."
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "change_needed": "check_only",
+        "reason": "This covers schedule parsing for check creation, but the request concerns preview and the schedule validation endpoint; the listed dedicated preview and validation tests cover the required regression behavior."
+      },
+      {
+        "file": "hc/front/tests/test_asciitable_tag.py",
+        "change_needed": "check_only",
+        "reason": "This tests ASCII table rendering and does not touch schedule parsing, preview, or validation."
+      },
+      {
+        "file": "hc/front/tests/test_badges.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover badge display and preview, unrelated to schedule expressions."
+      },
+      {
+        "file": "hc/front/tests/test_basics.py",
+        "change_needed": "check_only",
+        "reason": "This file covers login and registration behavior, not schedule handling."
+      },
+      {
+        "file": "hc/front/tests/test_channels.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover channel display and integration details, not schedules."
+      },
+      {
+        "file": "hc/front/tests/test_channel_checks.py",
+        "change_needed": "check_only",
+        "reason": "This file tests assigning checks to integration channels, not parsing or previewing schedule expressions."
+      },
+      {
+        "file": "hc/front/tests/test_clear_events.py",
+        "change_needed": "check_only",
+        "reason": "These tests exercise clearing check state and events; they do not touch schedule input or evaluation."
+      },
+      {
+        "file": "hc/front/tests/test_contact_vcf.py",
+        "change_needed": "check_only",
+        "reason": "This test checks the contact VCF response and is unrelated to schedule validation."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 160854,
+      "output_tokens": 9720,
+      "model_calls": 15
+    },
+    "seconds": 84.49,
+    "indexing_seconds": 5.41,
+    "model_calls": 15,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T12:40:51.669454+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "The request asks for a length limit on an existing schedule-expression field, which is an existing text field; clause 3.1 expressly includes sensible length limits when the Customer asks. The two counted application files and absence of a database change do not need the 2.4 allowance for this included work.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "static/js/update-timeout-modal.js",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/front/tests/test_cron_preview.py",
+        "start": 51,
+        "end": 67
+      },
+      {
+        "path": "hc/api/tests/test_create_check.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "hc/front/tests/test_cron_preview.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "static/js/docs_cron.js",
+        "start": 1,
+        "end": 41
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "templates/front/cron_preview.html",
+        "start": 1,
+        "end": 25
+      },
+      {
+        "path": "hc/integrations/ntfy/templates/ntfy_message.html",
+        "start": 1,
+        "end": 50
+      },
+      {
+        "path": "templates/front/oncalendar_preview.html",
+        "start": 1,
+        "end": 38
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "static/js/update-timeout-modal.js",
+        "start": 251,
+        "end": 292
+      },
+      {
+        "path": "hc/integrations/po/templates/pushover_message.html",
+        "start": 1,
+        "end": 50
+      },
+      {
+        "path": "hc/front/tests/test_update_timeout.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/front/details.html",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/front/details.html",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/emails/alert-body-text.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/alert-body-html.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "static/js/add-check-modal.js",
+        "start": 51,
+        "end": 96
+      }
+    ],
+    "opened_files": [
+      "hc/front/validators.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_cron_preview.py",
+      "hc/front/tests/test_oncalendar_preview.py",
+      "hc/front/tests/test_validate_schedule.py",
+      "static/js/update-timeout-modal.js",
+      "static/js/add-check-modal.js",
+      "static/js/docs_cron.js",
+      "hc/api/views.py",
+      "hc/api/tests/test_create_check.py",
+      "templates/front/cron_preview.html",
+      "templates/front/oncalendar_preview.html",
+      "hc/front/urls.py",
+      "hc/front/forms.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_asciitable_tag.py",
+      "hc/front/tests/test_badges.py",
+      "hc/front/tests/test_basics.py",
+      "hc/front/tests/test_channels.py",
+      "hc/front/tests/test_channel_checks.py",
+      "hc/front/tests/test_clear_events.py",
+      "hc/front/tests/test_contact_vcf.py"
+    ],
+    "guided": {
+      "suggested_must_change": [
+        "hc/front/validators.py",
+        "hc/front/views.py",
+        "hc/front/tests/test_cron_preview.py",
+        "hc/front/tests/test_oncalendar_preview.py",
+        "hc/front/tests/test_validate_schedule.py"
+      ],
+      "suggested_check_only": [
+        "static/js/update-timeout-modal.js",
+        "static/js/add-check-modal.js",
+        "static/js/docs_cron.js",
+        "hc/api/views.py",
+        "hc/api/tests/test_create_check.py",
+        "templates/front/cron_preview.html",
+        "templates/front/oncalendar_preview.html"
+      ],
+      "undecided_after_first_pass": [],
+      "undecided_at_the_end": [],
+      "kept_without_decision": []
+    }
+  },
+  "P2": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/integrations/telegram/tests/test_add.py",
+      "hc/front/templatetags/linemode.py",
+      "hc/front/tests/test_linemode_tag.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/telegram/transport.py",
+        "change_needed": "must_change",
+        "reason": "The transport assembles the template context for every Telegram notification. For a down-to-up flip, it needs to derive the elapsed time from the prior down flip and pass a duration value into the template."
+      },
+      {
+        "file": "hc/integrations/telegram/templates/telegram_message.html",
+        "change_needed": "must_change",
+        "reason": "This template currently says only that the check is now UP; it must also render the supplied duration for a recovery, without adding it to down notifications."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "The test suite exercises the rendered Telegram payload but has no recovery-duration assertion. Add a down-to-up case with known flip timestamps and verify the message's duration."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Related to calculating an outage interval, but the existing Flip model already exposes the needed timestamp and transition statuses. A transport-level lookup can meet the request without changing the model or its downtime-statistics methods."
+      },
+      {
+        "file": "hc/api/management/commands/sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "This command creates and asynchronously processes flips; its existing recovery flip timestamp is the endpoint for the duration. It need not change because the calculation and rendering belong in the Telegram transport and template."
+      },
+      {
+        "file": "hc/front/templatetags/hc_extras.py",
+        "change_needed": "check_only",
+        "reason": "Telegram already loads this filter library, and its duration filter can format a timedelta supplied by the transport. No edit is needed to reuse it."
+      },
+      {
+        "file": "hc/integrations/telegram/tests/test_add.py",
+        "change_needed": "check_only",
+        "reason": "Tests adding Telegram channels, invite handling, and setup; they do not cover notification rendering or outage duration and need no change."
+      },
+      {
+        "file": "hc/front/templatetags/linemode.py",
+        "change_needed": "check_only",
+        "reason": "Provides generic line-mode template behavior, but the new duration can be expressed in the existing Telegram template without changing the utility."
+      },
+      {
+        "file": "hc/front/tests/test_linemode_tag.py",
+        "change_needed": "check_only",
+        "reason": "Covers generic line rendering, not Telegram recovery message content; the Telegram notification test is the appropriate coverage for this request."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 130646,
+      "output_tokens": 5844,
+      "model_calls": 16
+    },
+    "seconds": 71.07,
+    "indexing_seconds": 3.83,
+    "model_calls": 16,
+    "tool_calls": 41,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T12:42:21.574764+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: include the duration of the outage in the Telegram message sent when a job recovers.",
+    "scope_reason": "Adding outage duration to an existing Telegram recovery message is new message content for an existing integration, which is not included under 4.1. However, the supplied application file count is 2 and there is no database change, so the work qualifies for the small change allowance in 2.4.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/reliability_tips.md",
+        "start": 1,
+        "end": 42
+      },
+      {
+        "path": "hc/integrations/telegram/transport.py",
+        "start": 51,
+        "end": 89
+      },
+      {
+        "path": "hc/integrations/telegram/templates/telegram_message.html",
+        "start": 1,
+        "end": 54
+      },
+      {
+        "path": "templates/front/snippets/python_requests_start.txt",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 154
+      },
+      {
+        "path": "hc/integrations/telegram/transport.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/spike/tests/test_notify.py",
+        "start": 51,
+        "end": 100
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/integrations/telegram/views.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/integrations/telegram/templates/add_telegram.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      }
+    ],
+    "opened_files": [
+      "hc/integrations/telegram/transport.py",
+      "hc/integrations/telegram/templates/telegram_message.html",
+      "hc/integrations/telegram/tests/test_notify.py",
+      "hc/api/models.py",
+      "hc/api/transports.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/integrations/telegram/tests/test_add.py",
+      "hc/front/templatetags/linemode.py",
+      "hc/front/tests/test_linemode_tag.py",
+      "hc/lib/date.py"
+    ],
+    "guided": {
+      "suggested_must_change": [
+        "hc/integrations/telegram/transport.py",
+        "hc/integrations/telegram/templates/telegram_message.html",
+        "hc/integrations/telegram/tests/test_notify.py"
+      ],
+      "suggested_check_only": [
+        "hc/api/models.py"
+      ],
+      "undecided_after_first_pass": [],
+      "undecided_at_the_end": [],
+      "kept_without_decision": []
+    }
+  },
+  "P3": {
+    "check_only": [
+      "templates/docs/monitoring_cron_jobs.md",
+      "hc/accounts/urls.py",
+      "templates/accounts/appearance.html",
+      "hc/accounts/models.py",
+      "hc/accounts/tests/test_signup.py",
+      "static/js/add_project_modal.js",
+      "static/js/profile.js",
+      "hc/accounts/tests/test_add_project.py",
+      "hc/accounts/tests/test_add_totp.py",
+      "hc/accounts/tests/test_add_webauthn.py",
+      "hc/accounts/tests/test_admin.py",
+      "hc/accounts/tests/test_change_email.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/forms.py",
+        "change_needed": "must_change",
+        "reason": "The reports form currently owns the timezone field and its validation; moving the setting requires validation in the account-settings POST flow instead."
+      },
+      {
+        "file": "hc/accounts/views.py",
+        "change_needed": "must_change",
+        "reason": "The notifications handler supplies timezone choices and persists tz, while the profile handler currently does not save it. The profile handler must own the relocated save behavior."
+      },
+      {
+        "file": "templates/accounts/notifications.html",
+        "change_needed": "must_change",
+        "reason": "This page renders the timezone control, which must be removed when the setting moves to Account settings."
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "must_change",
+        "reason": "This is the destination template for the timezone selector and its save control."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile.py",
+        "change_needed": "must_change",
+        "reason": "Tests must cover that the Account page displays and saves the relocated timezone preference."
+      },
+      {
+        "file": "hc/accounts/tests/test_notifications.py",
+        "change_needed": "must_change",
+        "reason": "The helper currently includes tz in each reports POST, and tests assert notifications saves it. Update these tests for the changed form ownership and verify report/reminder behavior remains intact without timezone being part of this page."
+      },
+      {
+        "file": "templates/docs/monitoring_cron_jobs.md",
+        "change_needed": "check_only",
+        "reason": "This text does not name Email Reports as the setting location, so editing it is not required to relocate the UI."
+      },
+      {
+        "file": "hc/accounts/urls.py",
+        "change_needed": "check_only",
+        "reason": "The existing Account route already targets the profile view, so relocation can use that URL without changing routing."
+      },
+      {
+        "file": "templates/accounts/appearance.html",
+        "change_needed": "check_only",
+        "reason": "The Appearance view is a related settings screen but does not render or handle timezone settings."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "Timezone is already stored on the profile, and report date calculations use it; neither needs a schema or behavior change for this relocation."
+      },
+      {
+        "file": "hc/accounts/tests/test_signup.py",
+        "change_needed": "check_only",
+        "reason": "Signup also accepts and persists a timezone, but that is separate from moving the account settings control."
+      },
+      {
+        "file": "static/js/notifications.js",
+        "change_needed": "must_change",
+        "reason": "The script initializes Selectize for the tz selector, so the widget initialization should move with the control or be removed here."
+      },
+      {
+        "file": "static/js/add_project_modal.js",
+        "change_needed": "check_only",
+        "reason": "This only focuses the project name input and is unrelated to timezone settings."
+      },
+      {
+        "file": "static/js/profile.js",
+        "change_needed": "check_only",
+        "reason": "This script handles leaving a project and contains no timezone behavior."
+      },
+      {
+        "file": "hc/accounts/tests/test_add_project.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover project creation, not timezone settings."
+      },
+      {
+        "file": "hc/accounts/tests/test_add_totp.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover two-factor setup; the profile redirect remains the same regardless of the timezone control's location."
+      },
+      {
+        "file": "hc/accounts/tests/test_add_webauthn.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover security-key setup, not timezone behavior; the existing profile redirect is unchanged."
+      },
+      {
+        "file": "hc/accounts/tests/test_admin.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover admin listings and escaping, not the user-facing timezone setting."
+      },
+      {
+        "file": "hc/accounts/tests/test_change_email.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover change-email confirmation and do not exercise timezone settings."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 168165,
+      "output_tokens": 9674,
+      "model_calls": 15
+    },
+    "seconds": 88.56,
+    "indexing_seconds": 3.57,
+    "model_calls": 15,
+    "tool_calls": 41,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T12:43:36.481746+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Moving the time-zone control changes the Account and Email Reports screens, which is excluded by clause 4.2. It is therefore new work under clause 2.3. The supplied application-file count is 5, so the no-more-than-2-file allowance in clause 2.4 does not apply; no database change is reported.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/accounts/forms.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 101,
+        "end": 150
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "hc/accounts/forms.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/forms.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/api/tests/test_sendreports.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/front/docs_cron.html",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/tests/test_unsubscribe_reports.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "README.md",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/emails/sms-limit-body-text.html",
+        "start": 1,
+        "end": 9
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/lib/tz.py",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 101,
+        "end": 115
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "README.md",
+        "start": 1,
+        "end": 60
+      }
+    ],
+    "opened_files": [
+      "hc/accounts/forms.py",
+      "hc/accounts/views.py",
+      "templates/accounts/notifications.html",
+      "templates/accounts/profile.html",
+      "hc/accounts/tests/test_profile.py",
+      "hc/accounts/tests/test_notifications.py",
+      "templates/docs/monitoring_cron_jobs.md",
+      "static/img/docs/email_reports.png",
+      "hc/accounts/urls.py",
+      "hc/accounts/models.py",
+      "templates/accounts/appearance.html",
+      "static/js/notifications.js",
+      "static/js/add_project_modal.js",
+      "static/js/profile.js",
+      "hc/accounts/tests/test_add_project.py",
+      "hc/accounts/tests/test_add_totp.py",
+      "hc/accounts/tests/test_add_webauthn.py",
+      "hc/accounts/tests/test_admin.py",
+      "hc/accounts/tests/test_change_email.py"
+    ],
+    "guided": {
+      "suggested_must_change": [
+        "hc/accounts/forms.py",
+        "hc/accounts/views.py",
+        "templates/accounts/notifications.html",
+        "templates/accounts/profile.html",
+        "hc/accounts/tests/test_profile.py",
+        "hc/accounts/tests/test_notifications.py"
+      ],
+      "suggested_check_only": [
+        "templates/docs/monitoring_cron_jobs.md",
+        "static/img/docs/email_reports.png"
+      ],
+      "undecided_after_first_pass": [],
+      "undecided_at_the_end": [],
+      "kept_without_decision": []
+    }
+  }
+}
