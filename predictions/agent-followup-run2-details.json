@@ -1,0 +1,662 @@
+{
+  "N01": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/front/tests/test_channels.py",
+      "hc/integrations/email/tests/test_edit.py",
+      "hc/integrations/email/tests/test_notify.py",
+      "hc/integrations/email/tests/test_add.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/email/views.py",
+        "change_needed": "must_change",
+        "reason": "The POST branch currently deletes the email Channel. Change that operation to retain the configured channel and set its existing disabled flag, then return the unsubscribe confirmation."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_unsubscribe.py",
+        "change_needed": "must_change",
+        "reason": "The current test asserts the channel is deleted. Update it to assert that the channel remains with its configuration and is disabled after unsubscribe; this covers the requested behavior."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "The existing disabled flag and channel-selection filter already provide the required switch-off behavior, so this should be verified but likely needs no change."
+      },
+      {
+        "file": "hc/front/tests/test_channels.py",
+        "change_needed": "check_only",
+        "reason": "The project channel screen already has coverage for the disabled indicator, including disabled email channel presentation; verify the unsubscribe-disabled email remains visible there, but no edit is evident from the request."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_edit.py",
+        "change_needed": "check_only",
+        "reason": "The edit flow resets the disabled flag when the integration is changed, and this test covers that existing behavior. No edit-flow change is indicated by the request."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "change_needed": "check_only",
+        "reason": "The test verifies that outgoing alerts include unsubscribe headers. The requested change concerns the endpoint's effect on a configured integration, not generation of those headers."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_add.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover creating and verifying email channels. The change concerns retaining and disabling an existing channel after unsubscribe, so creation behavior is related but does not need an edit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 97120,
+      "output_tokens": 4914,
+      "model_calls": 16
+    },
+    "seconds": 51.65,
+    "indexing_seconds": 0.0,
+    "model_calls": 16,
+    "tool_calls": 44,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:40:31.020258+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Clicking the unsubscribe link currently removes the email integration from the project; change this so it remains configured but is switched off.",
+    "scope_reason": "This is new work: section 3 does not specify unsubscribe behavior. The requested change touches one application file and needs no database change, so it qualifies for the small change allowance in clause 2.4. The test file does not count as an application file under 1.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/integrations/email/views.py",
+      "hc/integrations/email/tests/test_unsubscribe.py",
+      "hc/integrations/email/transport.py",
+      "hc/api/models.py",
+      "hc/front/views.py",
+      "hc/api/tests/test_flip_model.py",
+      "hc/api/admin.py",
+      "hc/front/tests/test_channels.py",
+      "hc/integrations/email/tests/test_add.py",
+      "hc/integrations/email/tests/test_edit.py",
+      "hc/integrations/email/tests/test_notify.py"
+    ]
+  },
+  "N02": {
+    "check_only": [
+      "hc/accounts/models.py",
+      "templates/docs/autoprovisioning.md",
+      "hc/api/management/commands/smtpd.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "When a slug lookup misses and the request has create=1, this path creates the check without consulting the owning account's limit. Add the twice-limit guard here before creation."
+      },
+      {
+        "file": "hc/api/tests/test_ping_by_slug.py",
+        "change_needed": "must_change",
+        "reason": "The existing test verifies creation on a missing slug but does not cover the documented account-limit ceiling. Extend tests to cover the twice-limit boundary and rejection beyond it."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "The existing profile model exposes the configured limit and current usage needed for the guard; likely no model edit is needed."
+      },
+      {
+        "file": "templates/docs/autoprovisioning.md",
+        "change_needed": "check_only",
+        "reason": "This is the behavior being enforced. The current guide describes the intended two-times ceiling, so review the wording against the chosen rejection response but it likely needs no content change."
+      },
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "check_only",
+        "reason": "This separate slug-address path only looks up an already-existing check and does not auto-provision. Check scope if the request intends new email addresses to create checks too; the auto-provisioning guide describes slug-based HTTP endpoints."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 105124,
+      "output_tokens": 5761,
+      "model_calls": 16
+    },
+    "seconds": 61.35,
+    "indexing_seconds": 0.0,
+    "model_calls": 16,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:41:22.666367+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "The requested twice-limit guard is not a behavior promised by section 3, so it is new work rather than a Defect. It changes a business rule under 4.3, but the supplied scope is one Application file with no database change, so it qualifies for the small change allowance in 2.4. Refusing an otherwise accepted new name-based ping at the cap appears to break A2.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "templates/docs/autoprovisioning.md",
+      "hc/api/views.py",
+      "hc/api/tests/test_ping_by_slug.py",
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/models.py",
+      "hc/accounts/models.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_admin.py",
+      "hc/api/tests/test_auth.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_bounces.py",
+      "hc/api/tests/test_channel_model.py",
+      "hc/api/tests/test_check_badge.py",
+      "hc/api/tests/test_check_going_down_after.py",
+      "hc/api/tests/test_check_model.py"
+    ]
+  },
+  "N03": {
+    "check_only": [
+      "hc/api/management/commands/sendreports.py",
+      "hc/accounts/admin.py",
+      "templates/emails/report-body-html.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "Shared report-generation logic chooses week boundaries only for weekly reports and otherwise uses month boundaries, then removes the current period. Daily reports therefore need a two-day boundary calculation and daily-aware context instead."
+      },
+      {
+        "file": "hc/lib/date.py",
+        "change_needed": "must_change",
+        "reason": "There are helpers for month and week starts but no day-boundary helper. Daily windows should follow the user's timezone and local calendar days, consistently with these existing helpers."
+      },
+      {
+        "file": "templates/emails/report-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The heading chooses weekly ranges or a month/year label; the non-weekly branch would display month labels for a daily report."
+      },
+      {
+        "file": "templates/emails/report-summary-html.html",
+        "change_needed": "must_change",
+        "reason": "The HTML report repeats the weekly-versus-monthly date-heading logic and must display each of the last two dates for daily reports."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "must_change",
+        "reason": "Existing tests assert monthly and weekly behavior, including month labels; add daily assertions for the two prior dates and downtime output while retaining existing schedule variants."
+      },
+      {
+        "file": "hc/lib/tests/test_date.py",
+        "change_needed": "must_change",
+        "reason": "If a local-day boundary helper is added, its timezone-aware ordering and day stepping need unit coverage alongside the existing week/month boundary tests."
+      },
+      {
+        "file": "hc/api/management/commands/sendreports.py",
+        "change_needed": "check_only",
+        "reason": "This command invokes the profile's shared report method without constructing the downtime windows itself; it should inherit the changed daily email behavior without a command change."
+      },
+      {
+        "file": "hc/accounts/admin.py",
+        "change_needed": "check_only",
+        "reason": "The admin action also delegates report generation to the same profile method; no separate window or formatting logic appears here."
+      },
+      {
+        "file": "templates/emails/report-body-html.html",
+        "change_needed": "check_only",
+        "reason": "This template describes the report using the report frequency supplied by the shared context; it should render the existing daily value without needing an edit for the date-window change."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 72427,
+      "output_tokens": 4715,
+      "model_calls": 14
+    },
+    "seconds": 50.18,
+    "indexing_seconds": 0.0,
+    "model_calls": 14,
+    "tool_calls": 38,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:42:24.017790+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The user is requesting a change to the daily report email so it shows downtime for the last two days instead of per month.",
+    "scope_reason": "Daily reports are covered in their Baseline layout; changing the reported downtime period is a change to report content, which is excluded. The request is therefore new work. The given count is 4 Application files and there is no database change, so it exceeds the 2-file limit for the allowance in 2.4.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "templates/emails/report-body-text.html",
+      "templates/emails/report-summary-html.html",
+      "hc/api/management/commands/sendreports.py",
+      "hc/accounts/models.py",
+      "hc/accounts/tests/test_profile_model.py",
+      "templates/emails/report-body-html.html",
+      "templates/emails/report-subject.html",
+      "hc/accounts/admin.py",
+      "hc/lib/date.py",
+      "hc/api/models.py",
+      "hc/lib/tests/test_badges.py",
+      "hc/lib/tests/test_curl.py",
+      "hc/lib/tests/test_date.py",
+      "hc/lib/tests/test_emails.py",
+      "hc/lib/tests/test_html.py",
+      "hc/lib/tests/test_s3.py",
+      "hc/lib/tests/test_signing.py",
+      "hc/lib/tests/test_statsd.py"
+    ]
+  },
+  "N04": {
+    "check_only": [
+      "hc/accounts/models.py",
+      "hc/accounts/tests/test_project_model.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/management/commands/sendflappingnotices.py",
+        "change_needed": "must_change",
+        "reason": "The command selects only the owner’s email as the recipient and builds context without project information. It is the point that must use team recipients and pass the check’s project to the email."
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The HTML body identifies the check but not the project, so it needs a project reference in the message."
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The plain-text body identifies the check but not the project, so it needs a project reference in the message."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "This existing method returns the project owner and its membership users’ email addresses; the notice command can use it without adding a new recipient lookup."
+      },
+      {
+        "file": "hc/lib/emails.py",
+        "change_needed": "must_change",
+        "reason": "The wrapper currently types its recipient as a single string. Since the command will pass a list of team addresses, the wrapper’s accepted type should be updated; the underlying shared message builder already supports a list."
+      },
+      {
+        "file": "hc/accounts/tests/test_project_model.py",
+        "change_needed": "check_only",
+        "reason": "This test verifies the existing team_emails() behavior that the flapping command can reuse. It is related coverage, but does not test the notice command itself."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 55640,
+      "output_tokens": 5408,
+      "model_calls": 14
+    },
+    "seconds": 59.32,
+    "indexing_seconds": 0.0,
+    "model_calls": 14,
+    "tool_calls": 43,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:43:14.195544+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The user requests a change to warning emails for flapping checks: send them to the whole team and include the project name.",
+    "scope_reason": "The contract does not promise team-wide recipients or project details for flapping notices. Adding project information changes existing email content, which falls under the excluded email changes in 4.2. The allowance in 2.4 does not apply because the provided application-file count is 4, above its limit of 2, even though no database change is needed.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/accounts/management/commands/sendflappingnotices.py",
+      "hc/accounts/models.py",
+      "templates/docs/configuring_notifications.md",
+      "templates/emails/flapping-notice-body-html.html",
+      "templates/emails/flapping-notice-body-text.html",
+      "templates/emails/flapping-notice-subject.html",
+      "hc/lib/emails.py",
+      "hc/accounts/tests/test_project_model.py",
+      "hc/accounts/management/commands/senddeletionscheduled.py",
+      "hc/accounts/tests/test_senddeletionscheduled.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/api/models.py",
+      "templates/emails/alert-body-html.html",
+      "templates/emails/alert-body-text.html"
+    ]
+  },
+  "N05": {
+    "check_only": [
+      "hc/lib/emails.py",
+      "hc/api/models.py",
+      "hc/accounts/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The status-change timestamp is formatted directly in the template; this is a place that must render it using the recipient's profile timezone."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The plain-text alternative formats the same status-change timestamp and must match the HTML email's recipient-local time."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "This test exercises email notification rendering; add coverage for the status-change timestamp in a profile timezone, including the text and HTML versions."
+      },
+      {
+        "file": "hc/lib/emails.py",
+        "change_needed": "check_only",
+        "reason": "The shared email helper renders the alert body templates from a context; verify the recipient timezone is available to those templates, but the helper may not need editing if the email transport supplies it."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Channel notification dispatches through the selected transport; check the email transport's recipient/profile selection as the source for supplying each recipient's timezone. No dispatch change is indicated by the code read here."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "The profile timezone is already used when calculating report dates. Verify the email path uses the same profile timezone field; no profile-model change is indicated for a display-only request."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 101261,
+      "output_tokens": 5342,
+      "model_calls": 16
+    },
+    "seconds": 54.72,
+    "indexing_seconds": 0.0,
+    "model_calls": 16,
+    "tool_calls": 44,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:44:13.517880+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: display alert email times in the time zone saved in each recipient’s profile.",
+    "scope_reason": "Clause 3.4 requires the email to show the last ping content as text; it does not promise recipient-profile timezone formatting for alert timestamps. Changing how alert email content is displayed is excluded by 4.2. This is therefore new work under 2.3. The request also breaks A3, which states that dates are formatted by the browser, not by user settings. The two application files and no database change satisfy the file/database conditions in 2.4, but the request is specifically a change to an email display/layout, which 4.2 excludes from included work; 2.4 does not make that listed exclusion included. Covered by the small change allowance in clause 2.4.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "templates/emails/alert-body-html.html",
+      "templates/emails/alert-body-text.html",
+      "templates/emails/alert-subject.html",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/accounts/models.py",
+      "hc/api/transports.py",
+      "hc/lib/emails.py",
+      "hc/integrations/email/transport.py",
+      "hc/api/models.py",
+      "hc/integrations/email/tests/test_notify.py",
+      "hc/api/tests/test_notify.py",
+      "hc/integrations/email/tests/test_add.py",
+      "hc/integrations/email/tests/test_edit.py",
+      "hc/integrations/email/tests/test_unsubscribe.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/front/templatetags/linemode.py"
+    ]
+  },
+  "N06": {
+    "check_only": [
+      "hc/front/forms.py",
+      "hc/api/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "`Spec.tags` currently has no maximum length, so oversized input passes Pydantic validation and reaches model persistence. Add an explicit limit and ensure its validation error is exposed through the existing 400 JSON response path."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Exercise overlong tags through the API and verify a clear 400 validation error for check creation; the same `Spec` validation path is also used for updates."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Both website handlers validate forms but discard form errors and return an empty bad-request response. Return a user-visible validation message for an overlong tag list rather than a generic/blank error."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "check_only",
+        "reason": "The shared form already caps `tags` at 500 characters, but the website handlers do not expose the resulting field error. Check/update its validation message as needed so the limit is clearly communicated."
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "change_needed": "must_change",
+        "reason": "Add an oversized-tag submission case that verifies the user receives a clear validation response and that no check is created."
+      },
+      {
+        "file": "hc/front/tests/test_update_name.py",
+        "change_needed": "must_change",
+        "reason": "The same name/tags form is used when editing a check; cover oversized tags and verify rejection with a clear response and unchanged check."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "The database field already has the 500-character limit that application validation should enforce before persistence; no schema change appears necessary."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 100641,
+      "output_tokens": 4878,
+      "model_calls": 15
+    },
+    "seconds": 47.25,
+    "indexing_seconds": 0.0,
+    "model_calls": 15,
+    "tool_calls": 43,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:45:08.243388+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change: validate tag-list length and return a clear validation error on both website and API, instead of a server error.",
+    "scope_reason": "Adding a sensible length limit to the existing tags text field was explicitly requested and is included under clause 3.1 for web and API check creation/editing. The API change would reject oversized input that the Baseline accepted, so it breaks assumption A2 and must be called out in the change request. The provided technical details indicate no database change; the request is covered by clause 3.1, so the small-change allowance is not needed.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/front/forms.py",
+      "hc/api/forms.py",
+      "hc/api/views.py",
+      "hc/api/models.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_update_name.py",
+      "hc/front/views.py",
+      "hc/api/urls.py",
+      "hc/front/urls.py",
+      "hc/front/tests/test_asciitable_tag.py",
+      "hc/front/tests/test_badges.py",
+      "hc/front/tests/test_basics.py",
+      "hc/front/tests/test_channels.py",
+      "hc/front/tests/test_channel_checks.py",
+      "hc/front/tests/test_clear_events.py",
+      "hc/front/tests/test_contact_vcf.py",
+      "hc/front/tests/test_copy.py"
+    ]
+  },
+  "N07": {
+    "check_only": [
+      "hc/settings.py",
+      "hc/api/transports.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Both views render the relevant page templates; the sender value must be added to their context for display."
+      },
+      {
+        "file": "templates/integrations/sms_form.html",
+        "change_needed": "must_change",
+        "reason": "This is the SMS integration form rendered by sms_form; it is the appropriate place to display the sender number and contact-save link."
+      },
+      {
+        "file": "templates/integrations/add_call.html",
+        "change_needed": "must_change",
+        "reason": "This is the phone-call integration setup page; it needs to display the sender number and contact-save link."
+      },
+      {
+        "file": "hc/front/tests/test_add_sms.py",
+        "change_needed": "must_change",
+        "reason": "The existing setup-page test checks page content and should assert the configured sender number and contact link are rendered."
+      },
+      {
+        "file": "hc/front/tests/test_add_call.py",
+        "change_needed": "must_change",
+        "reason": "The existing setup-page test checks page content and should assert the configured sender number and contact link are rendered."
+      },
+      {
+        "file": "hc/front/tests/test_edit_sms.py",
+        "change_needed": "must_change",
+        "reason": "The edit page uses the same sms_form template, and its existing test verifies that rendered SMS settings are displayed. Check coverage of the sender number and contact link on this shared page."
+      },
+      {
+        "file": "hc/settings.py",
+        "change_needed": "check_only",
+        "reason": "TWILIO_FROM is the existing configured value to display; expected to remain as-is."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "check_only",
+        "reason": "Confirms SMS (when no Messaging Service SID) and calls already use TWILIO_FROM for the sender; expected to remain as-is."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "sms_form renders the shared SMS form for new and existing channels, and is called by the edit route as well as add_sms; adding the number to its context also affects SMS editing."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 120865,
+      "output_tokens": 6319,
+      "model_calls": 15
+    },
+    "seconds": 60.21,
+    "indexing_seconds": 0.0,
+    "model_calls": 15,
+    "tool_calls": 43,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:45:55.496087+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: display the sender phone number on SMS and phone-call alert setup pages, with a link to save it as a contact.",
+    "scope_reason": "Showing the sender number and a contact-save link changes setup screens, which is excluded by 4.2. The change is not covered by the small-change allowance in 2.4 because it affects 3 Application files, exceeding the limit of 2, even though it needs no database change. It therefore requires an approved change request under 2.3. The evidence also indicates the shared SMS form means the display will affect the SMS edit page, not only the add/setup page.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/front/views.py",
+      "templates/integrations/sms_form.html",
+      "templates/integrations/add_call.html",
+      "hc/front/tests/test_add_sms.py",
+      "hc/front/tests/test_add_call.py",
+      "hc/front/urls.py",
+      "hc/front/tests/test_edit_sms.py",
+      "templates/integrations/whatsapp_form.html",
+      "hc/api/transports.py",
+      "hc/front/context_processors.py",
+      "hc/front/tests/test_add_whatsapp.py",
+      "hc/front/tests/test_add_apprise.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_add_discord.py",
+      "hc/front/tests/test_add_discord_complete.py",
+      "hc/front/tests/test_add_email.py",
+      "hc/front/tests/test_add_github.py",
+      "hc/front/tests/test_add_github_save.py",
+      "hc/front/tests/test_add_github_select.py"
+    ]
+  },
+  "N08": {
+    "check_only": [
+      "hc/api/tests/test_ping.py",
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/tests/test_smtpd.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "Spec has filtering fields for other modes, but these two are absent. `_update` only persists keys included in its known field loop; add both to accept settings on create/update."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "CheckDict and to_dict currently include filter_subject/filter_body but omit these already-persisted settings, so API clients cannot read them back."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Existing create test exercises other filtering options, but should verify API creation can set and return both settings."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for setting, clearing, omitting/preserving and returning both API fields, consistent with optional update semantics."
+      },
+      {
+        "file": "hc/api/tests/test_get_check.py",
+        "change_needed": "must_change",
+        "reason": "The API response test checks existing filtering fields; cover both newly exposed fields and adjust its expected response key count."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "must_change",
+        "reason": "Document create/update request parameters and response fields for HTTP body filtering and default-failure behavior; API examples currently omit them."
+      },
+      {
+        "file": "hc/api/tests/test_ping.py",
+        "change_needed": "check_only",
+        "reason": "These existing tests cover HTTP body keyword matching and filter_default_fail behavior; API changes should use these behavior tests as coverage confirmation, without necessarily editing them."
+      },
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "check_only",
+        "reason": "Email pings also use filter_default_fail, but it is a separate existing path; adding API configuration should retain compatible semantics, without changing SMTP processing."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "check_only",
+        "reason": "Existing SMTP tests cover default-failure behavior; likely no changes are needed when exposing configuration through the API."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 132837,
+      "output_tokens": 5131,
+      "model_calls": 15
+    },
+    "seconds": 53.13,
+    "indexing_seconds": 0.0,
+    "model_calls": 15,
+    "tool_calls": 41,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:46:55.706543+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The user is requesting an API change: expose the two existing website check settings (matching specified words in job data and treating all other results as failures) through the API.",
+    "scope_reason": "This is new API functionality rather than a correction to behavior promised in section 3. It qualifies for the small change allowance: the supplied application file count is 2, and no database change is needed. The affected application files are hc/api/views.py and hc/api/models.py.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/views.py",
+      "hc/api/models.py",
+      "hc/front/forms.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_filtering_rules.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_update_check.py",
+      "hc/api/tests/test_get_check.py",
+      "templates/docs/api.md",
+      "templates/front/filtering_rules_modal.html",
+      "hc/api/tests/test_ping.py",
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/tests/test_admin.py",
+      "hc/api/tests/test_auth.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_bounces.py",
+      "hc/api/tests/test_channel_model.py",
+      "hc/api/tests/test_check_badge.py",
+      "hc/api/tests/test_check_going_down_after.py",
+      "hc/api/tests/test_check_model.py"
+    ]
+  }
+}

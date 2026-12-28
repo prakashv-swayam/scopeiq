@@ -1,0 +1,1292 @@
+{
+  "N01": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/front/tests/test_switch_channel.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/email/views.py",
+        "change_needed": "must_change",
+        "reason": "The POST handler currently deletes the email Channel; it must instead persist the channel as disabled so the integration stays in the project but stops sending notifications."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_unsubscribe.py",
+        "change_needed": "must_change",
+        "reason": "The test currently expects the channel record to be removed. Update coverage to assert it still exists and is disabled after unsubscribe."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Check that the existing disabled field and notification dispatch behavior make a disabled channel remain visible but stop delivering alerts; likely no model edit is needed."
+      },
+      {
+        "file": "hc/front/tests/test_switch_channel.py",
+        "change_needed": "check_only",
+        "reason": "Related coverage can confirm that disabled integrations are represented and switched off consistently in the project UI; likely no edit is needed for the unsubscribe-specific change."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27566,
+      "output_tokens": 1102,
+      "model_calls": 3
+    },
+    "seconds": 12.51,
+    "indexing_seconds": 74.28,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:05:49.501502+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Treat unsubscribe as a change in behavior: retain the email integration in the project and disable it rather than removing it.",
+    "scope_reason": "This changes unsubscribe behavior beyond the listed behavior in section 3, so it is new work under 2.3. It touches one Application file and requires no database change, meeting the small change allowance in 2.4. The test-file update does not count as an Application file under 1.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "hc/integrations/email/transport.py",
+        "start": 1,
+        "end": 56
+      },
+      {
+        "path": "hc/integrations/email/tests/test_unsubscribe.py",
+        "start": 51,
+        "end": 74
+      },
+      {
+        "path": "templates/emails/alert-body-html.html",
+        "start": 151,
+        "end": 164
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/integrations/email/tests/test_unsubscribe.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/tests/test_unsubscribe_reports.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "hc/integrations/email/views.py",
+        "start": 101,
+        "end": 114
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 651,
+        "end": 710
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "hc/integrations/email/views.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/integrations/email/tests/test_notify.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/accounts/change_email_instructions.html",
+        "start": 1,
+        "end": 18
+      },
+      {
+        "path": "templates/accounts/unsubscribe_submit.html",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "templates/emails/alert-body-text.html",
+        "start": 51,
+        "end": 89
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/tests/test_unsubscribe_reports.py",
+        "start": 51,
+        "end": 65
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-html.html",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "templates/front/unsubscribe_success.html",
+        "start": 1,
+        "end": 12
+      }
+    ],
+    "opened_files": []
+  },
+  "N02": {
+    "check_only": [
+      "templates/docs/autoprovisioning.md",
+      "templates/docs/http_api.md",
+      "hc/accounts/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "The ping handler is the likely place where a missing slug is converted into a newly created check; enforce the owner's two-times-check-limit ceiling before creating it."
+      },
+      {
+        "file": "hc/api/tests/test_ping_by_slug.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for automatic check creation at the limit boundary, including refusal once the account is already at twice its limit."
+      },
+      {
+        "file": "templates/docs/autoprovisioning.md",
+        "change_needed": "check_only",
+        "reason": "The guide already states the intended two-times-limit behavior; verify that it remains accurate after enforcement and clarify the outcome at the ceiling if needed."
+      },
+      {
+        "file": "templates/docs/http_api.md",
+        "change_needed": "check_only",
+        "reason": "Check whether the API response documentation needs to describe the response when auto-provisioning is refused at the limit."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "Check the existing source of truth for the account's check limit and usage so enforcement uses the correct owner-wide counts and threshold."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 31627,
+      "output_tokens": 1536,
+      "model_calls": 3
+    },
+    "seconds": 13.91,
+    "indexing_seconds": 19.96,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:07:16.299708+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "This is new work to change when an otherwise accepted name-based ping may create a check, not a defect against the stated behavior. It changes ping acceptance and therefore breaks A2. With the supplied count of one Application file and no database change, it qualifies for the small change allowance in 2.4.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/autoprovisioning.md",
+        "start": 1,
+        "end": 53
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "templates/front/checks.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-text.html",
+        "start": 1,
+        "end": 25
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 154
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 51,
+        "end": 109
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      }
+    ],
+    "opened_files": []
+  },
+  "N03": {
+    "check_only": [
+      "hc/api/models.py",
+      "hc/api/tests/test_sendreports.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "must_change",
+        "reason": "The profile report logic builds downtime boundaries and selects monthly or weekly periods. It needs a daily-specific range covering the last two days."
+      },
+      {
+        "file": "templates/emails/report-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The HTML report labels downtime columns according to report interval; daily reports need day labels for the two-day range."
+      },
+      {
+        "file": "templates/emails/report-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The plain-text report labels downtime columns monthly or weekly, so it needs daily date labels for the last two days."
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "change_needed": "must_change",
+        "reason": "Tests should verify daily report subject/content and that downtime is reported across the intended two days rather than by month."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "must_change",
+        "reason": "The report documentation describes monthly and weekly reports and their downtime-by-month columns; clarify what daily reports show."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "The Check downtime-by-boundary calculation appears to accept arbitrary boundaries and may be reusable for the two-day range; confirm its behavior, but likely no edit is needed."
+      },
+      {
+        "file": "hc/api/tests/test_sendreports.py",
+        "change_needed": "check_only",
+        "reason": "The sendreports command has existing scheduling coverage; check whether adding daily report-period handling impacts next-report scheduling or command behavior."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 28812,
+      "output_tokens": 1398,
+      "model_calls": 3
+    },
+    "seconds": 16.93,
+    "indexing_seconds": 16.55,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:07:50.170763+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Changing the daily report's downtime period and labels changes report content from the Baseline, which is not included under 4.2. The stated application-file count is 3, so the request does not qualify for the allowance in 2.4, even though no database change is indicated.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/integrations/email/tests/test_notify.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/emails/nag-body-html.html",
+        "start": 1,
+        "end": 34
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "hc/accounts/migrations/0051_alter_profile_reports.py",
+        "start": 1,
+        "end": 27
+      },
+      {
+        "path": "hc/api/management/commands/sendreports.py",
+        "start": 101,
+        "end": 125
+      },
+      {
+        "path": "hc/api/tests/test_sendreports.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/emails/nag-body-text.html",
+        "start": 1,
+        "end": 26
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/tests/test_profile_model.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/emails/report-body-text.html",
+        "start": 1,
+        "end": 43
+      },
+      {
+        "path": "templates/accounts/notifications.html",
+        "start": 101,
+        "end": 130
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/admin.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-html.html",
+        "start": 1,
+        "end": 20
+      }
+    ],
+    "opened_files": []
+  },
+  "N04": {
+    "check_only": [
+      "hc/accounts/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/accounts/management/commands/sendflappingnotices.py",
+        "change_needed": "must_change",
+        "reason": "Currently sends the notice only to the project owner; it must determine the project's team recipients and provide the project name for the message."
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The notice should identify the project containing the flapping check."
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The notice should identify the project containing the flapping check."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "Potential source for retrieving team members when implementing multi-recipient delivery; the existing membership model may already provide what is needed."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 28660,
+      "output_tokens": 1568,
+      "model_calls": 3
+    },
+    "seconds": 74.97,
+    "indexing_seconds": 5.49,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:09:40.610751+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Update check flapping warning emails to notify all team members and include the project name.",
+    "scope_reason": "Section 3 does not promise team-wide recipients or project names in flapping-warning emails. Adding the project name changes email content, which is excluded by 4.2. The supplied application-file count is 3, so the request does not meet the no-more-than-2-file condition in 2.4, despite requiring no database change.",
+    "close_call": "false",
+    "tries": 2,
+    "rag_pieces": [
+      {
+        "path": "templates/emails/flapping-notice-body-text.html",
+        "start": 1,
+        "end": 25
+      },
+      {
+        "path": "templates/emails/flapping-notice-body-html.html",
+        "start": 1,
+        "end": 29
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 51,
+        "end": 109
+      },
+      {
+        "path": "templates/emails/login-body-text.html",
+        "start": 1,
+        "end": 21
+      },
+      {
+        "path": "templates/emails/login-body-html.html",
+        "start": 1,
+        "end": 42
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-html.html",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/emails/deletion-scheduled-body-text.html",
+        "start": 1,
+        "end": 15
+      },
+      {
+        "path": "hc/accounts/management/commands/sendflappingnotices.py",
+        "start": 1,
+        "end": 48
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "hc/accounts/management/commands/sendinactivitynotices.py",
+        "start": 51,
+        "end": 90
+      },
+      {
+        "path": "hc/accounts/management/commands/senddeletionscheduled.py",
+        "start": 51,
+        "end": 95
+      },
+      {
+        "path": "templates/emails/deletion-scheduled-body-html.html",
+        "start": 1,
+        "end": 18
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/emails/nag-body-html.html",
+        "start": 1,
+        "end": 34
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "templates/front/checks.html",
+        "start": 1,
+        "end": 60
+      }
+    ],
+    "opened_files": []
+  },
+  "N05": {
+    "check_only": [
+      "hc/accounts/models.py",
+      "templates/accounts/profile.html"
+    ],
+    "reasons": [
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "The HTML alert body displays the last ping's relative time and check creation date; these need to render in the recipient's profile time zone."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "The plain-text version of the alert email should display the same timestamp information in the recipient's profile time zone."
+      },
+      {
+        "file": "hc/integrations/email/transport.py",
+        "change_needed": "must_change",
+        "reason": "The email transport is the likely place to associate the alert recipient with their saved profile time zone before rendering the alert templates."
+      },
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Add or adapt coverage to verify that alert email timestamps use the recipient profile's time zone, including rendered email output."
+      },
+      {
+        "file": "hc/accounts/models.py",
+        "change_needed": "check_only",
+        "reason": "Related because alert rendering will use the saved profile time zone; likely already contains the profile field, so check for a suitable lookup/helper without assuming a schema change."
+      },
+      {
+        "file": "templates/accounts/profile.html",
+        "change_needed": "check_only",
+        "reason": "This already tells users their preferred time zone is used to format dates and times in monitoring alerts; verify the wording still accurately describes the behavior."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30551,
+      "output_tokens": 1474,
+      "model_calls": 3
+    },
+    "seconds": 16.23,
+    "indexing_seconds": 12.71,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:10:04.126381+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Display alert email times in the time zone saved in each recipient's profile.",
+    "scope_reason": "Section 3.4 requires the last-ping content to appear as text in alert emails, but does not promise recipient-profile time-zone formatting. Changing how alert-email timestamps are rendered is a change to email presentation, which is not included under 4.2. The request is not a defect under the stated support behavior. Clause 2.4 does not apply: the confirmed code impacts are three application files (the two email templates and the delivery transport), exceeding its two-file limit. The test file does not count as an application file under 1.3, and no database change is stated.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/accounts/tests/test_profile.py",
+        "start": 151,
+        "end": 165
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "hc/api/tests/test_sendreports.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 79
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/integrations/signal/templates/signal_result.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/front/tests/test_details.py",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "templates/emails/alert-body-html.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/front/validators.py",
+        "start": 51,
+        "end": 72
+      }
+    ],
+    "opened_files": []
+  },
+  "N06": {
+    "check_only": [
+      "hc/api/views.py",
+      "hc/front/views.py",
+      "templates/front/add_check_modal.html",
+      "templates/docs/api.md",
+      "templates/docs/apiv1.md",
+      "templates/docs/apiv2.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "The website needs to reject an oversized tag list as form validation and show a user-readable field error rather than saving it and triggering a server error."
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage confirming that an overly long tag list is rejected and that the form presents a clear validation message."
+      },
+      {
+        "file": "hc/api/forms.py",
+        "change_needed": "must_change",
+        "reason": "API check specs should validate the tag-list length so invalid input is returned as a client validation error before persistence."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage confirming overly long tags produce a 400 response with the clear validation message instead of a server error."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "check_only",
+        "reason": "The API endpoint already validates the spec and translates schema validation failures into a 400 JSON error; check that the new tag limit is covered by that existing flow, but the endpoint likely needs no change."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "Related website request flow; verify form errors are rendered to the user, although the validation should likely be implemented in the form without editing the view."
+      },
+      {
+        "file": "templates/front/add_check_modal.html",
+        "change_needed": "check_only",
+        "reason": "Verify the add-check form displays field validation messages; likely no template change is needed if it already renders bound-form errors."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "check_only",
+        "reason": "The documentation describes tags for current API check creation and update; consider documenting the maximum accepted tag-list length and validation error."
+      },
+      {
+        "file": "templates/docs/apiv1.md",
+        "change_needed": "check_only",
+        "reason": "The v1 check-creation docs describe the tags parameter; verify whether this API version uses the same validation and should document the limit."
+      },
+      {
+        "file": "templates/docs/apiv2.md",
+        "change_needed": "check_only",
+        "reason": "The v2 check-creation docs describe the tags parameter; verify whether this API version uses the same validation and should document the limit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30395,
+      "output_tokens": 2498,
+      "model_calls": 3
+    },
+    "seconds": 20.62,
+    "indexing_seconds": 21.68,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:10:33.068590+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add validation to reject overly long tag lists with a clear error message in both the website and API, rather than returning a server error.",
+    "scope_reason": "Clause 3.1 includes sensible length limits for existing text fields when requested, which likely covers the tag-list validation. The API restriction also breaks A2 because it rejects input the API accepted in the Baseline. Even treating that part as new work, the stated impact is exactly 2 Application files and no database change, so clause 2.4 brings it within the monthly fee.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 651,
+        "end": 710
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "hc/api/tests/test_create_check.py",
+        "start": 451,
+        "end": 487
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 154
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "hc/api/tests/test_list_checks.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "hc/integrations/webhook/forms.py",
+        "start": 51,
+        "end": 80
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "hc/api/tests/test_create_check.py",
+        "start": 251,
+        "end": 310
+      }
+    ],
+    "opened_files": []
+  },
+  "N07": {
+    "check_only": [
+      "hc/front/context_processors.py",
+      "templates/docs/configuring_notifications.md"
+    ],
+    "reasons": [
+      {
+        "file": "templates/integrations/sms_form.html",
+        "change_needed": "must_change",
+        "reason": "Show the configured sender number and contact-saving link on the SMS integration page."
+      },
+      {
+        "file": "templates/integrations/add_call.html",
+        "change_needed": "must_change",
+        "reason": "Show the configured caller number and contact-saving link on the phone-call integration page."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Likely needs to provide the configured Twilio sender number to the setup templates; verify whether the existing views already expose it before editing."
+      },
+      {
+        "file": "hc/front/tests/test_add_sms.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that the sender number and contact link appear on the SMS setup page."
+      },
+      {
+        "file": "hc/front/tests/test_add_call.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that the caller number and contact link appear on the phone-call setup page."
+      },
+      {
+        "file": "hc/front/context_processors.py",
+        "change_needed": "check_only",
+        "reason": "Check whether project-wide settings context already makes the configured sender number available; a context processor could be the alternative to changing individual views."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "check_only",
+        "reason": "Related user-facing notification guidance, but the requested change is specifically on setup pages and likely needs no documentation edit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 25847,
+      "output_tokens": 1552,
+      "model_calls": 3
+    },
+    "seconds": 13.96,
+    "indexing_seconds": 99.24,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:11:15.375891+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Displaying the sender number and adding a contact-saving link changes the SMS and phone-call setup screens, which is excluded under 4.2 and is therefore new work under 2.3. The request does not qualify for the 2.4 allowance because it affects 3 Application files, exceeding the 2-file limit; no database change is indicated.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/integrations/sms_form.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/integrations/add_call.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/integrations/sms_form.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/integrations/add_call.html",
+        "start": 51,
+        "end": 83
+      },
+      {
+        "path": "templates/emails/phone-call-limit-body-text.html",
+        "start": 1,
+        "end": 9
+      },
+      {
+        "path": "templates/integrations/whatsapp_form.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/transports.py",
+        "start": 1001,
+        "end": 1060
+      },
+      {
+        "path": "hc/api/tests/test_notify_call.py",
+        "start": 101,
+        "end": 120
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 951,
+        "end": 1010
+      },
+      {
+        "path": "hc/api/transports.py",
+        "start": 1051,
+        "end": 1110
+      },
+      {
+        "path": "templates/integrations/whatsapp_form.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/integrations/signal_result.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "hc/front/tests/test_add_sms.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/front/tests/test_add_sms.py",
+        "start": 101,
+        "end": 115
+      },
+      {
+        "path": "templates/emails/phone-call-limit-body-html.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "hc/api/tests/test_notify_sms.py",
+        "start": 151,
+        "end": 199
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/api/migrations/0078_sms_values.py",
+        "start": 1,
+        "end": 30
+      }
+    ],
+    "opened_files": []
+  },
+  "N08": {
+    "check_only": [
+      "hc/api/tests/test_get_check.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/forms.py",
+        "change_needed": "must_change",
+        "reason": "Management API check creation and update fields are likely defined or validated here; add the two existing settings to accepted API input."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "The API handlers may map validated fields to check objects and construct check responses; verify input updates and output fields include these settings."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Ensure check creation accepts and persists the two new API settings."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "must_change",
+        "reason": "Ensure check updates accept and persist the two settings, including expected behavior when fields are omitted."
+      },
+      {
+        "file": "hc/api/tests/test_get_check.py",
+        "change_needed": "check_only",
+        "reason": "Check whether API responses expose the settings, and add coverage if this change intends API management/readback to include them."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "must_change",
+        "reason": "Document the two settings for v3 check creation and updates, including their value types and effect."
+      },
+      {
+        "file": "templates/docs/apiv2.md",
+        "change_needed": "must_change",
+        "reason": "Document the newly supported settings for v2 check creation and updates if the shared API implementation supports v2."
+      },
+      {
+        "file": "templates/docs/apiv1.md",
+        "change_needed": "must_change",
+        "reason": "Document the newly supported settings for v1 check creation and updates if the shared API implementation supports v1."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 31826,
+      "output_tokens": 1987,
+      "model_calls": 3
+    },
+    "seconds": 30.34,
+    "indexing_seconds": 27.85,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-28T13:13:08.577685+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to add API support for the two existing website check settings: matching specific words in job data, and treating anything else as a failure.",
+    "scope_reason": "API support for these particular settings is not expressly promised by section 3, so treat it as new work under 2.3. It qualifies for the small-change allowance in 2.4: the supplied application-file count is 2 and no database change is indicated. The application files identified are hc/api/forms.py and hc/api/views.py. Tests and documentation do not count as Application files under 1.3.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 58
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 851,
+        "end": 910
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 901,
+        "end": 960
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      }
+    ],
+    "opened_files": []
+  }
+}

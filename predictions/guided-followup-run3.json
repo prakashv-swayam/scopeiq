@@ -1,0 +1,130 @@
+{
+  "N01": {
+    "files": [
+      "hc/integrations/email/views.py",
+      "hc/integrations/email/tests/test_unsubscribe.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.6",
+      "1.3"
+    ],
+    "assumptions": []
+  },
+  "N02": {
+    "files": [
+      "hc/api/views.py",
+      "hc/api/tests/test_ping_by_slug.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "N03": {
+    "files": [
+      "hc/accounts/models.py",
+      "hc/lib/date.py",
+      "templates/emails/report-body-text.html",
+      "templates/emails/report-summary-html.html",
+      "hc/accounts/tests/test_profile_model.py",
+      "hc/lib/tests/test_date.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "N04": {
+    "files": [
+      "hc/accounts/management/commands/sendflappingnotices.py",
+      "templates/emails/flapping-notice-body-html.html",
+      "templates/emails/flapping-notice-body-text.html"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "N05": {
+    "files": [
+      "templates/emails/alert-body-html.html",
+      "templates/emails/alert-body-text.html",
+      "hc/lib/emails.py",
+      "hc/integrations/email/transport.py",
+      "hc/integrations/email/tests/test_notify.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "3.4",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "N06": {
+    "files": [
+      "hc/front/forms.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_update_check.py",
+      "hc/front/views.py",
+      "hc/api/views.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "3.1"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "N07": {
+    "files": [
+      "templates/integrations/sms_form.html",
+      "templates/integrations/add_call.html",
+      "hc/front/views.py",
+      "hc/front/urls.py",
+      "hc/front/tests/test_add_sms.py",
+      "hc/front/tests/test_add_call.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "2.4",
+      "4.2"
+    ],
+    "assumptions": []
+  },
+  "N08": {
+    "files": [
+      "hc/api/views.py",
+      "hc/api/models.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/api/tests/test_update_check.py",
+      "hc/api/tests/test_get_check.py",
+      "hc/api/tests/test_list_checks.py",
+      "templates/docs/api.md",
+      "templates/docs/apiv2.md",
+      "templates/docs/apiv1.md"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.1",
+      "1.3"
+    ],
+    "assumptions": []
+  }
+}
