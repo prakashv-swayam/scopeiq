@@ -247,6 +247,9 @@ def assumption_texts(numbers: list[str]) -> list[tuple[str, str]]:
 
 def quote_found(project_dir: str | Path, rel: str, quote: str) -> bool:
     path = Path(project_dir) / rel
+    if not path.is_file():
+        # The run may have been saved on another computer or in another folder.
+        path = SNAPSHOTS / re.split(r"[\\/]", str(project_dir).rstrip("\\/"))[-1] / rel
     if not path.is_file() or not quote:
         return False
     try:
@@ -361,6 +364,8 @@ def run_when(row: dict[str, Any]) -> str:
         raw = str(trail[0]["time"])
         try:
             stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if stamp.tzinfo is not None:
+                stamp = stamp.astimezone()  # saved in UTC, shown in local time like the run IDs
             return stamp.strftime("%d %b %Y, %H:%M")
         except ValueError:
             return raw[:16]
@@ -421,6 +426,19 @@ def _row_from_graph(graph: Any, thread_id: str, full: bool) -> dict[str, Any] | 
     return row
 
 
+def _run_sort_key(row: dict[str, Any]) -> tuple[str, str]:
+    """Newest first, by date and not by request ID."""
+    run_id = str(row.get("run_id") or row.get("thread_id") or "")
+    match = re.search(r"(\d{8}-\d{6})$", run_id)
+    if match:
+        return match.group(1), run_id
+    try:
+        stamp = datetime.strptime(str(row.get("when") or ""), "%d %b %Y, %H:%M")
+        return stamp.strftime("%Y%m%d-%H%M%S"), run_id
+    except ValueError:
+        return "", run_id
+
+
 def load_run(thread_id: str) -> dict[str, Any] | None:
     db_path = graph_db_path()
     if not db_path.is_file():
@@ -446,7 +464,7 @@ def list_saved_runs() -> list[dict[str, Any]]:
                 continue
             if row:
                 found.append(row)
-    found.sort(key=lambda row: str(row.get("run_id") or row.get("thread_id") or ""), reverse=True)
+    found.sort(key=_run_sort_key, reverse=True)
     return found
 
 
@@ -559,6 +577,8 @@ def _plain_tool_call(name: str, args: dict[str, Any]) -> str | None:
         return f"Opened {path}" if path else None
     if name == "list_files":
         pattern = str(args.get("pattern") or "").strip()
+        if pattern in {"*", "**", "**/*"}:
+            return "Listed all files"
         return f"Listed files matching: {pattern}" if pattern else None
     if name == "search_docs":
         question = str(args.get("question") or "").strip()
@@ -595,6 +615,7 @@ class LiveTrail:
         self._seen_calls: set[str] = set()
         self._seen_results: set[str] = set()
         self._seen_text: set[str] = set()
+        self._reviewer_gaps = 0
         self._search_failures = 0
         self._search_again = False
         self._recovered = False
@@ -612,6 +633,11 @@ class LiveTrail:
         if once and text in self._seen_text:
             return
         self._seen_text.add(text)
+        if kind == "reviewer" and "related files not opened" in text:
+            self._reviewer_gaps += 1
+            if self._reviewer_gaps > 1:
+                # The work is sent back only once. The second review only reports.
+                text = text.replace("sent it back", "left them for you to check")
         self.steps.append(_step(kind, text))
 
     def _emit_call(self, call_id: str, name: str, args: dict[str, Any]) -> None:
@@ -921,6 +947,7 @@ def _collect_after_stream(
     trail: LiveTrail,
     request_id: str,
     thread_id: str,
+    before: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     snapshot = graph.get_state(config)
     state = dict(snapshot.values or {})
@@ -941,6 +968,10 @@ def _collect_after_stream(
         "live_trail": trail.lines(),
         "live_steps": trail.steps,
     }
+    # An answer or a decision continues the same run, so add to its time and tokens instead of replacing them.
+    for key in ("seconds", "input_tokens", "output_tokens", "model_calls"):
+        payload[key] = payload[key] + ((before or {}).get(key) or 0)
+    payload["seconds"] = round(payload["seconds"], 2)
     _save_run_json(payload)
     return payload
 
@@ -1006,6 +1037,7 @@ def resume_run(
         raise FileNotFoundError("That run could not be found.")
     if current.get("status") != "paused":
         return current
+    before = _json_meta(thread_id, thread_id)
     meter = RunMeter()
     started = time.perf_counter()
     trail = LiveTrail()
@@ -1020,7 +1052,7 @@ def resume_run(
         ):
             handle_stream_chunk(chunk, trail, on_event)
         request_id = str((current.get("state") or {}).get("request_id") or current.get("request_id") or "")
-        return _collect_after_stream(graph, config, meter, started, trail, request_id, thread_id)
+        return _collect_after_stream(graph, config, meter, started, trail, request_id, thread_id, before)
 
 
 def load_results_summary() -> dict[str, Any]:
@@ -1094,11 +1126,11 @@ def results_summary_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
     specs = [
         ("Real files found", "found_percent", True, lambda v: f"{v.get('found_percent')}%"),
         ("Predictions that were right", "correct_percent", True, lambda v: f"{v.get('correct_percent')}%"),
-        ("F1 (balance of files found and extra files)", "f1", True, lambda v: str(v.get("f1"))),
+        ("Balance of the two rows above (F1, 1 is perfect)", "f1", True, lambda v: str(v.get("f1"))),
         ("Wrong extra files per request", "false_alarms_per_request", False, lambda v: str(v.get("false_alarms_per_request"))),
         ("Contract verdicts right", "verdicts_right", True, lambda v: f"{v.get('verdicts_right')} of {v.get('verdicts_total')}"),
         ("Broken assumptions found", "broken_assumptions_found", True, lambda v: f"{v.get('broken_assumptions_found')} of {v.get('broken_assumptions_total')}"),
-        ("Files fixed later that were found", "files_fixed_later_found", True, lambda v: f"{v.get('files_fixed_later_found')} of {v.get('files_fixed_later_total')}"),
+        ("Files the developers missed at first", "files_fixed_later_found", True, lambda v: f"{v.get('files_fixed_later_found')} of {v.get('files_fixed_later_total')}"),
         ("Tokens per run", "tokens_per_run", False, lambda v: format_int(v.get("tokens_per_run"))),
         ("Seconds per request", "seconds_per_request", False, lambda v: str(v.get("seconds_per_request"))),
     ]
@@ -1340,6 +1372,8 @@ def received_request_state(request_id: str, rows: list[dict[str, Any]] | None = 
     row = newest_run_for_request(request_id, rows)
     if not row:
         return "not investigated yet"
+    if (row.get("pause") or {}).get("kind") == "clarify":
+        return "needs your answer"
     if row.get("status") == "paused":
         return "needs your decision"
-    return "decided"
+    return "completed"

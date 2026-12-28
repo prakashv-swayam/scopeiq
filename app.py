@@ -51,9 +51,8 @@ from app_backend import (
 ACCENT = "#0F6E56"
 PAGES = ["How it works", "Investigate", "How reliable is the agent?"]
 RELIABLE_INTRO = (
-    "This page is about the agent itself, not about one customer request. "
-    "We tested it on 12 past changes where the real answer is known, to see how far you can trust it. "
-    "To see the result of one request, click it in the left panel."
+    "This page shows how well the agent did in a test. It is not about any customer request. "
+    "To read the result of a request, click its card in the left panel. Any card works, waiting or completed."
 )
 
 
@@ -66,58 +65,62 @@ def _inject_style() -> None:
             padding-top: 0.2rem; padding-bottom: 2rem; padding-left: 3rem; padding-right: 1.5rem;
             max-width: 1250px; margin-left: 0; margin-right: auto;
         }}
-        div[data-testid="stSidebar"] {{ background: #04342C; }}
-        div[data-testid="stSidebar"] * {{ color: #F4F7F6; }}
-        div[data-testid="stSidebar"] .stCaption, div[data-testid="stSidebar"] small {{ color: #D5E6E0 !important; }}
-        div[data-testid="stSidebar"] button,
-        div[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"],
-        div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"],
-        section[data-testid="stSidebar"] button {{
-            width: 100%; text-align: left !important; white-space: pre-wrap;
-            justify-content: flex-start !important; align-items: flex-start !important; display: flex !important;
+        section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{ padding-top: 0.4rem; }}
+        section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{ height: 1.6rem; min-height: 0; padding: 0; }}
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {{ color: #D5E6E0 !important; opacity: 1 !important; }}
+        section[data-testid="stSidebar"] [data-testid="stElementContainer"],
+        section[data-testid="stSidebar"] [data-testid="stButton"] {{ width: 100% !important; }}
+        section[data-testid="stSidebar"] [data-testid="stButton"] button {{
+            width: 100% !important; display: flex !important; justify-content: flex-start !important;
+            text-align: left !important; padding: 0.5rem 0.75rem !important;
             background: #0A4A3E; color: #F4F7F6; border: 1px solid #1F5A4C; border-radius: 12px;
         }}
-        div[data-testid="stSidebar"] button > div,
-        div[data-testid="stSidebar"] button span,
-        div[data-testid="stSidebar"] button [data-testid="stMarkdownContainer"],
-        div[data-testid="stSidebar"] button [data-testid="stMarkdownContainer"] p,
-        div[data-testid="stSidebar"] button p {{
-            text-align: left !important; justify-content: flex-start !important;
-            align-items: flex-start !important; width: 100% !important;
-            margin: 0 !important; line-height: 1.2 !important;
+        section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {{ border-color: #9FE1CB; }}
+        section[data-testid="stSidebar"] [data-testid="stButton"] button > div,
+        section[data-testid="stSidebar"] [data-testid="stButton"] button span,
+        section[data-testid="stSidebar"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {{
+            width: 100% !important; justify-content: flex-start !important; text-align: left !important;
         }}
-        div[data-testid="stSidebar"] button p strong {{
-            display: block; margin: 0 0 0.12rem 0;
+        section[data-testid="stSidebar"] [data-testid="stButton"] button p {{
+            text-align: left !important; white-space: normal !important; margin: 0 !important;
+            font-size: 0.82rem !important; line-height: 1.45 !important;
         }}
-        div[data-testid="stSidebar"] [data-testid="stButton"],
-        div[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
-            width: 100% !important;
+        section[data-testid="stSidebar"] [data-testid="stButton"] button p strong {{ font-size: 0.92rem; }}
+        section[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] {{
+            background: #E1F5EE !important; border: 1px solid #E1F5EE !important;
+            border-left: 6px solid #1D9E75 !important;
         }}
-        section[data-testid="stSidebar"] button[kind="primary"],
-        section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"],
-        div[data-testid="stSidebar"] button[kind="primary"],
-        div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] {{
-            background: #E1F5EE !important; background-color: #E1F5EE !important;
-            color: #04342C !important;
-            border-left: 5px solid {ACCENT} !important;
+        section[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] * {{
+            color: #04342C !important; background: transparent !important;
         }}
-        section[data-testid="stSidebar"] button[kind="primary"] *,
-        section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] *,
-        div[data-testid="stSidebar"] button[kind="primary"] *,
-        div[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] * {{
-            color: #04342C !important;
-            background: transparent !important;
-            background-color: transparent !important;
+        section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
+            border: none !important; background: transparent !important;
         }}
-        div.st-key-investigate_customer_btn button,
-        div.st-key-investigate_customer_btn button * {{
-            background: {ACCENT} !important; color: #FFFFFF !important;
-            border: 1px solid {ACCENT} !important; width: 100%;
+        section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{
+            padding: 0.35rem 0 !important; background: transparent !important;
         }}
-        .sticky-head {{
-            position: sticky; top: 0; z-index: 1000;
-            background: #F6F8F7; padding: 0.15rem 0 0.7rem 0; margin: 0 0 0.8rem 0;
+        section[data-testid="stSidebar"] [data-testid="stExpander"] details > *,
+        section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{ border: none !important; }}
+        section[data-testid="stSidebar"] [data-testid="stExpander"] summary p {{
+            font-size: 1.05rem !important; font-weight: 700 !important; color: #FFFFFF !important;
         }}
+        section[data-testid="stSidebar"] [data-testid="stExpanderDetails"] {{ padding: 0 0 0.6rem 0 !important; }}
+        section[data-testid="stSidebar"] .st-key-investigate_customer_btn button {{
+            background: #1D9E75 !important; border: 1px solid #1D9E75 !important; justify-content: center !important;
+        }}
+        section[data-testid="stSidebar"] .st-key-investigate_customer_btn button p {{
+            color: #04211B !important; font-weight: 700; font-size: 0.95rem !important; text-align: center !important;
+        }}
+        [data-testid="stLayoutWrapper"]:has(> .st-key-app_header) {{
+            position: sticky; top: 0; z-index: 1000; background: #F6F8F7;
+            border-bottom: 1px solid #D5DDD9; padding: 0.9rem 0 0.8rem 0;
+            box-shadow: 0 0.6rem 0.6rem -0.6rem rgba(4, 52, 44, 0.18);
+        }}
+        .st-key-app_header {{ gap: 0.45rem !important; }}
+        .st-key-app_header h1 {{ font-size: 1.75rem !important; padding: 0 !important; line-height: 1.2; }}
+        .st-key-app_header [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+        .app-line {{ color: #4B5A55; margin: 0 !important; font-size: 0.95rem; }}
         .card, .metric-card, .file-card, .version-card, .finding-card {{
             background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
             padding: 0.9rem 1rem; margin-bottom: 0.7rem; height: 100%;
@@ -127,7 +130,7 @@ def _inject_style() -> None:
             padding: 0.55rem 0.9rem; margin-bottom: 0.55rem;
             display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
         }}
-        .run-head h2 {{ margin: 0; font-size: 1.35rem; line-height: 1.25; }}
+        .run-head h2 {{ margin: 0; padding: 0; font-size: 1.35rem; line-height: 1.25; }}
         .run-head p {{ margin: 0.15rem 0 0 0; color: #3D4A45; }}
         .state-pill {{
             border-radius: 999px; padding: 0.18rem 0.65rem; font-size: 0.8rem;
@@ -142,13 +145,12 @@ def _inject_style() -> None:
             padding: 0.7rem 1rem 0.4rem 1rem; margin: 0.4rem 0 0.8rem 0;
         }}
         .step-card ol {{ margin: 0.2rem 0 0.5rem 1.2rem; padding: 0; }}
-        .exist-box, .decision-card {{
-            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
-            padding: 0.85rem 1rem; margin: 0.5rem 0 0.7rem 0; color: #1B2421;
-            min-height: 210px; height: 100%;
+        .st-key-approve_card, .st-key-reject_card, .st-key-exist_card {{
+            background: #FFFFFF; border: 1px solid #C5D0CB !important; border-radius: 12px;
         }}
-        .exist-box {{ min-height: 0; }}
-        .decision-card h3 {{ margin: 0 0 0.45rem 0; font-size: 1.1rem; }}
+        .st-key-approve_card h4, .st-key-reject_card h4 {{ margin: 0; padding: 0; }}
+        .st-key-approve_card {{ border-top: 4px solid #0F6E56 !important; }}
+        .st-key-reject_card {{ border-top: 4px solid #B42318 !important; }}
         .quote-head {{ margin: 0.7rem 0 0.25rem 0; font-weight: 700; }}
         .demo-note {{ color: #5C6B66; font-size: 0.85rem; margin-top: 1.2rem; }}
         .quote-box {{
@@ -172,17 +174,35 @@ def _inject_style() -> None:
             padding: 0.8rem 1rem; margin: 0.5rem 0; color: #1B2421;
         }}
         .metric-card {{ text-align: center; }}
+        .metric-card.tall {{ min-height: 9.2rem; }}
+        .finding {{ color: #0F6E56; font-weight: 700; margin-bottom: 0.3rem !important; }}
+        .finding-card p {{ margin: 0; }}
+        .metric-card .d {{ color: #5C6B66; font-size: 0.9rem; }}
         .metric-card .n {{ font-size: 1.6rem; font-weight: 700; color: {ACCENT}; }}
         .file-card {{ min-height: 180px; }}
-        .file-card pre, .code-quote {{
-            font-family: Consolas, "Courier New", monospace;
-            background: #F0F2F1; padding: 0.5rem 0.6rem; border-radius: 8px;
-            white-space: pre-wrap; color: #1B2421;
+        .code-quote {{
+            font-family: Consolas, "Courier New", monospace; font-size: 0.85rem;
+            background: #EDF1EF; border: 1px solid #DCE4E0; padding: 0.5rem 0.6rem; border-radius: 8px;
+            white-space: pre-wrap; overflow-wrap: anywhere; color: #1B2421; margin: 0.5rem 0;
         }}
+        .code-line {{ color: #5C6B66; }}
+        .file-name {{ font-weight: 700; overflow-wrap: anywhere; }}
+        .file-card p {{ margin: 0.4rem 0; }}
         .guide-box {{
-            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
-            padding: 0.9rem 1rem; margin: 0.6rem 0 1rem 0; color: #1B2421;
+            background: #EAF2FB; border: 1px solid #A9C6E8; border-left: 6px solid #185FA5;
+            border-radius: 12px; padding: 0.9rem 1.1rem; margin: 0.2rem 0 0.6rem 0; color: #0C2A47;
         }}
+        .guide-box p {{ margin: 0.25rem 0 0 0; }}
+        .guide-box .guide-title {{ font-size: 1.1rem; font-weight: 700; color: #0C447C; margin: 0; }}
+        .guide-box .next {{ margin-top: 0.6rem; }}
+        .guide-box a {{ color: #0C447C; font-weight: 700; }}
+        .read-line {{ color: #1B2421; margin: 0.2rem 0 0.8rem 0; }}
+        .so-what {{
+            background: #EAF2FB; border-left: 5px solid #185FA5; border-radius: 10px;
+            padding: 0.65rem 0.9rem; margin: 0.2rem 0 0.8rem 0; color: #0C2A47;
+        }}
+        .use-list {{ margin: 0.2rem 0 0.2rem 1.1rem; padding: 0; }}
+        .use-list li {{ margin: 0.45rem 0; }}
         .section-help {{ color: #5C6B66; margin: 0 0 0.7rem 0; }}
         .clause-decided {{ background: #DDF3E8; font-weight: 700; }}
         .area-label {{
@@ -210,7 +230,8 @@ def _inject_style() -> None:
         .result-table th small {{ color: #D5E6E0; font-weight: 400; }}
         .result-table td {{ padding: 0.45rem 0.6rem; border-top: 1px solid #E3EAE7; color: #1B2421; }}
         .result-table td.best {{ background: #DDF3E8; font-weight: 700; }}
-        .svg-wrap {{ width: 100%; }}
+        .svg-wrap {{ width: 100%; margin-bottom: 1rem; }}
+        textarea:disabled {{ color: #1B2421 !important; -webkit-text-fill-color: #1B2421 !important; opacity: 1 !important; }}
         .svg-wrap svg {{ width: 100%; height: auto; }}
         div[data-testid="stButton"] button {{ border-radius: 12px; }}
         .approve-main button, .green-main button {{ background: {ACCENT} !important; color: white !important; }}
@@ -346,18 +367,6 @@ def _run_button_label(row: dict[str, Any], with_state: bool = False) -> str:
     return f"**{title}**  \n{second}"
 
 
-def _run_cards(rows: list[dict[str, Any]], prefix: str, open_thread: Any, with_state: bool = False) -> None:
-    for row in rows:
-        selected = bool(open_thread) and str(row.get("thread_id")) == str(open_thread)
-        st.sidebar.button(
-            _run_button_label(row, with_state=with_state),
-            key=f"card-{prefix}-{row['thread_id']}",
-            type="primary" if selected else "secondary",
-            on_click=_open_run,
-            args=(str(row["thread_id"]),),
-        )
-
-
 def _left_panel() -> None:
     page = str(st.session_state.get("page") or "How it works")
     open_thread = st.session_state.get("open_thread") if page == "Investigate" else None
@@ -371,44 +380,76 @@ def _left_panel() -> None:
 
     answers = visible_answer_runs(rows)
     if answers:
-        st.sidebar.markdown(f"### Needs your answer ({len(answers)})")
-        st.sidebar.caption("The agent has a question before it can continue.")
-        _run_cards(answers, "answer", open_thread)
-
-    visible = visible_decision_runs(rows)
-    st.sidebar.markdown(f"### Needs your decision ({len(visible)})")
-    st.sidebar.caption("The agent has finished these. Open one, read the result, then approve or reject it.")
-    if not visible:
-        st.sidebar.caption("Nothing needs a decision.")
-    _run_cards(visible, "wait", open_thread)
-
-    st.sidebar.markdown("### Completed requests")
-    st.sidebar.caption("Approved, rejected or answered. Kept for reference.")
-    past = visible_past_runs(rows)
-    if not past:
-        st.sidebar.caption("No finished runs yet.")
-    _run_cards(past, "past", open_thread, with_state=True)
-
+        _run_group(
+            "Needs your answer", "The agent has a question before it can continue.", answers, "answer", open_thread, True
+        )
+    _run_group(
+        "Needs your decision",
+        "The agent has investigated these requests. Open each one, read the result, then approve or reject it.",
+        visible_decision_runs(rows),
+        "wait",
+        open_thread,
+        True,
+        "Nothing needs a decision.",
+    )
+    _run_group(
+        "Completed requests",
+        "Approved, rejected or answered. Kept for reference.",
+        visible_past_runs(rows),
+        "past",
+        open_thread,
+        False,
+        "No finished requests yet.",
+        with_state=True,
+    )
     older = older_runs(rows)
     if older:
-        with st.sidebar.expander("Show older runs"):
-            for row in older:
-                selected = bool(open_thread) and str(row.get("thread_id")) == str(open_thread)
-                finished = str(row.get("status") or "") != "paused"
-                st.button(
-                    _run_button_label(row, with_state=finished),
-                    key=f"card-old-{row['thread_id']}",
-                    type="primary" if selected else "secondary",
-                    on_click=_open_run,
-                    args=(str(row["thread_id"]),),
-                )
+        _run_group(
+            "Older runs",
+            "Earlier investigations of the same requests.",
+            older,
+            "old",
+            open_thread,
+            False,
+            with_state=True,
+        )
+
+
+def _run_group(
+    title: str,
+    help_text: str,
+    rows: list[dict[str, Any]],
+    prefix: str,
+    open_thread: Any,
+    start_open: bool,
+    empty_text: str = "",
+    with_state: bool = False,
+) -> None:
+    """One foldable group. Work to do starts open. A group that holds the open run opens by itself."""
+    holds_open_run = bool(open_thread) and any(str(row.get("thread_id")) == str(open_thread) for row in rows)
+    with st.sidebar.expander(f"{title} ({len(rows)})", expanded=start_open or holds_open_run):
+        st.caption(help_text)
+        if not rows and empty_text:
+            st.caption(empty_text)
+        for row in rows:
+            selected = bool(open_thread) and str(row.get("thread_id")) == str(open_thread)
+            st.button(
+                _run_button_label(row, with_state=with_state),
+                key=f"card-{prefix}-{row['thread_id']}",
+                type="primary" if selected else "secondary",
+                on_click=_open_run,
+                args=(str(row["thread_id"]),),
+            )
 
 
 def _header() -> str:
     with st.container(key="app_header"):
-        st.markdown('<div class="sticky-head">', unsafe_allow_html=True)
-        st.title("Change Impact Investigator")
-        st.caption("See what a customer request would change, whether the contract covers it, and approve the draft.")
+        st.title("Change Impact Investigator", anchor=False)
+        st.markdown(
+            '<p class="app-line">See what a customer request would change, whether the contract covers it, '
+            "and approve the draft.</p>",
+            unsafe_allow_html=True,
+        )
         page = st.segmented_control(
             "Page",
             PAGES,
@@ -418,7 +459,6 @@ def _header() -> str:
         if _demo_enabled():
             st.toggle("Demo: simulate a search failure", value=False, key="simulate_failure")
             st.caption("For demonstrations only. The first two code searches fail on purpose, so you can see the agent recover.")
-        st.markdown("</div>", unsafe_allow_html=True)
     return str(page or "How it works")
 
 
@@ -560,7 +600,7 @@ def _show_numbers(row: dict[str, Any]) -> None:
         (must_change_count(impacts), "Files that must change"),
         (f"{application_count(impacts)} / 2", "Application files against the limit"),
         (row.get("tool_calls") or 0, "Checks made"),
-        (row.get("seconds") if row.get("seconds") is not None else "—", "Time in seconds"),
+        (f"{round(float(row['seconds']))} s" if row.get("seconds") is not None else "—", "Time"),
     ]
     for col, (number, label) in zip(cols, values):
         col.markdown(
@@ -602,10 +642,11 @@ def _file_card(item: dict[str, Any], project_dir: str) -> str:
     icon = "✅" if found else "⚠️"
     return (
         '<div class="file-card">'
-        f"<strong>{escape_html(item.get('file'))}</strong> "
+        f"<span class='file-name'>{escape_html(item.get('file'))}</span> "
         f"<span class='area-label'>{escape_html(item.get('area') or 'Other')}</span>"
         f"<p>{escape_html(item.get('reason'))}</p>"
-        f"<pre class='code-quote'>Line {escape_html(item.get('line'))}: {escape_html(item.get('quote'))}</pre>"
+        f"<div class='code-quote'><span class='code-line'>Line {escape_html(item.get('line'))}:</span> "
+        f"{escape_html(item.get('quote'))}</div>"
         f"<p>{icon} {escape_html(found_text)}</p></div>"
     )
 
@@ -654,13 +695,16 @@ def _guidance_box(row: dict[str, Any]) -> None:
     if str(row.get("status_label") or "") == "Waiting for approval":
         next_step, why = suggested_next_step(row)
     bits = [
-        '<div class="guide-box"><strong>What you need to do here</strong>',
+        '<div class="guide-box"><p class="guide-title">What you need to do here</p>',
         f"<p>{escape_html(need)}</p>",
     ]
-    if extra:
-        bits.append(f"<p>{escape_html(extra)}</p>")
+    if extra.startswith("https://"):
+        bits.append(f'<p class="next"><a href="{escape_html(extra)}" target="_blank">Open the GitHub issue</a></p>')
+    elif extra and str(row.get("status_label") or "") != "Answered":
+        label = "Your reason: " if str(row.get("status_label") or "") == "Rejected" else ""
+        bits.append(f'<p class="next">{label}{escape_html(extra)}</p>')
     if next_step:
-        bits.append(f"<p><strong>Suggested next step:</strong> {escape_html(next_step)}</p>")
+        bits.append(f'<p class="next"><strong>Suggested next step:</strong> {escape_html(next_step)}</p>')
         if why:
             bits.append(f"<p>{escape_html(why)}</p>")
     bits.append("</div>")
@@ -669,10 +713,12 @@ def _guidance_box(row: dict[str, Any]) -> None:
 
 def _clarify_box(row: dict[str, Any]) -> None:
     pause = row.get("pause") or {}
-    st.write(pause.get("question") or "Please clarify the request.")
+    question = str(pause.get("question") or "Please clarify the request.")
+    st.markdown("### The agent's question")
+    st.markdown(f'<div class="quote-box"><strong>{escape_html(question)}</strong></div>', unsafe_allow_html=True)
     st.write("Your answer is added to the request. The agent then investigates the code.")
     answer = st.text_area("Your answer", key=f"answer-box-{row['thread_id']}")
-    if st.button("Send answer", key=f"send-answer-{row['thread_id']}"):
+    if st.button("Send answer", type="primary", key=f"send-answer-{row['thread_id']}"):
         if not str(answer or "").strip():
             st.error("Please type an answer first.")
             return
@@ -690,11 +736,6 @@ def _clarify_box(row: dict[str, Any]) -> None:
             _show_error(exc)
 
 
-def _draft_height(body: str) -> int:
-    lines = max(1, str(body or "").count("\n") + 1)
-    return min(900, max(280, lines * 24 + 48))
-
-
 def _approval_box(row: dict[str, Any]) -> None:
     pause = row.get("pause") or {}
     draft = pause.get("draft") or (row.get("state") or {}).get("draft") or {}
@@ -704,7 +745,7 @@ def _approval_box(row: dict[str, Any]) -> None:
     body = st.text_area(
         "Draft change request",
         value=body_text,
-        height=_draft_height(body_text),
+        height="content",
         key=f"draft-{row['thread_id']}",
     )
     locked = bool(st.session_state.get("action_lock"))
@@ -714,21 +755,19 @@ def _approval_box(row: dict[str, Any]) -> None:
     )
     col_a, col_r = st.columns(2)
     with col_a:
-        st.markdown(
-            '<div class="decision-card"><h3>Approve</h3>'
-            "<p>You agree with the answer and the file list. This creates a real GitHub issue.</p></div>",
-            unsafe_allow_html=True,
-        )
-        approve = st.button(approve_label, disabled=locked, type="primary", key="approve_decision")
+        with st.container(border=True, key="approve_card", height="stretch"):
+            st.markdown("#### Approve")
+            st.write("You agree with the answer and the file list. This creates a real GitHub issue.")
+            approve = st.button(approve_label, disabled=locked, type="primary", key="approve_decision")
     with col_r:
-        st.markdown(
-            '<div class="decision-card"><h3>Reject</h3>'
-            "<p>The answer or the file list is wrong, or you need more facts. Nothing is created. "
-            "Your reason is saved and shown when a similar request comes in.</p></div>",
-            unsafe_allow_html=True,
-        )
-        reason = st.text_input("Reason if you reject", key=f"reason-{row['thread_id']}")
-        reject = st.button("Reject", disabled=locked, key="reject_decision")
+        with st.container(border=True, key="reject_card", height="stretch"):
+            st.markdown("#### Reject")
+            st.write(
+                "The answer or the file list is wrong, or you need more facts. Nothing is created. "
+                "Your reason is saved and shown when a similar request comes in."
+            )
+            reason = st.text_input("Reason if you reject", key=f"reason-{row['thread_id']}")
+            reject = st.button("Reject", disabled=locked, key="reject_decision")
     if not (approve or reject):
         return
     if reject and not str(reason or "").strip():
@@ -753,6 +792,8 @@ def _approval_box(row: dict[str, Any]) -> None:
 def _after_decision(state: dict[str, Any]) -> None:
     issue = state.get("issue") or {}
     decision = state.get("decision") or {}
+    if str(decision.get("action") or "") in {"approve", "edit"}:
+        st.markdown("**You approved this request" + (" with your edits.**" if decision.get("action") == "edit" else ".**"))
     if issue.get("url"):
         url = str(issue.get("url"))
         if url.startswith("http"):
@@ -767,11 +808,14 @@ def _after_decision(state: dict[str, Any]) -> None:
 
 
 def _show_trail(row: dict[str, Any], live: bool) -> None:
+    steps: list[dict[str, str]] = []
     live_data = st.session_state.get("last_live") or {}
     if live_data.get("thread_id") == row.get("thread_id") and live_data.get("live_steps"):
         steps = list(live_data.get("live_steps") or [])
-    else:
-        steps = saved_trail_steps(row.get("state") or {})
+    saved = saved_trail_steps(row.get("state") or {})
+    if len(saved) > len(steps):
+        # After an answer or a decision the live part holds only the last steps.
+        steps = saved
     label = f"How the agent got here ({len(steps)} steps)"
     _questions, reminders = split_open_questions(list((row.get("state") or {}).get("not_verified") or []))
     with st.expander(label, expanded=live):
@@ -830,17 +874,12 @@ def _request_form() -> None:
             st.write("Code version: the one in use when this request came in (set automatically).")
             existing = newest_run_for_request(request_id, runs)
             if existing:
-                st.markdown(
-                    '<div class="exist-box">This request already has a result. '
-                    "Open it, or start a new investigation below.</div>",
-                    unsafe_allow_html=True,
-                )
-                st.button(
-                    "Open the existing result",
-                    key="open_existing_result",
-                    on_click=_open_run,
-                    args=(str(existing["thread_id"]),),
-                )
+                with st.container(border=True, key="exist_card"):
+                    st.write("This request already has a result. Open it, or start a new investigation below.")
+                    # Not on_click: inside a fragment that would redraw only the form, not the page.
+                    if st.button("Open the existing result", key="open_existing_result"):
+                        _open_run(str(existing["thread_id"]))
+                        st.rerun()
         else:
             missing = "Choose a customer request, or add a new one."
     else:
@@ -920,8 +959,14 @@ def _investigate_tab() -> None:
         _clarify_box(row)
         return
     _guidance_box(row)
-    _show_progress(row)
-    if state.get("scope") or state.get("answer") or pause.get("kind") == "approve":
+    question_only = bool(state.get("answer")) and not state.get("scope")
+    if not question_only:
+        _show_progress(row)
+    if question_only:
+        # A question needs no contract check, file list or decision.
+        _section("The answer", "The customer asked a question, so there is nothing to change or approve.")
+        _show_result(row)
+    elif state.get("scope") or pause.get("kind") == "approve":
         _section(
             "1. The answer",
             "Is this covered by the monthly fee, and why? Amber boxes are warnings: read them first.",
@@ -937,7 +982,13 @@ def _investigate_tab() -> None:
         _show_files(state)
         _section("4. Still open", "What the agent could not confirm.")
         _show_questions(row)
-        _section("5. Your decision", "This draft becomes the change request. You can edit the text before you approve.")
+        if pause.get("kind") == "approve":
+            _section(
+                "5. Your decision",
+                "This draft becomes the change request. Read it to the end. You can edit the text before you approve.",
+            )
+        else:
+            _section("5. Your decision", "What you decided, and the draft as it was saved.")
         if pause.get("kind") == "approve":
             _approval_box(row)
         elif row.get("status") == "finished":
@@ -947,22 +998,29 @@ def _investigate_tab() -> None:
                 st.text_area(
                     "Draft change request",
                     value=str(draft.get("body") or ""),
-                    height=_draft_height(str(draft.get("body") or "")),
+                    height="content",
                     disabled=True,
                     key=f"draft-done-{row['thread_id']}",
                 )
-    _show_trail(row, live=bool(live or pause))
+    _show_trail(row, live=live)
 
 
 def _finding_cards(items: list[dict[str, Any]]) -> None:
     for i, item in enumerate(items, start=1):
         st.markdown(
             '<div class="finding-card">'
-            f"<p><strong>{i}. {escape_html(item.get('finding'))}</strong></p>"
-            f"<p>What this means for you: {escape_html(item.get('so_what'))}</p>"
+            f"<p class='finding'>{i}. {escape_html(item.get('finding'))}</p>"
+            f"<p><strong>What this means for you:</strong> {escape_html(item.get('so_what'))}</p>"
             "</div>",
             unsafe_allow_html=True,
         )
+
+
+def _so_what(text: str) -> None:
+    st.markdown(
+        f'<div class="so-what"><strong>What this means for you:</strong> {escape_html(text)}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _results_tab() -> None:
@@ -971,39 +1029,79 @@ def _results_tab() -> None:
     except Exception as exc:
         _show_error(exc)
         return
-    st.markdown(f'<div class="card"><p>{escape_html(RELIABLE_INTRO)}</p></div>', unsafe_allow_html=True)
+    agent = (data.get("versions") or {}).get("agent") or {}
+    names = data.get("version_names") or {}
+    tables = ["<table" + part for part in results_tables_html(data).split("<table")[1:]]
+    st.markdown(f'<div class="guide-box"><p>{escape_html(RELIABLE_INTRO)}</p></div>', unsafe_allow_html=True)
+
+    _section("1. How did we test it?", "Where the numbers on this page come from.")
     st.markdown(
-        '<div class="card"><h2>Which version should you use for what?</h2>'
-        "<p>12 past changes, 3 runs each. A small test.</p></div>",
+        '<p class="read-line">We took 12 changes that the developers of a real product made in the past, so we know '
+        "exactly which files they changed. We gave the agent only the customer request and the code as it was before the "
+        "change, and compared its answer with what the developers really did. We ran each request 3 times. "
+        "It is a small test.</p>",
         unsafe_allow_html=True,
     )
-    names = data.get("version_names") or {}
-    cols = st.columns(3)
-    for col, key in zip(cols, ("llm", "rag", "agent")):
-        block = names.get(key) or {}
+
+    _section("2. How often is the agent right?", "Three numbers to remember, from all 3 runs together.")
+    found = round(float(agent.get("found_percent") or 0) / 10)
+    numbers = [
+        (f"{found} of 10", "files found", "Of 10 files that really had to change, it found about this many."),
+        (
+            str(agent.get("false_alarms_per_request")),
+            "wrong files per request",
+            "Files it listed that did not have to change.",
+        ),
+        (
+            f"{agent.get('verdicts_right')} of {agent.get('verdicts_total')}",
+            "contract answers right",
+            "Covered, new work or defect. This includes 6 answers for 2 special requests used while building the agent.",
+        ),
+    ]
+    for col, (number, label, detail) in zip(st.columns(3), numbers):
         col.markdown(
-            '<div class="version-card">'
-            f"<h3>{escape_html(block.get('name') or key)}</h3>"
-            f"<p><small>{escape_html(key)}</small></p>"
-            f"<p>{escape_html(block.get('explain') or '')}</p>"
-            "</div>",
+            f'<div class="metric-card tall"><div class="n">{escape_html(number)}</div>'
+            f'<div><strong>{escape_html(label)}</strong></div><div class="d">{escape_html(detail)}</div></div>',
             unsafe_allow_html=True,
         )
-    st.markdown('<div class="card"><h3>Overall</h3></div>', unsafe_allow_html=True)
+    _so_what("Trust the contract answer more than the file list. The file list is a good start, but it is not complete.")
+
+    _section(
+        "3. Is an agent worth it?",
+        "This app uses the agent. We gave the same requests to two simpler ways, to see if the extra effort pays off. "
+        "The best value in each row is green.",
+    )
+    for col, key in zip(st.columns(3), ("llm", "rag", "agent")):
+        block = names.get(key) or {}
+        used = " <span class='area-label'>used in this app</span>" if key == "agent" else f" <small>({key})</small>"
+        col.markdown(
+            '<div class="version-card">'
+            f"<strong>{escape_html(block.get('name') or key)}</strong>{used}"
+            f"<p>{escape_html(block.get('explain') or '')}</p></div>",
+            unsafe_allow_html=True,
+        )
+    st.markdown(tables[0], unsafe_allow_html=True)
     _finding_cards(list(data.get("overall_messages") or []))
-    tables = results_tables_html(data)
-    parts = tables.split("<table")
-    overall = "<table" + parts[1] if len(parts) > 1 else tables
-    average = "<table" + parts[2] if len(parts) > 2 else ""
-    runs = "<table" + parts[3] if len(parts) > 3 else ""
-    st.markdown(overall, unsafe_allow_html=True)
-    st.markdown('<div class="card"><h3>Request by request</h3></div>', unsafe_allow_html=True)
+
+    _section(
+        "4. Where is it strong, and where is it weak?",
+        "One row per request. The numbers are files found on average, so compare them with the column Files needed.",
+    )
+    st.markdown(tables[1], unsafe_allow_html=True)
     _finding_cards(list(data.get("per_request_messages") or []))
-    st.markdown(average, unsafe_allow_html=True)
     with st.expander("Numbers from the 3 single runs"):
-        st.markdown(runs, unsafe_allow_html=True)
+        st.markdown(tables[2], unsafe_allow_html=True)
+
+    _section("5. So how should you use the agent?", "Keep this list in mind when you decide on a request.")
     st.markdown(
-        f'<div class="card"><p>{escape_html(data.get("next_step") or "")}</p></div>',
+        '<div class="card"><ol class="use-list">'
+        "<li><strong>Use it as a first check</strong>, not as the final word. It takes 1 to 2 minutes and shows proof for every file.</li>"
+        "<li><strong>Ask a developer to confirm the file list</strong> before you tell the customer that a change is covered. "
+        "Section 4 of every result has a message you can copy.</li>"
+        "<li><strong>Take extra care with a close call or a very short file list.</strong> One missed file can turn "
+        "&ldquo;covered&rdquo; into &ldquo;new work&rdquo;.</li>"
+        "<li><strong>If a result looks odd, run it again.</strong> The same request can give a different result.</li>"
+        f"</ol><p><small>{escape_html(data.get('next_step') or '')}</small></p></div>",
         unsafe_allow_html=True,
     )
 

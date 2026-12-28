@@ -413,16 +413,69 @@ def test_known_titles_are_used() -> None:
     assert short_title("", "CR01") == data["per_request_files_found"]["CR01"]["title"]
 
 
+def _group(app: AppTest, title: str) -> Any:
+    found = [item for item in app.sidebar.expander if str(item.label).startswith(title)]
+    assert found, title
+    return found[0]
+
+
 def test_waiting_count_matches_visible_cards(tmp_path: Path, monkeypatch: Any) -> None:
     paused = _paused_run(tmp_path, monkeypatch)
-    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
-    app.run()
-    labels = [str(btn.label) for btn in app.sidebar.button]
-    visible = [label for label in labels if "T1" in label or short_title("Limit the description") in label]
-    heading = " ".join(str(item.value) for item in app.sidebar.markdown)
-    heading += " ".join(str(item.value) for item in app.sidebar.caption)
-    assert f"Needs your decision ({len(visible)})" in heading or "Needs your decision (1)" in heading
-    assert paused["thread_id"]
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    group = _group(app, "Needs your decision")
+    assert str(group.label) == f"Needs your decision ({len(group.button)})" == "Needs your decision (1)"
+    assert paused["thread_id"] in str(group.button[0].key)
+
+
+def test_work_to_do_starts_open_and_finished_starts_closed(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    assert _group(app, "Needs your decision").proto.expanded is True
+    assert _group(app, "Completed requests").proto.expanded is False
+    app_backend.resume_run(
+        str(paused["thread_id"]), {"action": "reject", "reason": "Not now", "text": ""}, app_backend.ListingModel()
+    )
+    app = _open_investigate(str(paused["thread_id"]))
+    group = _group(app, "Completed requests")
+    assert group.proto.expanded is True, "the group that holds the open run must be open"
+    assert _button_is_primary(group.button[0])
+
+
+def test_open_existing_result_button_redraws_the_whole_page() -> None:
+    """In a real browser an on_click inside the form fragment redrew only the form, so nothing seemed to happen."""
+    source = APP_PATH.read_text(encoding="utf-8")
+    start = source.index('st.button("Open the existing result"')
+    block = source[start : start + 220]
+    assert "on_click" not in block
+    assert "st.rerun()" in block
+
+
+def test_a_question_does_not_claim_a_contract_check(monkeypatch: Any) -> None:
+    row = {
+        "thread_id": "Q1", "request_id": "Q1", "request": "How long?", "title": "How long?", "when": "",
+        "status": "finished", "status_label": "Answered", "pause": None,
+        "state": {"answer": "Three months.", "triage_kind": "question", "trail": []},
+    }
+    monkeypatch.setattr(app_backend, "load_run", lambda _thread: row)
+    text = _page_text(_open_investigate("Q1"))
+    assert text.count("Three months.") >= 1
+    assert "Contract checked" not in text
+    assert "5. Your decision" not in text
+
+
+def test_trail_says_all_files_and_sent_back_only_once() -> None:
+    gap = {"step": "critic", "tool": "", "input": "related unopened", "result": "a.py, b.py"}
+    listing = {"step": "investigate", "tool": "list_files", "input": '{"pattern": "**/*"}', "result": "a.py"}
+    lines = app_backend.saved_trail_lines({"trail": [listing, gap, dict(gap, result="c.py")]})
+    assert "Listed all files" in lines
+    assert sum("sent it back" in line for line in lines) == 1
+    assert any("left them for you to check" in line for line in lines)
+
+
+def test_newest_run_comes_first_whatever_its_id() -> None:
+    rows = [{"run_id": "P1-20261228-103400"}, {"run_id": "S1-20261226-212141"}, {"run_id": "P9-20261227-090000"}]
+    rows.sort(key=app_backend._run_sort_key, reverse=True)
+    assert [row["run_id"][:2] for row in rows] == ["P1", "P9", "S1"]
 
 
 def test_results_show_every_finding_and_so_what() -> None:
@@ -435,9 +488,18 @@ def test_results_show_every_finding_and_so_what() -> None:
         assert item["finding"] in text
         assert item["so_what"] in text
     assert data["next_step"] in text
-    assert "Which version should you use for what?" in text
-    assert "12 past changes, 3 runs each. A small test." in text
-    assert "This page is about the agent itself, not about one customer request." in text
+    headings = [
+        "1. How did we test it?",
+        "2. How often is the agent right?",
+        "3. Is an agent worth it?",
+        "4. Where is it strong, and where is it weak?",
+        "5. So how should you use the agent?",
+    ]
+    positions = [text.find(heading) for heading in headings]
+    assert all(pos >= 0 for pos in positions) and positions == sorted(positions)
+    assert "Any card works, waiting or completed." in text
+    assert "It is a small test." in text
+    assert "6 of 10" in text and "40 of 42" in text
 
 
 def _open_investigate(thread_id: str) -> AppTest:
@@ -1039,3 +1101,15 @@ def test_quote_heading_uses_chosen_request_id() -> None:
     assert "Demo data: real past changes of an open-source product." not in text
 
 
+def test_decision_keeps_the_time_of_the_investigation(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    path = app_backend.runs_dir() / f"{paused['thread_id']}-graph.json"
+    saved = app_backend.json.loads(path.read_text(encoding="utf-8"))
+    saved["seconds"], saved["input_tokens"] = 100.0, 5000
+    path.write_text(app_backend.json.dumps(saved), encoding="utf-8")
+    resume_run(
+        str(paused["thread_id"]), {"action": "reject", "reason": "Not now", "text": ""}, app_backend.ListingModel()
+    )
+    row = load_run(str(paused["thread_id"]))
+    assert row and row["seconds"] >= 100.0
+    assert row["input_tokens"] >= 5000

@@ -657,5 +657,46 @@ Result: `86 passed in 55.00s` (exit code 0)
 Result: `92 passed in 20.02s` (exit code 0)
 **Screenshots:** none
 
+#### Prompt 22: sixth round of screen changes, fewer choices and clearer names
+**Prompt text:** Sixth round of screen changes. Change only app.py, app_backend.py, tests/test_app.py and PROMPT_HISTORY.md. Do not change investigator/ or evaluate.py. Do not open the answer key, healthchecks/ or .env. Do not run the real model.
+
+1. From now on, use a copy of runs/graph.sqlite and runs/memory.sqlite in a temporary folder for every browser check, with a fake issue function, so that a check can never change my real runs or create a real issue.
+
+2. Remove the line "Demo data: real past changes of an open-source product." from the form. Put this line at the bottom of How it works, in small text: "The requests in this demo are real past changes of Healthchecks, an open-source product. The contract and the customer are invented."
+
+3. Investigate form: put the heading "What the customer wrote (P2)" with the right ID directly above the quote box. If the request already has a result, show one bordered box: "This request already has a result. Open it, or start a new investigation below." with the button "Open the existing result" directly under the text. Remove the separate text on the right.
+
+4. Rename "How reliable is it?" to "How reliable is the agent?".
+
+5. Section 5 "Your decision": only two choices, in two bordered cards of equal height next to each other, each with a heading, one explanation and its button. Approve sends the edited text when the draft was changed. Reject has the reason box. Keep the saved decision types as they are. Keep the protection against a second issue.
+
+6. Left panel: rename "Decided" to "Completed requests" with the line "Approved, rejected or answered. Kept for reference." Its cards show ID, date and the state.
+
+7. Open run that is finished: show the GitHub issue as a clickable link with the text "Open the GitHub issue".
+
+8. Tests for the points above. Run all tests.
+
+9. Check by eye on port 8502 with the copied databases from point 1. Stop port 8502 at the end.
+
+10. Save this prompt in PROMPT_HISTORY.md. Finish with one message.
+(Points 5, 8 and 10 are shortened here.)
+**What changed:** All points were built in `app.py`, `app_backend.py` and `tests/test_app.py`.
+**Errors, retries, follow-ups:** Cursor reached its weekly usage limit during the browser check, so points 9 and 10 were not finished. This entry was added afterwards by Claude.
+**Verification:** `uv run --no-project python -m pytest -q`
+Result: `96 passed in 16.41s`
+
+#### Final screen fixes: made directly by Claude, not by Cursor
+**Why:** Cursor had no usage left. The user reviewed every page and Claude made the changes in the code, then checked them in a real Chrome browser with copied databases, a fake model and a fake GitHub.
+**What changed (only `app.py`, `app_backend.py`, `tests/test_app.py` and this file; nothing in `investigator/`):**
+- "Open the existing result" did nothing in a real browser. Its on_click ran inside a Streamlit fragment, so only the form was redrawn. It now redraws the whole page.
+- The heading and page buttons now stay in place while scrolling. The old CSS was on an element that could not stick.
+- Left panel: four groups in one style with counts. Work to do starts open, finished work starts closed, and the group with the open run opens by itself. Cards have equal width. Newest runs come first.
+- Decision cards hold their buttons. The draft box shows the whole text.
+- "How reliable is the agent?" is rebuilt as five questions.
+- Code quotes look like code. The guidance box stands out. Times are rounded.
+- Found during the check: a customer question claimed "Contract checked"; old runs showed UTC time; after a decision the run time and the trail were replaced by those of the decision only.
+**Verification:** `python -m pytest -q`: 102 passed. In the browser: all 16 saved runs opened without an error, and approve, reject, a live run and the simulated failure (exactly 2, then recovery) worked.
+**Screenshots:** none
+
 ## Stage 5: Submission
 
