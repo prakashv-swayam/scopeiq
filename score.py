@@ -1,5 +1,5 @@
 """Marks predictions against the answer key.
-Usage: python score.py predictions/agent.json [predictions/rag.json ...]     (--practice for P1-P3)
+Usage: python score.py predictions/agent.json [predictions/rag.json ...]     (--practice for P1-P3, --followup for N01-N08)
 
 A prediction file maps each request to its result:
   {"CR01": {"files": ["hc/api/views.py"], "verdict": "in_scope", "clauses": ["3.1"], "assumptions": ["A2"]}, ...}
@@ -14,7 +14,7 @@ import json, sys, pathlib
 here=pathlib.Path(__file__).parent
 args=[a for a in sys.argv[1:] if not a.startswith("--")]
 if not args: sys.exit(__doc__)
-want="practice" if "--practice" in sys.argv else "scored"
+want="practice" if "--practice" in sys.argv else "followup" if "--followup" in sys.argv else "scored"
 allkeys=json.loads((here/"answer_key_DO_NOT_SHOW_AGENT/answer_key.json").read_text(encoding="utf-8"))
 key=[k for k in allkeys if k["set"]==want]
 skey=key+([k for k in allkeys if k["set"]=="scope_only"] if want=="scored" else [])

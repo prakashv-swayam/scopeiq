@@ -37,6 +37,14 @@ FIXED_TITLES = {
     "P3": "Move the time zone setting",
     "S1": "Confusing alerts for the night team",
     "S2": "How long is the history kept?",
+    "N01": "Keep the email integration after unsubscribe",
+    "N02": "Limit automatically created checks",
+    "N03": "Show two days in the daily report",
+    "N04": "Warn the whole team about unstable checks",
+    "N05": "Show local time in alert emails",
+    "N06": "Refuse overly long tags",
+    "N07": "Show the number used for SMS and calls",
+    "N08": "Add the keyword settings to the API",
 }
 
 VERDICT_WORDS = {

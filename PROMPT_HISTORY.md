@@ -698,5 +698,19 @@ Result: `96 passed in 16.41s`
 **Verification:** `python -m pytest -q`: 102 passed. In the browser: all 16 saved runs opened without an error, and approve, reject, a live run and the simulated failure (exactly 2, then recovery) worked.
 **Screenshots:** none
 
+## Follow-up test: guided agent on new requests
+
+#### Guided version: written directly by Claude, not by Cursor
+**Why:** In the first scored run a simple search (rag) found more files than the agent. The agent sometimes opened the right file and then left it out of its report.
+**Idea:** rag suggests a list of files. The unchanged agent starts from that list, must decide on every suggested must_change file, and then looks for files the list missed. Plain code checks that no suggestion is lost: a file without a decision is sent back once. If it still has no decision, it stays only when its quote is really in the file.
+**What changed:** `evaluate.py` (new version `guided`, new set `followup`), `score.py` (`--followup`), `build_key.py` and `agent_input/change_requests.json` (8 new requests, N01 to N08), `app_backend.py` (short titles only), `tests/test_evaluate.py`. Nothing changed in `investigator/`. The app still uses the first agent.
+**Rules, written before any run of the guided version:**
+- N01 to N08 were chosen from the Git history and their answers fixed on 28 Dec, before the guided version was written. The user reviewed the wording.
+- The guided version may be adjusted on P1 to P3 only. Then it is frozen with the Git tag `followup-freeze`.
+- After the freeze: rag, agent and guided, 3 runs each on N01 to N08. Averages are reported, whatever they are.
+- The results of 27 Dec stay as they are. This is a small extra test: 8 requests, none of them hard.
+**Verification:** `python -m pytest -q`: 106 passed. The real model was not run here.
+**Screenshots:** none
+
 ## Stage 5: Submission
 

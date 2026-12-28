@@ -854,6 +854,358 @@
     }
   },
   {
+    "id": "N01",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "easy",
+    "why_chosen": "One line of logic. Punishes over-prediction.",
+    "real_commit": "d53ffe39ea6fbe7a2ae2c0ce12441a9c9da255ec",
+    "real_commit_title": "Fix email integration's unsub view to disable (not delete) the channel",
+    "date": "2025-11-27",
+    "must_find": [
+      {
+        "file": "hc/integrations/email/tests/test_unsubscribe.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/integrations/email/views.py",
+        "area": "backend"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "New work, but one application file and no database change, so the small change allowance covers it."
+    }
+  },
+  {
+    "id": "N02",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "easy",
+    "why_chosen": "The rule is already written in the docs but not in the code.",
+    "real_commit": "c9b144441dc1720071cca6b0a8cde6e2e493921e",
+    "real_commit_title": "Enforce check limit (times two) when pinging by slug",
+    "date": "2026-05-18",
+    "must_find": [
+      {
+        "file": "hc/api/tests/test_ping_by_slug.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/views.py",
+        "area": "backend"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4"
+      ],
+      "assumptions_broken": [
+        "A2"
+      ],
+      "assumptions_arguable": [],
+      "why": "A business rule (4.3), but one application file and no database change. The ping address will refuse input it used to accept."
+    }
+  },
+  {
+    "id": "N03",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Calculation, shared date helper and two email layouts.",
+    "real_commit": "dd068b91a047ace7de7b6cc2e036dee23753376c",
+    "real_commit_title": "Fix the daily reports to show downtime stats for the previous 2 days",
+    "date": "2026-03-11",
+    "must_find": [
+      {
+        "file": "hc/accounts/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/accounts/tests/test_profile_model.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/lib/date.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/lib/tests/test_date.py",
+        "area": "tests"
+      },
+      {
+        "file": "templates/emails/report-body-text.html",
+        "area": "templates"
+      },
+      {
+        "file": "templates/emails/report-summary-html.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "3.7",
+        "4.2"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "Report content changes, and more than 2 application files."
+    }
+  },
+  {
+    "id": "N04",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "The sending code is a background command, away from the web screens.",
+    "real_commit": "2120c8a0efff334f3885460c74d0d235fdb5dc62",
+    "real_commit_title": "Update the sendflappingnotices mgmt command to notify all team members",
+    "date": "2026-07-14",
+    "must_find": [
+      {
+        "file": "hc/accounts/management/commands/sendflappingnotices.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-html.html",
+        "area": "templates"
+      },
+      {
+        "file": "templates/emails/flapping-notice-body-text.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [
+      "hc/accounts/tests/test_sendflappingnotices.py"
+    ],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "2.3",
+        "4.2"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [
+        "A4"
+      ],
+      "why": "Not promised in section 3, and 3 application files."
+    }
+  },
+  {
+    "id": "N05",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Integration code plus the HTML and the plain text version of the email.",
+    "real_commit": "8d7d4907b0aa13106863b17bc8176957f057ce9e",
+    "real_commit_title": "Update email alert template to use user's preferred time zone",
+    "date": "2025-12-18",
+    "must_find": [
+      {
+        "file": "hc/integrations/email/tests/test_notify.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/integrations/email/transport.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "area": "templates"
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      ".github/workflows/tests.yml": "test tooling",
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "3.3",
+        "4.1",
+        "4.2"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [
+        "A3"
+      ],
+      "why": "Changes the message of an existing integration, and 3 application files. A3 is about the web interface only."
+    }
+  },
+  {
+    "id": "N06",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "The website already has the limit; only the API needs code, but both need tests.",
+    "real_commit": "e623fa3b3a5e6c3dbcb92d0598a1f15d8e2e92ba",
+    "real_commit_title": "Fix the handling of too long tags values",
+    "date": "2026-10-06",
+    "must_find": [
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/tests/test_add_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/front/tests/test_update_name.py",
+        "area": "tests"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {},
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "3.1"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [
+        "A2"
+      ],
+      "why": "3.1 includes sensible length limits on existing text fields."
+    }
+  },
+  {
+    "id": "N07",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Two setup pages plus a new address for the contact card.",
+    "real_commit": "45e21ab7b9cbae21fb9aacf4566f1815123beabb",
+    "real_commit_title": "Add the sender number and vcard link in \"Add SMS\" and \"Add Call\" forms",
+    "date": "2025-10-09",
+    "must_find": [
+      {
+        "file": "hc/front/urls.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/integrations/add_call.html",
+        "area": "templates"
+      },
+      {
+        "file": "templates/integrations/sms_form.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [
+      "hc/front/tests/test_contact_vcf.py",
+      "templates/contact.vcf"
+    ],
+    "ignored": {},
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "4.2"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "Screen changes, and more than 2 application files."
+    }
+  },
+  {
+    "id": "N08",
+    "set": "followup",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Reading and writing the settings, plus the API documentation.",
+    "real_commit": "fbd704b53e67f29e18a7f0d989b61071339cafeb",
+    "real_commit_title": "Add API support for the filter_http_body and filter_default_fail fields",
+    "date": "2025-11-25",
+    "must_find": [
+      {
+        "file": "hc/api/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/tests/test_get_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/docs/api.md",
+        "area": "docs"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "static/css/docs.css": "styling",
+      "templates/docs/api.html-fragment": "auto-generated from the .md page"
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4",
+        "3.1"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "Two application files and no database change: exactly at the allowance."
+    }
+  },
+  {
     "id": "S1",
     "set": "scope_only",
     "scope": {

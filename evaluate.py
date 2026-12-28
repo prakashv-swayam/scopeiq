@@ -1,7 +1,9 @@
-"""Compare llm, rag and agent on the same requests.
+"""Compare llm, rag, agent and guided on the same requests.
+
+guided = the same agent, but it starts from the file list that rag suggests.
 
 Usage:
-  python evaluate.py --version llm|rag|agent --set practice|scored --run 1
+  python evaluate.py --version llm|rag|agent|guided --set practice|scored|followup --run 1
 """
 from __future__ import annotations
 
@@ -94,12 +96,21 @@ SECOND_PASS_PREFIX = (
     "Keep every confirmed finding from the first pass; you may add more. "
     "You may change an earlier check_only finding to must_change if you give a reason and a quote.\n"
 )
+# Only for the guided version. Added after the first scored run, before the follow-up requests were run.
+START_LIST_PREFIX = (
+    "\n\nStarting list from a first search. It is not checked and may contain wrong files or miss files.\n"
+    "1. Open every file on this list and compare it with the request.\n"
+    "2. Put every file on this list in your report: must_change if it has to be edited, "
+    "check_only if it does not, with the reason.\n"
+    "3. Then follow the leads from these files and add the files the list missed.\n"
+)
+UNDECIDED_PREFIX = "Files from the starting list without a decision. Open them and decide on each one: "
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python evaluate.py")
-    parser.add_argument("--version", required=True, choices=["llm", "rag", "agent"])
-    parser.add_argument("--set", dest="set_name", required=True, choices=["practice", "scored"])
+    parser.add_argument("--version", required=True, choices=["llm", "rag", "agent", "guided"])
+    parser.add_argument("--set", dest="set_name", required=True, choices=["practice", "scored", "followup"])
     parser.add_argument("--run", type=int, default=1)
     return parser.parse_args(argv)
 
@@ -107,9 +118,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def load_requests(root: Path, set_name: str) -> list[dict[str, Any]]:
     path = root / "agent_input" / "change_requests.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
-    if set_name == "practice":
-        return [row for row in rows if row.get("set") == "practice"]
-    return [row for row in rows if row.get("set") != "practice"]
+    if set_name in {"practice", "followup"}:
+        return [row for row in rows if row.get("set") == set_name]
+    return [row for row in rows if row.get("set") not in {"practice", "followup"}]
 
 
 def prediction_paths(root: Path, version: str, set_name: str, run: int) -> tuple[Path, Path]:
@@ -542,6 +553,122 @@ def run_agent_impacts(
     return kept, db_change, db_reason, len(tool_log), opened, critic_errors
 
 
+def undecided_files(suggested: list[str], impacts: list[dict[str, Any]]) -> list[str]:
+    """Suggested files the agent left out of its report, neither must_change nor check_only."""
+    decided = {norm_path(str(item.get("file") or "")) for item in impacts}
+    return [rel for rel in suggested if rel not in decided]
+
+
+def run_guided_impacts(
+    model: Any,
+    request: str,
+    assumed: str,
+    project_dir: Path,
+    request_id: str,
+    meter: RunMeter,
+) -> dict[str, Any]:
+    """rag suggests the files, then the unchanged agent checks each one and looks for more.
+
+    Same agent, tools, limits, reviewer and rules as run_agent_impacts. New: the starting list in the request,
+    and a check in plain code that the agent decided on every suggested file.
+    """
+    report, pieces, indexing_seconds = run_rag_impacts(model, request, assumed, project_dir, request_id, meter)
+    suggestions = [
+        item for item in impacts_from_report(report) if (project_dir / norm_path(str(item.get("file") or ""))).is_file()
+    ]
+    suggested_must = must_files(suggestions)
+    start_list = [
+        {
+            "file": norm_path(str(item.get("file") or "")),
+            "first_guess": str(item.get("change_needed") or "must_change"),
+            "why": str(item.get("reason") or ""),
+        }
+        for item in suggestions
+    ]
+
+    extra = [make_search_docs_tool(project_dir)]
+    text = request_with_assumed(request, assumed)
+    if start_list:
+        text += START_LIST_PREFIX + json.dumps(start_list, ensure_ascii=False)
+    first = investigate(
+        model,
+        project_dir,
+        text,
+        search_budget=FIRST_BUDGET,
+        extra_tools=extra,
+        system_prompt=SYSTEM_PROMPT,
+    )
+    meter.add_investigation(first.tokens, first.model_calls)
+    tool_log = _tool_log_from_messages(first.messages)
+    opened = opened_from_tool_log(tool_log)
+    ranges = read_ranges_from_tool_log(tool_log)
+    db_change = first.report.database_change
+    db_reason = first.report.database_change_reason
+    errors: list[str] = []
+    first_impacts, removed = drop_bad_impacts(_as_dict(first.report), project_dir)
+    kept = first_impacts
+    open_items = undecided_files(suggested_must, kept)
+    undecided_after_first = list(open_items)
+    unopened = related_unopened(project_dir, _must_change(kept), opened)
+    _critic_call(model, request, kept, opened, unopened, removed, meter, errors)
+    gaps = list(dict.fromkeys(open_items + unopened))[:8]
+    if gaps:
+        second_request = (
+            text
+            + SECOND_PASS_PREFIX
+            + (UNDECIDED_PREFIX + json.dumps(open_items, ensure_ascii=False) + "\n" if open_items else "")
+            + f"Gap files to open first: {json.dumps(gaps, ensure_ascii=False)}\n"
+            f"First findings: {json.dumps(kept, ensure_ascii=False)}\n"
+            f"Files already read (path:start_line): {json.dumps(ranges, ensure_ascii=False)}"
+        )
+        second = investigate(
+            model,
+            project_dir,
+            second_request,
+            search_budget=SECOND_BUDGET,
+            extra_tools=extra,
+            system_prompt=SYSTEM_PROMPT,
+            # A file without a decision may be read again, otherwise the agent could not quote it.
+            prior_reads=[item for item in ranges if item.rsplit(":", 1)[0] not in set(open_items)],
+        )
+        meter.add_investigation(second.tokens, second.model_calls)
+        new_log = _tool_log_from_messages(second.messages)
+        tool_log = tool_log + new_log
+        opened = list(dict.fromkeys(opened + opened_from_tool_log(new_log)))
+        if not (db_change in {"yes", "no"} and second.report.database_change == "unsure"):
+            db_change = second.report.database_change
+            db_reason = second.report.database_change_reason
+        merged, removed = drop_bad_impacts(merge_impacts(first_impacts, _as_dict(second.report)), project_dir)
+        kept = merged
+        unopened = related_unopened(project_dir, _must_change(kept), opened)
+        _critic_call(model, request, kept, opened, unopened, removed, meter, errors)
+
+    # Never lose a suggested file in silence. Without a decision it stays, but only with a real quote.
+    undecided = undecided_files(suggested_must, kept)
+    waiting = [item for item in suggestions if norm_path(str(item.get("file") or "")) in set(undecided)]
+    proven, _unproven = drop_bad_impacts(waiting, project_dir)
+    for item in proven:
+        item["reason"] = f"Suggested by the first search, the agent did not decide: {item.get('reason') or ''}".strip()
+    kept = merge_impacts(kept, proven)
+    return {
+        "impacts": kept,
+        "db_change": db_change,
+        "db_reason": db_reason,
+        "tool_calls": len(tool_log),
+        "opened": opened,
+        "errors": errors,
+        "pieces": pieces,
+        "indexing_seconds": indexing_seconds,
+        "guided": {
+            "suggested_must_change": suggested_must,
+            "suggested_check_only": check_only_files(suggestions),
+            "undecided_after_first_pass": undecided_after_first,
+            "undecided_at_the_end": undecided,
+            "kept_without_decision": must_files(proven),
+        },
+    }
+
+
 def empty_prediction(verdict: str = "") -> dict[str, Any]:
     return {"files": [], "verdict": verdict, "clauses": [], "assumptions": []}
 
@@ -646,6 +773,12 @@ def evaluate_one(
         impacts = impacts_from_report(report)
         db_change = report.database_change
         db_reason = report.database_change_reason
+    elif version == "guided":
+        result = run_guided_impacts(model, request, assumed, project_dir, request_id, meter)
+        impacts, db_change, db_reason = result["impacts"], result["db_change"], result["db_reason"]
+        tool_calls, opened_files, critic_errors = result["tool_calls"], result["opened"], result["errors"]
+        rag_pieces, indexing_seconds = result["pieces"], result["indexing_seconds"]
+        extra_base["guided"] = result["guided"]
     else:
         impacts, db_change, db_reason, tool_calls, opened_files, critic_errors = run_agent_impacts(
             model, request, assumed, project_dir, meter

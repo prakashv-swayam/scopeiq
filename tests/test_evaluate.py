@@ -343,3 +343,73 @@ def test_agent_eval_matches_graph_messages_and_results(tmp_path: Path) -> None:
     assert pred["verdict"] == (paused.get("scope") or {}).get("verdict")
     assert pred["clauses"] == (paused.get("scope") or {}).get("clauses")
     assert detail["opened_files"]
+
+
+def _two_file_root(tmp_path: Path, monkeypatch: Any) -> Path:
+    root = tmp_path / "eval"
+    snap = _project(root / "snapshots" / "T1")
+    (snap / "hc" / "forms.py").write_text("class NameForm:\n    pass\n", encoding="utf-8")
+    monkeypatch.setattr("evaluate._embed_texts", lambda texts: [[1.0, 0.0] for _ in texts])
+    monkeypatch.setattr("evaluate.RAG_CACHE", tmp_path / "cache")
+    return root
+
+
+def _rag_guess(*files: tuple[str, str]) -> ImpactReport:
+    return ImpactReport(
+        impacts=[Impact(file=name, area="api", reason="first guess", quote=quote, line=1) for name, quote in files]
+    )
+
+
+def _guided_model(guess: ImpactReport, replies: list[Any]) -> RecordingModel:
+    structured = _agent_structured()
+    structured["ImpactReport"] = [guess]
+    return RecordingModel(structured=structured, replies=replies)
+
+
+def _first_user_message(call: dict[str, Any]) -> str:
+    return next(msg["content"] for msg in call["messages"] if msg["type"] == "human")
+
+
+def test_guided_agent_gets_the_suggested_files(tmp_path: Path, monkeypatch: Any) -> None:
+    root = _two_file_root(tmp_path, monkeypatch)
+    model = _guided_model(_rag_guess(("hc/views.py", QUOTE), ("hc/invented.py", "x")), _evidence_and_report("a"))
+    pred, detail = evaluate_one("guided", {"id": "T1", "request": "Limit the description"}, model, root)
+    asked = _first_user_message([call for call in model.calls if call["kind"] == "generate"][0])
+    assert "Starting list from a first search" in asked and '"hc/views.py"' in asked
+    assert "hc/invented.py" not in asked, "a file that does not exist must not reach the agent"
+    assert "Assumed: Limit the field." in asked
+    assert pred["files"] == ["hc/views.py"]
+    assert detail["guided"]["undecided_at_the_end"] == []
+
+
+def test_guided_sends_the_agent_back_for_a_file_without_a_decision(tmp_path: Path, monkeypatch: Any) -> None:
+    root = _two_file_root(tmp_path, monkeypatch)
+    guess = _rag_guess(("hc/views.py", QUOTE), ("hc/forms.py", ""))
+    model = _guided_model(guess, _evidence_and_report("a") + _evidence_and_report("b"))
+    pred, detail = evaluate_one("guided", {"id": "T1", "request": "Limit the description"}, model, root)
+    asked = [_first_user_message(call) for call in model.calls if call["kind"] == "generate"]
+    assert any("Files from the starting list without a decision" in text and "hc/forms.py" in text for text in asked)
+    assert detail["guided"]["undecided_after_first_pass"] == ["hc/forms.py"]
+    assert pred["files"] == ["hc/views.py"], "without a decision and without proof the file is left out"
+    assert detail["guided"]["undecided_at_the_end"] == ["hc/forms.py"]
+
+
+def test_guided_keeps_a_suggested_file_with_a_real_quote(tmp_path: Path, monkeypatch: Any) -> None:
+    root = _two_file_root(tmp_path, monkeypatch)
+    guess = _rag_guess(("hc/views.py", QUOTE), ("hc/forms.py", "class NameForm:"))
+    model = _guided_model(guess, _evidence_and_report("a") + _evidence_and_report("b"))
+    pred, detail = evaluate_one("guided", {"id": "T1", "request": "Limit the description"}, model, root)
+    assert pred["files"] == ["hc/views.py", "hc/forms.py"]
+    assert detail["guided"]["kept_without_decision"] == ["hc/forms.py"]
+
+
+def test_request_sets_do_not_mix(tmp_path: Path) -> None:
+    folder = tmp_path / "agent_input"
+    folder.mkdir()
+    rows = [{"id": "P1", "set": "practice"}, {"id": "CR01", "set": "scored"}, {"id": "S1", "set": "scope_only"}]
+    rows.append({"id": "N01", "set": "followup"})
+    (folder / "change_requests.json").write_text(json.dumps(rows), encoding="utf-8")
+    from evaluate import load_requests
+
+    ids = {name: [row["id"] for row in load_requests(tmp_path, name)] for name in ("practice", "scored", "followup")}
+    assert ids == {"practice": ["P1"], "scored": ["CR01", "S1"], "followup": ["N01"]}

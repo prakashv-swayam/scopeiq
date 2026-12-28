@@ -90,6 +90,54 @@
     "base_commit": "f37aa3eac866b48c888bad2b9f9ab832350858b2"
   },
   {
+    "id": "N01",
+    "set": "followup",
+    "request": "When someone clicks the unsubscribe link in an alert email, the whole email integration disappears from the project. Please keep it in the project and just switch it off.",
+    "base_commit": "ad5d90f7037e67334155480484592220f393fc63"
+  },
+  {
+    "id": "N02",
+    "set": "followup",
+    "request": "Checks can be created automatically when a job pings a new name-based address. Your guide says this stops at twice the account's check limit, but nothing stops it today. Please enforce that.",
+    "base_commit": "ac7b523aca0b9186699f780351aee07d46c00eca"
+  },
+  {
+    "id": "N03",
+    "set": "followup",
+    "request": "The daily report email shows downtime per month, which is useless for a daily email. Please show the last two days instead.",
+    "base_commit": "a77a4bc0e183349dfb5e107b2f72013c06fca0e2"
+  },
+  {
+    "id": "N04",
+    "set": "followup",
+    "request": "When a check keeps switching between up and down, only the account owner gets the warning email about it. Please send it to everyone on the team, and mention which project the check is in.",
+    "base_commit": "935255494dd5cad961469ce0979f7812849ee226"
+  },
+  {
+    "id": "N05",
+    "set": "followup",
+    "request": "The times in our alert emails are in UTC and people misread them. Please show them in the time zone saved in the recipient's profile.",
+    "base_commit": "6339aecbbc8f228b2e84a9cf9ce91e17b6b0ddd8"
+  },
+  {
+    "id": "N06",
+    "set": "followup",
+    "request": "One of our scripts created a check with a huge list of tags and got a server error. Please refuse overly long tags with a clear message, both on the website and through the API.",
+    "base_commit": "1c3211ecd4ae60587b9837f471f1e616c2716d46"
+  },
+  {
+    "id": "N07",
+    "set": "followup",
+    "request": "Our staff don't recognise the number your text messages and phone calls come from. Please show that number on the pages where SMS and phone call alerts are set up, with a link to save it as a contact.",
+    "base_commit": "2eb824a94dcf57522d84c5ac757d4eda0583be47"
+  },
+  {
+    "id": "N08",
+    "set": "followup",
+    "request": "On the website we can tell a check to look for certain words in the data our jobs send, and to treat everything else as a failure. We manage our checks through the API, and these two settings are missing there. Please add them.",
+    "base_commit": "c62d6648d81e1aebc65f80bddc72f165fba7320b"
+  },
+  {
     "id": "S1",
     "set": "scope_only",
     "request": "The alerts are confusing for our night team. Can you improve them?",

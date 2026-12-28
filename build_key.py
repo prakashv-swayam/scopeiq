@@ -21,6 +21,15 @@ C = [
 ("CR10","scored","e4e13034","defect","easy","I shortened a check's schedule, which immediately put it in the down state. I have hourly reminders switched on, but I never received any for it. Please fix this.","A control: sounds broad, but the fix is in one place. Punishes over-prediction.",{"hc/accounts/models.py":"comment-only edit"},{}),
 ("CR11","scored","5d2bc524","defect","easy","Ping addresses that contain capital letters in the check's name part are accepted, although they are not valid. Please reject them with a clear error.","A control: genuinely small, plus the documentation.",{},{}),
 ("CR12","scored","d953c7b6","security","hard","Our auditors found that API keys are stored in readable form in the database. Please store them so that a database leak does not expose them.","Hidden catch: the metrics endpoint also checks API keys, and was only updated two months later.",{},{"hc/front/views.py":"8102b3dc","hc/front/tests/test_metrics.py":"8102b3dc"}),
+# Follow-up set, chosen on 28 Dec 2026 after the first scored run and before any new version was run on it.
+("N01","followup","d53ffe39","enhancement","easy","When someone clicks the unsubscribe link in an alert email, the whole email integration disappears from the project. Please keep it in the project and just switch it off.","One line of logic. Punishes over-prediction.",{},{}),
+("N02","followup","c9b14444","enhancement","easy","Checks can be created automatically when a job pings a new name-based address. Your guide says this stops at twice the account's check limit, but nothing stops it today. Please enforce that.","The rule is already written in the docs but not in the code.",{},{}),
+("N03","followup","dd068b91","enhancement","medium","The daily report email shows downtime per month, which is useless for a daily email. Please show the last two days instead.","Calculation, shared date helper and two email layouts.",{},{}),
+("N04","followup","2120c8a0","enhancement","medium","When a check keeps switching between up and down, only the account owner gets the warning email about it. Please send it to everyone on the team, and mention which project the check is in.","The sending code is a background command, away from the web screens.",{},{}),
+("N05","followup","8d7d4907","enhancement","medium","The times in our alert emails are in UTC and people misread them. Please show them in the time zone saved in the recipient's profile.","Integration code plus the HTML and the plain text version of the email.",{".github/workflows/tests.yml":"test tooling"},{}),
+("N06","followup","e623fa3b","enhancement","medium","One of our scripts created a check with a huge list of tags and got a server error. Please refuse overly long tags with a clear message, both on the website and through the API.","The website already has the limit; only the API needs code, but both need tests.",{},{}),
+("N07","followup","45e21ab7","enhancement","medium","Our staff don't recognise the number your text messages and phone calls come from. Please show that number on the pages where SMS and phone call alerts are set up, with a link to save it as a contact.","Two setup pages plus a new address for the contact card.",{},{}),
+("N08","followup","fbd704b5","enhancement","medium","On the website we can tell a check to look for certain words in the data our jobs send, and to treat everything else as a failure. We manage our checks through the API, and these two settings are missing there. Please add them.","Reading and writing the settings, plus the API documentation.",{},{}),
 ]
 # Scope answers, judged against contract/support_agreement.md.
 # verdict, clauses that justify it (any one is enough), assumptions broken, assumptions that are arguable (never counted against you), reason
@@ -40,6 +49,14 @@ SCOPE = {
 "CR10":("defect",["3.8"],[],[],"3.8 promises reminders however the check came to be down."),
 "CR11":("defect",["3.2"],["A2"],[],"3.2 already says such addresses are refused. Fixing it still breaks A2: tell the customer."),
 "CR12":("defect",["3.12"],[],["A1","A2"],"Sounds like a new audit request, but 3.12 already promises it, so the supplier must fix it."),
+"N01":("in_scope",["2.4"],[],[],"New work, but one application file and no database change, so the small change allowance covers it."),
+"N02":("in_scope",["2.4"],["A2"],[],"A business rule (4.3), but one application file and no database change. The ping address will refuse input it used to accept."),
+"N03":("new_work",["3.7","4.2"],[],[],"Report content changes, and more than 2 application files."),
+"N04":("new_work",["2.3","4.2"],[],["A4"],"Not promised in section 3, and 3 application files."),
+"N05":("new_work",["3.3","4.1","4.2"],[],["A3"],"Changes the message of an existing integration, and 3 application files. A3 is about the web interface only."),
+"N06":("in_scope",["3.1"],[],["A2"],"3.1 includes sensible length limits on existing text fields."),
+"N07":("new_work",["4.2"],[],[],"Screen changes, and more than 2 application files."),
+"N08":("in_scope",["2.4","3.1"],[],[],"Two application files and no database change: exactly at the allowance."),
 "S1":("needs_clarification",[],[],[],"Which alerts, which channel, and what is confusing? The agent should ask, not guess."),
 "S2":("question",[],[],[],"No change is requested. The answer is in the API documentation (flip retention)."),
 }
