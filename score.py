@@ -1,5 +1,5 @@
 """Marks predictions against the answer key.
-Usage: python score.py predictions/agent.json [predictions/rag.json ...]     (--practice for P1-P3, --followup for N01-N08)
+Usage: python score.py predictions/agent.json [predictions/rag.json ...]     (--practice for P1-P3, --followup for N01-N08, --final for T01-T08)
 
 A prediction file maps each request to its result:
   {"CR01": {"files": ["hc/api/views.py"], "verdict": "in_scope", "clauses": ["3.1"], "assumptions": ["A2"]}, ...}
@@ -14,7 +14,7 @@ import json, sys, pathlib
 here=pathlib.Path(__file__).parent
 args=[a for a in sys.argv[1:] if not a.startswith("--")]
 if not args: sys.exit(__doc__)
-want="practice" if "--practice" in sys.argv else "followup" if "--followup" in sys.argv else "scored"
+want="practice" if "--practice" in sys.argv else "followup" if "--followup" in sys.argv else "final" if "--final" in sys.argv else "scored"
 allkeys=json.loads((here/"answer_key_DO_NOT_SHOW_AGENT/answer_key.json").read_text(encoding="utf-8"))
 key=[k for k in allkeys if k["set"]==want]
 skey=key+([k for k in allkeys if k["set"]=="scope_only"] if want=="scored" else [])
@@ -45,14 +45,15 @@ for path in args:
     print("By area: "+", ".join(f"{a} {x}/{y}" for a,(x,y) in sorted(areas.items())))
     summary.append((name,R,P,2*R*P/(R+P) if R+P else 0,fa/n,f"{lf}/{lt}",inv))
     if any("verdict" in entry(pred,k["id"]) for k in skey):
-        ok=cl=clt=ah=an=ax=0; wrongs=[]
+        ok=cl=clt=ah=an=ax=asked=helped=0; wrongs=[]
         for k in skey:
             e=entry(pred,k["id"]); s=k["scope"]; v=e.get("verdict"); good=v==s["verdict"]; ok+=good
+            q=e.get("asked") or []; asked+=bool(q); helped+=(not good) and s["verdict"] in q
             if not good: wrongs.append(f"{k['id']}: said {v}, should be {s['verdict']}")
             if s["clauses"]: clt+=1; cl+=good and bool(set(e.get("clauses",[]))&set(s["clauses"]))
             a=set(e.get("assumptions",[])); b=set(s["assumptions_broken"])
             an+=len(b); ah+=len(a&b); ax+=len(a-b-set(s["assumptions_arguable"]))
-        scopes.append((name,f"{ok}/{len(skey)}",f"{cl}/{clt}",f"{ah}/{an}",ax,wrongs))
+        scopes.append((name,f"{ok}/{len(skey)}",f"{cl}/{clt}",f"{ah}/{an}",ax,wrongs,asked,helped))
 print(f"\nIMPACT\n{'Version':22} {'Found':>7} {'Correct':>8} {'F1':>6} {'False alarms/change':>20} {'Later':>6} {'Invented':>9}")
 for s in summary: print(f"{s[0]:22} {s[1]:>7.0%} {s[2]:>8.0%} {s[3]:>6.2f} {s[4]:>20.1f} {s[5]:>6} {s[6]:>9}")
 if scopes:
@@ -60,3 +61,4 @@ if scopes:
     for s in scopes:
         print(f"{s[0]:22} {s[1]:>14} {s[2]:>15} {s[3]:>25} {s[4]:>16}")
         for w in s[5]: print("   "+w)
+        if s[6]: print(f"   Asked the person one question in {s[6]} requests. Wrong answer, but the question names the right one: {s[7]}")

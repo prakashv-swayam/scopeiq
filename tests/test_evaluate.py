@@ -15,6 +15,7 @@ from evaluate import (
     evaluate_one,
     evaluate_set,
     load_rag_chunks,
+    load_requests,
     piece_index_text,
     prediction_paths,
     search_rag,
@@ -414,3 +415,28 @@ def test_request_sets_do_not_mix(tmp_path: Path) -> None:
 
     ids = {name: [row["id"] for row in load_requests(tmp_path, name)] for name in ("practice", "scored", "followup")}
     assert ids == {"practice": ["P1"], "scored": ["CR01", "S1"], "followup": ["N01"]}
+
+
+def test_improved_double_checks_the_contract_answer(tmp_path: Path, monkeypatch: Any) -> None:
+    from investigator.contract import AssumptionCheck, ContractReading, RequestPart
+    from investigator.second_opinion import DecidingQuestion
+
+    quote = "Included: adding sensible length limits to existing text fields when the Customer asks."
+    root = _two_file_root(tmp_path, monkeypatch)
+    model = _guided_model(_rag_guess(("hc/views.py", QUOTE)), _evidence_and_report("a"))
+    model._structured["ScopeResult"] = [ScopeResult(verdict="new_work", clauses=["4.2"], reason="other")]
+    model._structured["ContractReading"] = [ContractReading(parts=[RequestPart(part="limit", quote=quote, answer="included")])]
+    model._structured["AssumptionCheck"] = [AssumptionCheck()]
+    model._structured["DecidingQuestion"] = [
+        DecidingQuestion(question="Is it 3.1?", if_yes="new_work", if_no="in_scope", why="w", likely="no")
+    ]
+    pred, detail = evaluate_one("improved", {"id": "T1", "request": "Limit the description"}, model, root)
+    assert pred["files"] == ["hc/views.py"] and pred["verdict"] == "in_scope"
+    assert detail["double_check"]["status"] == "question" and detail["first_contract_answer"] == "new_work"
+    assert pred["asked"] == ["new_work", "in_scope"]
+
+
+def test_final_set_is_kept_apart() -> None:
+    root = Path(__file__).resolve().parent.parent
+    assert [row["id"] for row in load_requests(root, "final")] == [f"T0{i}" for i in range(1, 9)]
+    assert not any(row["id"].startswith("T") for row in load_requests(root, "scored"))

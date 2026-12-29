@@ -1206,6 +1206,364 @@
     }
   },
   {
+    "id": "T01",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "easy",
+    "why_chosen": "One background command, away from the web code.",
+    "real_commit": "f4de02866ccbf9dfe5c6de9ca41263f32a032606",
+    "real_commit_title": "Add \"ping_key+slug@...\" address support when pinging by email",
+    "date": "2025-08-04",
+    "must_find": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "area": "tests"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "Interpretation: 3.2 describes web addresses, so an email address made from the ping key is not promised. New work, but one application file and no database change, so 2.4 covers it."
+    }
+  },
+  {
+    "id": "T02",
+    "set": "final",
+    "request_type": "defect",
+    "difficulty": "easy",
+    "why_chosen": "One line of validation. Punishes over-prediction.",
+    "real_commit": "8485c758eb8c7a8425db99e0f066b146ddce1e5f",
+    "real_commit_title": "Fix Trello integration (token regexp too specific) (#1094)",
+    "date": "2024-12-02",
+    "must_find": [
+      {
+        "file": "hc/front/forms.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/tests/test_add_trello.py",
+        "area": "tests"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {},
+    "scope": {
+      "verdict": "defect",
+      "clauses": [
+        "3.6"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "3.6 promises that users can add integrations, and adding this one fails."
+    }
+  },
+  {
+    "id": "T03",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "The template is easy to find, the data model also needs a small change.",
+    "real_commit": "7b03c55a0fb83326391b92ae46faaecb8d35ae15",
+    "real_commit_title": "Update SMS notification template to report downtime duration",
+    "date": "2026-06-19",
+    "must_find": [
+      {
+        "file": "hc/api/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/tests/test_flip_model.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/integrations/sms/templates/sms_message.html",
+        "area": "templates"
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "area": "tests"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {},
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "New message content (4.1), but exactly two application files and no database change, so 2.4 covers it."
+    }
+  },
+  {
+    "id": "T04",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Validation, saving and error messages in one place, plus the data model.",
+    "real_commit": "fc56cf2635ed09aec8fa4abe8e3d874a3acaf357",
+    "real_commit_title": "Add API support for OnCalendar schedules",
+    "date": "2023-12-07",
+    "must_find": [
+      {
+        "file": "hc/api/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/views.py",
+        "area": "backend"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {},
+    "scope": {
+      "verdict": "in_scope",
+      "clauses": [
+        "2.4",
+        "3.1"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "Interpretation: 3.1 names the API only in general and does not promise every schedule format. New work, but exactly two application files and no database change, so 2.4 covers it."
+    }
+  },
+  {
+    "id": "T05",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "medium",
+    "why_chosen": "Reading the email plus two versions of the alert template.",
+    "real_commit": "a0545b875ee7764c6cbedfc14a04464ba51f0338",
+    "real_commit_title": "Add \"Last ping subject\" field in email notifications",
+    "date": "2024-03-13",
+    "must_find": [
+      {
+        "file": "hc/api/tests/test_notify_email.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/transports.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "area": "templates"
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "3.4",
+        "4.1",
+        "4.2"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "3.4 promises the content of the last ping, not a separate subject line. Three application files."
+    }
+  },
+  {
+    "id": "T06",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "hard",
+    "why_chosen": "Form, page, saving and sending all assume a phone number.",
+    "real_commit": "b22f359595d5d88f4d8f383ec1c139652f41a639",
+    "real_commit_title": "Add support for Signal usernames",
+    "date": "2024-12-28",
+    "must_find": [
+      {
+        "file": "hc/api/tests/test_notify_signal.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/transports.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/forms.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/tests/test_add_signal.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/front/tests/test_edit_signal.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/integrations/signal_form.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {
+      "CHANGELOG.md": "changelog",
+      "hc/front/tests/test_add_sms.py": "unrelated test cleanup",
+      "hc/front/tests/test_verify_signal_number.py": "blank line only",
+      "static/js/signal_form.js": "formatting only"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "3.3",
+        "4.1"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "A new kind of setting for an existing integration, and more than 2 application files."
+    }
+  },
+  {
+    "id": "T07",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "hard",
+    "why_chosen": "Set-up page, form, saving, reading and sending.",
+    "real_commit": "723a20ddc33613e60924297d6edb309b8b4601a7",
+    "real_commit_title": "Add support for attaching labels to issues",
+    "date": "2025-02-25",
+    "must_find": [
+      {
+        "file": "hc/api/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/tests/test_notify_github.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/api/transports.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/forms.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/tests/test_add_github_save.py",
+        "area": "tests"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/integrations/add_github_form.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [],
+    "ignored": {},
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "3.3",
+        "4.1"
+      ],
+      "assumptions_broken": [],
+      "assumptions_arguable": [],
+      "why": "A new setting for an existing integration, and more than 2 application files."
+    }
+  },
+  {
+    "id": "T08",
+    "set": "final",
+    "request_type": "enhancement",
+    "difficulty": "hard",
+    "why_chosen": "New address, new image view, the badge page and a database change.",
+    "real_commit": "1322bb11238fcec8e896878a3cd0d4f1bac5c4a8",
+    "real_commit_title": "Add support for per-check status badges",
+    "date": "2024-02-27",
+    "must_find": [
+      {
+        "file": "hc/api/models.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/urls.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/api/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/forms.py",
+        "area": "backend"
+      },
+      {
+        "file": "hc/front/views.py",
+        "area": "backend"
+      },
+      {
+        "file": "templates/front/badges.html",
+        "area": "templates"
+      }
+    ],
+    "changed_later": [],
+    "new_files_not_scored": [
+      "hc/api/migrations/0103_check_badge_key.py",
+      "hc/api/tests/test_check_badge.py"
+    ],
+    "ignored": {
+      "CHANGELOG.md": "changelog",
+      "static/css/badges.css": "styling"
+    },
+    "scope": {
+      "verdict": "new_work",
+      "clauses": [
+        "4.2"
+      ],
+      "assumptions_broken": [
+        "A1"
+      ],
+      "assumptions_arguable": [],
+      "why": "Not promised in section 3, more than 2 application files, and it needs a new database field."
+    }
+  },
+  {
     "id": "S1",
     "set": "scope_only",
     "scope": {

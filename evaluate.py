@@ -104,7 +104,7 @@ SECOND_PASS_PREFIX = (
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python evaluate.py")
     parser.add_argument("--version", required=True, choices=["llm", "rag", "agent", "guided", "improved"])
-    parser.add_argument("--set", dest="set_name", required=True, choices=["practice", "scored", "followup"])
+    parser.add_argument("--set", dest="set_name", required=True, choices=["practice", "scored", "followup", "final"])
     parser.add_argument("--run", type=int, default=1)
     return parser.parse_args(argv)
 
@@ -112,9 +112,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def load_requests(root: Path, set_name: str) -> list[dict[str, Any]]:
     path = root / "agent_input" / "change_requests.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
-    if set_name in {"practice", "followup"}:
+    separate = {"practice", "followup", "final"}
+    if set_name in separate:
         return [row for row in rows if row.get("set") == set_name]
-    return [row for row in rows if row.get("set") not in {"practice", "followup"}]
+    return [row for row in rows if row.get("set") not in separate]
 
 
 def prediction_paths(root: Path, version: str, set_name: str, run: int) -> tuple[Path, Path]:
@@ -793,6 +794,7 @@ def evaluate_one(
     files = must_files(impacts)
     reported = files + check_only_files(impacts)
     scope = run_scope(model, request, assumed, impacts, db_change, db_reason, meter)
+    asked: list[str] = []
     if version == "improved":
         extra_base["first_contract_answer"] = str(scope.get("verdict") or "")
         scope = double_check(
@@ -805,9 +807,15 @@ def evaluate_one(
             db_reason,
         )
         extra_base["double_check"] = dict(scope.get("double_check") or {})
+        check = extra_base["double_check"]
+        if check.get("status") in {"question", "open"}:
+            asked = [check.get("if_yes"), check.get("if_no"), check.get("other"), scope.get("verdict")]
+            asked = list(dict.fromkeys(str(item) for item in asked if item))
     total = time.perf_counter() - started
     seconds = round(max(0.0, total - indexing_seconds), 2)
     pred = prediction_from_scope(files, scope)
+    if asked:
+        pred["asked"] = asked
     extra = {
         **extra_base,
         "scope_reason": str(scope.get("reason") or ""),

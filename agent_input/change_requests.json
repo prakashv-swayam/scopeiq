@@ -138,6 +138,54 @@
     "base_commit": "c62d6648d81e1aebc65f80bddc72f165fba7320b"
   },
   {
+    "id": "T01",
+    "set": "final",
+    "request": "Some of our jobs can only report by email. They have to use the long address with random letters and numbers. Please also accept an email address made from the project's ping key and the check's name, like the web addresses we already use.",
+    "base_commit": "480a8f63647c5e429689e2e9f37eb7feba8c1d99"
+  },
+  {
+    "id": "T02",
+    "set": "final",
+    "request": "We cannot connect Trello any more. We approve the access on Trello's side, but when we save, your page only shows an error. Please fix this.",
+    "base_commit": "2bf9c357efff727521cab8491941c881e1cf5540"
+  },
+  {
+    "id": "T03",
+    "set": "final",
+    "request": "When a job recovers, the text message only says that it is up again. Please add how long it was down.",
+    "base_commit": "ef03a250800f82830f93ec214257690555358954"
+  },
+  {
+    "id": "T04",
+    "set": "final",
+    "request": "On the website we can enter schedules in the systemd calendar format, for example 'Mon..Fri 09:00'. When we set up the same check through the API, it is refused. Please accept these schedules there too.",
+    "base_commit": "980520e3b2431536434e8f583e1360d911689610"
+  },
+  {
+    "id": "T05",
+    "set": "final",
+    "request": "Many of our jobs report by email. When one of them triggers an alert, please show the subject line of that last email in the alert message.",
+    "base_commit": "e57e3185ad313ba87272cef2628b5a5897890a0c"
+  },
+  {
+    "id": "T06",
+    "set": "final",
+    "request": "Some people on our on-call team do not want to share their phone number and use a Signal username instead. Please let us send Signal alerts to a username as well.",
+    "base_commit": "5e41d69cace359f19d6da03d7d5e4414b2beba76"
+  },
+  {
+    "id": "T07",
+    "set": "final",
+    "request": "Our alerts create issues in GitHub. We want to choose labels when we set this up, so that every new issue gets them automatically.",
+    "base_commit": "4948f4bbb4dff99b305d72dcfc3c523d4739379c"
+  },
+  {
+    "id": "T08",
+    "set": "final",
+    "request": "We show your status badges on our intranet. Today a badge covers the whole project or one tag. Please let us create a badge for one single check.",
+    "base_commit": "5eb21a6919ee109c86733f5206b952133f5c8caa"
+  },
+  {
     "id": "S1",
     "set": "scope_only",
     "request": "The alerts are confusing for our night team. Can you improve them?",

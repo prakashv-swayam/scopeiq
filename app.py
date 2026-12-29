@@ -545,7 +545,8 @@ def _finish_watched_job() -> None:
 def _working_text(job: Any) -> str:
     seconds = int(time.time() - job.started)
     clock = f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
-    return f"Working for {clock} · {len(job.steps)} steps"
+    noun = "step" if len(job.steps) == 1 else "steps"
+    return f"Working for {clock} · {len(job.steps)} {noun}"
 
 
 @st.fragment(run_every=2)

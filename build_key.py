@@ -30,6 +30,15 @@ C = [
 ("N06","followup","e623fa3b","enhancement","medium","One of our scripts created a check with a huge list of tags and got a server error. Please refuse overly long tags with a clear message, both on the website and through the API.","The website already has the limit; only the API needs code, but both need tests.",{},{}),
 ("N07","followup","45e21ab7","enhancement","medium","Our staff don't recognise the number your text messages and phone calls come from. Please show that number on the pages where SMS and phone call alerts are set up, with a link to save it as a contact.","Two setup pages plus a new address for the contact card.",{},{}),
 ("N08","followup","fbd704b5","enhancement","medium","On the website we can tell a check to look for certain words in the data our jobs send, and to treat everything else as a failure. We manage our checks through the API, and these two settings are missing there. Please add them.","Reading and writing the settings, plus the API documentation.",{},{}),
+# Final set, chosen on 29 Dec 2026 before the improved agent was run on it. The contract answers were reviewed by the project owner before the test.
+("T01","final","f4de0286","enhancement","easy","Some of our jobs can only report by email. They have to use the long address with random letters and numbers. Please also accept an email address made from the project's ping key and the check's name, like the web addresses we already use.","One background command, away from the web code.",{},{}),
+("T02","final","8485c758","defect","easy","We cannot connect Trello any more. We approve the access on Trello's side, but when we save, your page only shows an error. Please fix this.","One line of validation. Punishes over-prediction.",{},{}),
+("T03","final","7b03c55a","enhancement","medium","When a job recovers, the text message only says that it is up again. Please add how long it was down.","The template is easy to find, the data model also needs a small change.",{},{}),
+("T04","final","fc56cf26","enhancement","medium","On the website we can enter schedules in the systemd calendar format, for example 'Mon..Fri 09:00'. When we set up the same check through the API, it is refused. Please accept these schedules there too.","Validation, saving and error messages in one place, plus the data model.",{},{}),
+("T05","final","a0545b87","enhancement","medium","Many of our jobs report by email. When one of them triggers an alert, please show the subject line of that last email in the alert message.","Reading the email plus two versions of the alert template.",{},{}),
+("T06","final","b22f3595","enhancement","hard","Some people on our on-call team do not want to share their phone number and use a Signal username instead. Please let us send Signal alerts to a username as well.","Form, page, saving and sending all assume a phone number.",{"hc/front/tests/test_add_sms.py":"unrelated test cleanup","hc/front/tests/test_verify_signal_number.py":"blank line only","static/js/signal_form.js":"formatting only"},{}),
+("T07","final","723a20dd","enhancement","hard","Our alerts create issues in GitHub. We want to choose labels when we set this up, so that every new issue gets them automatically.","Set-up page, form, saving, reading and sending.",{},{}),
+("T08","final","1322bb11","enhancement","hard","We show your status badges on our intranet. Today a badge covers the whole project or one tag. Please let us create a badge for one single check.","New address, new image view, the badge page and a database change.",{},{}),
 ]
 # Scope answers, judged against contract/support_agreement.md.
 # verdict, clauses that justify it (any one is enough), assumptions broken, assumptions that are arguable (never counted against you), reason
@@ -57,6 +66,14 @@ SCOPE = {
 "N06":("in_scope",["3.1"],[],["A2"],"3.1 includes sensible length limits on existing text fields."),
 "N07":("new_work",["4.2"],[],[],"Screen changes, and more than 2 application files."),
 "N08":("in_scope",["2.4","3.1"],[],[],"Two application files and no database change: exactly at the allowance."),
+"T01":("in_scope",["2.4"],[],[],"Interpretation: 3.2 describes web addresses, so an email address made from the ping key is not promised. New work, but one application file and no database change, so 2.4 covers it."),
+"T02":("defect",["3.6"],[],[],"3.6 promises that users can add integrations, and adding this one fails."),
+"T03":("in_scope",["2.4"],[],[],"New message content (4.1), but exactly two application files and no database change, so 2.4 covers it."),
+"T04":("in_scope",["2.4","3.1"],[],[],"Interpretation: 3.1 names the API only in general and does not promise every schedule format. New work, but exactly two application files and no database change, so 2.4 covers it."),
+"T05":("new_work",["3.4","4.1","4.2"],[],[],"3.4 promises the content of the last ping, not a separate subject line. Three application files."),
+"T06":("new_work",["3.3","4.1"],[],[],"A new kind of setting for an existing integration, and more than 2 application files."),
+"T07":("new_work",["3.3","4.1"],[],[],"A new setting for an existing integration, and more than 2 application files."),
+"T08":("new_work",["4.2"],["A1"],[],"Not promised in section 3, more than 2 application files, and it needs a new database field."),
 "S1":("needs_clarification",[],[],[],"Which alerts, which channel, and what is confusing? The agent should ask, not guess."),
 "S2":("question",[],[],[],"No change is requested. The answer is in the API documentation (flip retention)."),
 }

@@ -103,3 +103,15 @@ def test_graph_works_when_the_first_search_fails(tmp_path: Path) -> None:
 
     state = _run(tmp_path, broken)
     assert state["suggestions"] == [] and state["draft"]
+
+
+def test_live_trail_says_that_the_first_search_has_started(monkeypatch: Any) -> None:
+    update = {"triage": {"triage_kind": "defect_or_change", "trail": [{"step": "triage", "result": "defect_or_change"}]}}
+    monkeypatch.setenv("SCOPEIQ_AGENT", "improved")
+    trail = app_backend.LiveTrail()
+    trail.on_update(update)
+    assert app_backend.FIRST_SEARCH_STARTS in [step["text"] for step in trail.steps]
+    monkeypatch.setenv("SCOPEIQ_AGENT", "")
+    trail = app_backend.LiveTrail()
+    trail.on_update(update)
+    assert app_backend.FIRST_SEARCH_STARTS not in [step["text"] for step in trail.steps]

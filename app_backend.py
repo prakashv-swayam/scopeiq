@@ -47,6 +47,14 @@ FIXED_TITLES = {
     "N06": "Refuse overly long tags",
     "N07": "Show the number used for SMS and calls",
     "N08": "Add the keyword settings to the API",
+    "T01": "Accept email addresses with the ping key",
+    "T02": "Fix connecting Trello",
+    "T03": "Show the downtime in text messages",
+    "T04": "Accept calendar schedules in the API",
+    "T05": "Show the email subject in alerts",
+    "T06": "Send Signal alerts to usernames",
+    "T07": "Add labels to GitHub issues",
+    "T08": "Create a badge for one check",
 }
 
 VERDICT_WORDS = {
@@ -80,6 +88,9 @@ AREA_REMINDERS = {
 }
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9]+-\d{8}-\d{6}$")
 LIST_SAVED_RUNS_CALLS = 0
+FIRST_SEARCH_STARTS = (
+    "Making a first quick search through the whole code. The first time after starting the app, this can take about a minute"
+)
 ONE_AT_A_TIME = "The agent is still working on another request. You can start the next one when it is finished."
 _GRAPH_LOCK = threading.Lock()
 _DECISION_LOCK = threading.Lock()
@@ -821,6 +832,9 @@ class LiveTrail:
             line = plain_saved_event({"step": "triage", "result": result})
             if line:
                 self.add("step", line)
+            kind = str((data.get("triage") or {}).get("triage_kind") or "")
+            if kind == "defect_or_change" and improved_agent():
+                self.add("step", FIRST_SEARCH_STARTS)
         if "first_search" in data:
             for event in (data.get("first_search") or {}).get("trail") or []:
                 self.add("step", plain_saved_event(event) or "")
