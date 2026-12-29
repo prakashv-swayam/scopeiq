@@ -479,6 +479,23 @@ def status_label(row: dict[str, Any]) -> str:
     return "Finished"
 
 
+def card_summary(state: dict[str, Any], pause: dict[str, Any] | None) -> str:
+    """The answer in a few words for the card on the left, so that the user knows what to open first."""
+    if not isinstance(pause, dict) or pause.get("kind") != "approve":
+        return ""
+    scope = state.get("scope") or pause.get("scope") or {}
+    verdict = str(scope.get("verdict") or "")
+    if not verdict:
+        return "No answer, please read"
+    parts = [verdict_words(verdict)]
+    if point_to_confirm(scope):
+        parts.append("1 point to confirm")
+    else:
+        count = must_change_count(list(state.get("impacts") or []))
+        parts.append(f"{count} file" if count == 1 else f"{count} files")
+    return " · ".join(parts)
+
+
 def _row_from_graph(graph: Any, thread_id: str, full: bool) -> dict[str, Any] | None:
     snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
     values = dict(snapshot.values or {})
@@ -509,6 +526,7 @@ def _row_from_graph(graph: Any, thread_id: str, full: bool) -> dict[str, Any] | 
     label_row = dict(row)
     label_row["state"] = values
     row["status_label"] = status_label(label_row)
+    row["summary"] = card_summary(values, pause)
     when_row = dict(row)
     when_row["state"] = values
     row["when"] = run_when(when_row)
@@ -1358,7 +1376,7 @@ def results_summary_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
 def version_heading(data: dict[str, Any], key: str) -> str:
     names = data.get("version_names") or {}
     label = str((names.get(key) or {}).get("name") or key)
-    return f"{escape_html(label)}<br><small>{escape_html(key)}</small>"
+    return escape_html(label)
 
 
 def results_tables_html(data: dict[str, Any] | None = None) -> str:
@@ -1382,9 +1400,9 @@ def results_tables_html(data: dict[str, Any] | None = None) -> str:
     run_head = (
         "<table class='result-table'><thead><tr>"
         "<th>ID</th><th>Title</th>"
-        "<th>llm 1</th><th>llm 2</th><th>llm 3</th>"
-        "<th>rag 1</th><th>rag 2</th><th>rag 3</th>"
-        "<th>agent 1</th><th>agent 2</th><th>agent 3</th>"
+        "<th>LLM 1</th><th>LLM 2</th><th>LLM 3</th>"
+        "<th>RAG 1</th><th>RAG 2</th><th>RAG 3</th>"
+        "<th>Agent 1</th><th>Agent 2</th><th>Agent 3</th>"
         "</tr></thead><tbody>"
     )
     run_body = []

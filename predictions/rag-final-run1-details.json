@@ -1,0 +1,1370 @@
+{
+  "T01": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The SMTP listener must recognize the new ping-key/check-name recipient form while retaining support for UUID recipients."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for accepting the new recipient form and preserving existing long random-address behavior."
+      },
+      {
+        "file": "templates/docs/email.md",
+        "change_needed": "must_change",
+        "reason": "Explain the new email recipient format to users setting up email-only jobs."
+      },
+      {
+        "file": "templates/docs/self_hosted_configuration.md",
+        "change_needed": "must_change",
+        "reason": "Clarify that the configured domain can be used with both UUID and ping-key/check-slug recipient forms."
+      },
+      {
+        "file": "templates/docs/self_hosted_docker.md",
+        "change_needed": "must_change",
+        "reason": "Update the Docker SMTP instructions to mention the newly supported recipient form in addition to UUID addresses."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "must_change",
+        "reason": "The README currently presents only UUID-style email recipients; document the alternate form for the requested feature."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27610,
+      "output_tokens": 1301,
+      "model_calls": 3
+    },
+    "seconds": 14.41,
+    "indexing_seconds": 60.84,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T04:50:28.796905+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: accept email reporting addresses derived from a project's ping key and a check's name, alongside the existing long random address.",
+    "scope_reason": "The request adds a new email-based ping recipient format. Section 3.2 supports unique and name-based web ping addresses, but does not include this email recipient format. The request also changes an accepted input path, conflicting with A2's requirement that ping addresses keep accepting every Baseline input. Although the application change is reported as one file with no database change, the confirmed impacts also require documentation changes, so the stated file count does not establish that the whole change is within the 2-file allowance in clause 2.4. Covered by the small change allowance in clause 2.4.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 58
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 75
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "README.md",
+        "start": 201,
+        "end": 260
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/accounts/change_email.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/accounts/views.py",
+        "start": 601,
+        "end": 660
+      },
+      {
+        "path": "templates/docs/http_api.md",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/emails/login-body-text.html",
+        "start": 1,
+        "end": 21
+      },
+      {
+        "path": "templates/emails/login-body-html.html",
+        "start": 1,
+        "end": 42
+      },
+      {
+        "path": "templates/emails/transfer-request-body-text.html",
+        "start": 1,
+        "end": 14
+      },
+      {
+        "path": "README.md",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/projects_teams.md",
+        "start": 101,
+        "end": 115
+      },
+      {
+        "path": "templates/docs/autoprovisioning.md",
+        "start": 1,
+        "end": 53
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/self_hosted_docker.md",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T02": {
+    "check_only": [
+      "templates/integrations/trello_settings.html",
+      "static/js/add_trello.js",
+      "hc/front/tests/test_add_trello.py",
+      "hc/api/transports.py",
+      "hc/api/tests/test_notify_trello.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The settings endpoint fetches the member's boards from Trello and turns any unexpected response shape into the error shown during connection; this is the likely place to tolerate the changed response."
+      },
+      {
+        "file": "hc/front/tests/test_trello_settings.py",
+        "change_needed": "must_change",
+        "reason": "Update or add coverage for the Trello response that currently causes the settings endpoint to show an error, while retaining tests for empty and malformed responses."
+      },
+      {
+        "file": "templates/integrations/trello_settings.html",
+        "change_needed": "check_only",
+        "reason": "This template displays the generic warning for responses the view cannot parse; review it if the fix changes the response context or feedback needed for recoverable API responses."
+      },
+      {
+        "file": "static/js/add_trello.js",
+        "change_needed": "check_only",
+        "reason": "This script participates in passing the approved Trello token to the settings endpoint and showing its response; verify its assumptions against the updated flow."
+      },
+      {
+        "file": "hc/front/tests/test_add_trello.py",
+        "change_needed": "check_only",
+        "reason": "Covers completion of the Trello integration after a token and list selection are submitted; check for behavior affected by the revised settings response."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "check_only",
+        "reason": "Uses the stored Trello token and list when sending alerts; likely unaffected by a fix limited to fetching boards during setup, but verify the API assumptions."
+      },
+      {
+        "file": "hc/api/tests/test_notify_trello.py",
+        "change_needed": "check_only",
+        "reason": "Related to the same integration but exercises sending cards, rather than the authorization/settings failure reported."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 25578,
+      "output_tokens": 1748,
+      "model_calls": 3
+    },
+    "seconds": 17.0,
+    "indexing_seconds": 84.83,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T04:51:44.054717+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Users can add, test and remove integrations; Trello is an existing integration, and its setup page errors when saving after authorization. This indicates the existing integration setup is not functioning as promised. The request affects one application file and has no database change, but the small change allowance does not change the defect classification.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/integrations/trello_settings.html",
+        "start": 1,
+        "end": 52
+      },
+      {
+        "path": "templates/integrations/add_trello.html",
+        "start": 1,
+        "end": 37
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 2401,
+        "end": 2460
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 2301,
+        "end": 2360
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 1251,
+        "end": 1310
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "hc/front/tests/test_trello_settings.py",
+        "start": 1,
+        "end": 51
+      },
+      {
+        "path": "hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py",
+        "start": 51,
+        "end": 70
+      },
+      {
+        "path": "templates/integrations/trello_desc.html",
+        "start": 1,
+        "end": 16
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-html.html",
+        "start": 1,
+        "end": 20
+      },
+      {
+        "path": "hc/front/tests/test_add_trello.py",
+        "start": 51,
+        "end": 76
+      },
+      {
+        "path": "templates/emails/deletion-notice-body-text.html",
+        "start": 1,
+        "end": 14
+      },
+      {
+        "path": "hc/api/tests/test_notify_trello.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/front/tests/test_add_trello.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/self_hosted_configuration.md",
+        "start": 901,
+        "end": 960
+      },
+      {
+        "path": "templates/accounts/profile.html",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 2701,
+        "end": 2751
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/emails/signal-rate-limited-body-text.html",
+        "start": 1,
+        "end": 12
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T03": {
+    "check_only": [
+      "hc/api/models.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/sms/templates/sms_message.html",
+        "change_needed": "must_change",
+        "reason": "This template produces the text message for status changes; the recovery branch currently only says the check is UP and should include the downtime duration."
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "Tests should verify recovery SMS includes the downtime duration while preserving the existing recovery text."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Flip already exposes a down_duration property used to calculate the elapsed time for recovery notifications; verify it provides the needed value, but no model change appears necessary."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 30581,
+      "output_tokens": 979,
+      "model_calls": 3
+    },
+    "seconds": 13.01,
+    "indexing_seconds": 28.15,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T04:53:25.889338+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Change request: update recovery text messages to include how long the job was down.",
+    "scope_reason": "Adding downtime duration changes the content of an existing SMS integration, which is otherwise excluded as new work under 4.1. The request affects one Application file and requires no database change, so it qualifies for the small change allowance in 2.4. The test file is not an Application file under 1.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 151
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/integrations/sms/templates/sms_message.html",
+        "start": 1,
+        "end": 6
+      },
+      {
+        "path": "hc/integrations/msteamsw/templates/msteamsw_message.html",
+        "start": 1,
+        "end": 7
+      },
+      {
+        "path": "hc/accounts/models.py",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 59
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 154
+      },
+      {
+        "path": "hc/api/tests/test_check_model.py",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/front/log_status_text.html",
+        "start": 1,
+        "end": 30
+      },
+      {
+        "path": "templates/docs/reliability_tips.md",
+        "start": 1,
+        "end": 42
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 1401,
+        "end": 1460
+      },
+      {
+        "path": "hc/integrations/po/templates/pushover_message.html",
+        "start": 1,
+        "end": 50
+      },
+      {
+        "path": "hc/integrations/spike/tests/test_notify.py",
+        "start": 51,
+        "end": 100
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T04": {
+    "check_only": [
+      "hc/api/tests/test_update_check.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "API validation currently parses schedules as cron expressions with CronSim; accepting systemd calendar syntax requires routing/validating those values using the existing OnCalendar parser and preserving the appropriate check mode."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "Add API coverage showing that a systemd calendar expression such as `Mon..Fri 09:00` can be submitted successfully."
+      },
+      {
+        "file": "hc/api/tests/test_update_check.py",
+        "change_needed": "check_only",
+        "reason": "Schedule validation is relevant to check updates as well as creation; verify that API updates accept the calendar syntax too."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "must_change",
+        "reason": "The documented schedule parameter currently describes a cron expression; explain the newly accepted systemd calendar format and its example."
+      },
+      {
+        "file": "templates/docs/apiv1.md",
+        "change_needed": "must_change",
+        "reason": "The v1 schedule parameter documentation should describe the accepted systemd calendar-format schedules as well as cron expressions."
+      },
+      {
+        "file": "templates/docs/apiv2.md",
+        "change_needed": "must_change",
+        "reason": "The v2 schedule parameter documentation should describe the accepted systemd calendar-format schedules as well as cron expressions."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 26207,
+      "output_tokens": 1367,
+      "model_calls": 3
+    },
+    "seconds": 14.68,
+    "indexing_seconds": 256.53,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T04:54:07.051743+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The API should accept systemd calendar-format schedules, matching the website.",
+    "scope_reason": "This is new behavior not expressly included under section 3, but the stated application file count is one and there is no database change, so it meets the small change allowance in clause 2.4. Accepting an additional schedule format does not appear to break A2 because it does not remove an input accepted in the Baseline.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "hc/front/tests/test_validate_schedule.py",
+        "start": 1,
+        "end": 25
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 51,
+        "end": 93
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 651,
+        "end": 710
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "hc/front/validators.py",
+        "start": 51,
+        "end": 72
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "static/js/details.js",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 401,
+        "end": 460
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 1251,
+        "end": 1310
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "static/js/add-check-modal.js",
+        "start": 51,
+        "end": 90
+      },
+      {
+        "path": "hc/accounts/forms.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/lib/tests/test_date.py",
+        "start": 51,
+        "end": 106
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 301,
+        "end": 360
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 75
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T05": {
+    "check_only": [
+      "hc/api/transports.py",
+      "hc/api/models.py",
+      "hc/api/tests/test_sendalerts.py"
+    ],
+    "reasons": [
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "Include the most recent email ping's subject in the HTML alert message."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "Include the most recent email ping's subject in the plain-text alert message as well."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the email alert rendering context already exposes the latest ping and its subject; add it if it does not."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Verify that the latest email subject is stored and accessible from the check's latest ping; only edit if the existing model does not provide it."
+      },
+      {
+        "file": "hc/api/tests/test_notify_email.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage that an email alert includes the latest email ping's subject, including the plain-text and HTML output as applicable."
+      },
+      {
+        "file": "hc/api/tests/test_sendalerts.py",
+        "change_needed": "check_only",
+        "reason": "Check alert-generation coverage for the latest email subject appearing in the delivered alert."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 25847,
+      "output_tokens": 1737,
+      "model_calls": 3
+    },
+    "seconds": 191.51,
+    "indexing_seconds": 9.35,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:01:36.780447+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "A requested change: include the subject line of the most recent email from a job in that job’s alert message.",
+    "scope_reason": "This is new email alert content, which is excluded under 4.1 and 4.2 rather than promised by 3.4 (the contract requires the last ping's content as text but does not require adding its email subject). With two application files and no database change, it qualifies under the small change allowance in 2.4. The tests file does not count as an application file under 1.3.",
+    "close_call": "true",
+    "tries": 2,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/email.md",
+        "start": 1,
+        "end": 58
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 101,
+        "end": 117
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 801,
+        "end": 860
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 851,
+        "end": 910
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 101,
+        "end": 160
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 801,
+        "end": 860
+      },
+      {
+        "path": "templates/emails/report-body-html.html",
+        "start": 1,
+        "end": 27
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 51,
+        "end": 75
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 551,
+        "end": 610
+      },
+      {
+        "path": "templates/accounts/change_email_instructions.html",
+        "start": 1,
+        "end": 18
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 127
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/measuring_script_run_time.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 501,
+        "end": 560
+      },
+      {
+        "path": "hc/api/management/commands/sendalerts.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 101,
+        "end": 113
+      },
+      {
+        "path": "templates/docs/monitoring_cron_jobs.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T06": {
+    "check_only": [],
+    "reasons": [
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "must_change",
+        "reason": "Signal transport currently sends to the channel's phone value; delivery must support username-based recipient syntax as well as numbers."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "Channel recipient access, rate limiting, and fallback-email notices may assume the Signal recipient is a phone number."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "The add/edit integration form needs to accept and validate either a phone number or a Signal username."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "Verification currently parses a phone-only form, applies recipient throttling, and sends using the phone value."
+      },
+      {
+        "file": "templates/integrations/signal_form.html",
+        "change_needed": "must_change",
+        "reason": "The web form currently labels the recipient as a phone number and describes phone-number-only input."
+      },
+      {
+        "file": "static/js/signal_form.js",
+        "change_needed": "must_change",
+        "reason": "The test-message request submits the recipient under the phone-only parameter name."
+      },
+      {
+        "file": "hc/front/tests/test_add_signal.py",
+        "change_needed": "must_change",
+        "reason": "These tests exercise phone-only setup and should cover username submission and existing phone compatibility."
+      },
+      {
+        "file": "hc/front/tests/test_edit_signal.py",
+        "change_needed": "must_change",
+        "reason": "Editing a Signal integration must continue to work with either recipient type."
+      },
+      {
+        "file": "hc/front/tests/test_verify_signal_number.py",
+        "change_needed": "must_change",
+        "reason": "Current endpoint tests assume phone-only validation, arguments, and recipient rate-limiting; tests should cover usernames and preserve existing phone behavior."
+      },
+      {
+        "file": "hc/api/tests/test_notify_signal.py",
+        "change_needed": "must_change",
+        "reason": "Transport tests should verify recipient addressing for a username in addition to phone-based delivery."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "must_change",
+        "reason": "Signal integration documentation should explain that the recipient can be a Signal username as well as a phone number."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 26089,
+      "output_tokens": 1773,
+      "model_calls": 3
+    },
+    "seconds": 16.49,
+    "indexing_seconds": 61.31,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:02:19.134433+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to add the ability to send Signal alerts to a Signal username, in addition to phone numbers.",
+    "scope_reason": "Adding Signal username recipients extends an existing integration beyond its Baseline settings and requires changes to the integration setup screen. It is not covered as included work. The stated application-file count is 6, so the small-change allowance in 2.4 does not apply.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/integrations/signal_result.html",
+        "start": 1,
+        "end": 22
+      },
+      {
+        "path": "templates/emails/signal-rate-limited-body-text.html",
+        "start": 1,
+        "end": 12
+      },
+      {
+        "path": "templates/emails/signal-rate-limited-body-html.html",
+        "start": 1,
+        "end": 21
+      },
+      {
+        "path": "templates/integrations/signal_form.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/front/tests/test_verify_signal_number.py",
+        "start": 51,
+        "end": 81
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 2651,
+        "end": 2710
+      },
+      {
+        "path": "README.md",
+        "start": 451,
+        "end": 510
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 101,
+        "end": 127
+      },
+      {
+        "path": "templates/integrations/signal_form.html",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/front/tests/test_verify_signal_number.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/transports.py",
+        "start": 1501,
+        "end": 1560
+      },
+      {
+        "path": "static/js/signal_form.js",
+        "start": 1,
+        "end": 26
+      },
+      {
+        "path": "hc/front/tests/test_add_signal.py",
+        "start": 51,
+        "end": 74
+      },
+      {
+        "path": "hc/api/models.py",
+        "start": 901,
+        "end": 960
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/front/tests/test_add_signal.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/api/transports.py",
+        "start": 1451,
+        "end": 1510
+      },
+      {
+        "path": "hc/api/tests/test_notify_signal.py",
+        "start": 551,
+        "end": 573
+      },
+      {
+        "path": "hc/api/tests/test_notify_signal.py",
+        "start": 351,
+        "end": 410
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": [],
+    "database_change": "unsure",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T07": {
+    "check_only": [
+      "hc/front/forms.py",
+      "hc/front/tests/test_add_github_select.py",
+      "hc/api/models.py",
+      "templates/docs/configuring_notifications.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The setup flow must accept and persist the selected labels alongside the repository configuration."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "check_only",
+        "reason": "If setup uses a Django form for repository and label input, its fields and validation need to cover labels."
+      },
+      {
+        "file": "templates/integrations/add_github_form.html",
+        "change_needed": "must_change",
+        "reason": "This is the GitHub integration settings form where users choose the repository; it needs a labels control."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "must_change",
+        "reason": "The issue creation request must include the configured labels when creating each new issue."
+      },
+      {
+        "file": "hc/api/tests/test_notify_github.py",
+        "change_needed": "must_change",
+        "reason": "Verify that newly created GitHub issues receive the configured labels, while preserving existing issue behavior when none are configured."
+      },
+      {
+        "file": "hc/front/tests/test_add_github_save.py",
+        "change_needed": "must_change",
+        "reason": "Test that labels submitted during setup are saved correctly with the integration configuration."
+      },
+      {
+        "file": "hc/front/tests/test_add_github_select.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the setup flow needs label data or context changes when presenting the settings form."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Check whether the existing channel configuration representation can store label values without a schema change."
+      },
+      {
+        "file": "templates/docs/configuring_notifications.md",
+        "change_needed": "check_only",
+        "reason": "Consider documenting the new GitHub integration label option for users configuring notifications."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27201,
+      "output_tokens": 1960,
+      "model_calls": 3
+    },
+    "seconds": 24.85,
+    "indexing_seconds": 57.35,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:03:36.935507+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The user is requesting a change to allow configuring labels that are automatically applied to newly created GitHub issues.",
+    "scope_reason": "Configuring labels adds a new setting to the existing GitHub integration, which is excluded by clause 4.1. The stated change affects 3 Application files, so it exceeds clause 2.4's limit of 2; that allowance does not apply even if no database change is needed.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "CONTRIBUTING.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/configuring_checks.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/integrations/add_github.html",
+        "start": 1,
+        "end": 23
+      },
+      {
+        "path": "templates/docs/configuring_notifications.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/integrations/add_github_form.html",
+        "start": 1,
+        "end": 39
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 2751,
+        "end": 2810
+      },
+      {
+        "path": "templates/docs/introduction.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/emails/login-body-text.html",
+        "start": 1,
+        "end": 21
+      },
+      {
+        "path": "templates/docs/github_actions.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/front/channels.html",
+        "start": 151,
+        "end": 210
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 751,
+        "end": 810
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 751,
+        "end": 810
+      },
+      {
+        "path": "hc/front/tests/test_add_github.py",
+        "start": 1,
+        "end": 35
+      },
+      {
+        "path": "hc/front/tests/test_add_github_select.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/front/tests/test_add_github_select.py",
+        "start": 101,
+        "end": 116
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 801,
+        "end": 860
+      },
+      {
+        "path": "templates/docs/configuring_prometheus.md",
+        "start": 51,
+        "end": 74
+      },
+      {
+        "path": "templates/docs/configuring_prometheus.md",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "README.md",
+        "start": 551,
+        "end": 596
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 401,
+        "end": 460
+      }
+    ],
+    "opened_files": [],
+    "database_change": "unsure",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T08": {
+    "check_only": [
+      "README.md"
+    ],
+    "reasons": [
+      {
+        "file": "hc/lib/badges.py",
+        "change_needed": "must_change",
+        "reason": "Current badge signatures and route selection are based on a tag string; a single-check target needs an unambiguous signed identity and URL."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "The public badge endpoint currently aggregates checks by tag, and API badge listing currently emits only project-wide and per-tag badges."
+      },
+      {
+        "file": "hc/api/urls.py",
+        "change_needed": "must_change",
+        "reason": "Check-specific URLs may need an explicit route or route-compatible target representation alongside existing tag badge routes."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "The badge settings form needs to accept and validate a single-check selection rather than only all/tag targets."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The view supplies generator choices and converts submitted target data into a preview URL; it must support a check target."
+      },
+      {
+        "file": "templates/front/badges.html",
+        "change_needed": "must_change",
+        "reason": "The form currently offers only all-project or tag-based targets and needs a way to choose one check."
+      },
+      {
+        "file": "static/js/badges.js",
+        "change_needed": "must_change",
+        "reason": "The existing badge form script likely submits generator selections and refreshes the preview; it must handle the added check target/selector."
+      },
+      {
+        "file": "hc/front/tests/test_badges.py",
+        "change_needed": "must_change",
+        "reason": "Add coverage for check-specific form choices and preview URLs, including access/validation behavior as appropriate."
+      },
+      {
+        "file": "hc/api/tests/test_badge.py",
+        "change_needed": "must_change",
+        "reason": "Test that a single-check badge reports that check's state and does not aggregate other project checks."
+      },
+      {
+        "file": "hc/api/tests/test_get_badges.py",
+        "change_needed": "must_change",
+        "reason": "Test the added single-check badge URLs in the API's badge listing response."
+      },
+      {
+        "file": "templates/docs/badges.md",
+        "change_needed": "must_change",
+        "reason": "The current guidance says a single-check badge can only be approximated with a unique tag; document the new direct capability instead."
+      },
+      {
+        "file": "templates/docs/apiv1.md",
+        "change_needed": "must_change",
+        "reason": "The badge listing contract describes tag and project-wide entries; update it if the API exposes direct per-check badges."
+      },
+      {
+        "file": "templates/docs/apiv2.md",
+        "change_needed": "must_change",
+        "reason": "The badge listing contract describes tag and project-wide entries; update it if the API exposes direct per-check badges."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "must_change",
+        "reason": "The badge listing contract describes tag and project-wide entries; update it if the API exposes direct per-check badges."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The README introduces status badges but does not explain that a badge can be scoped to one check; consider noting the new capability."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 27483,
+      "output_tokens": 2529,
+      "model_calls": 3
+    },
+    "seconds": 22.79,
+    "indexing_seconds": 42.05,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:04:59.137002+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "This is a request to add a new capability: create status badges for a single check.",
+    "scope_reason": "Creating badges for individual checks is a new capability not listed as included in section 3, and it changes the badge-generator screen, which is excluded by 4.2. The supplied impact list identifies 7 affected application files, so it exceeds 2.4's two-file limit despite requiring no database change. It therefore needs an approved change request under 2.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [
+      {
+        "path": "templates/docs/badges.md",
+        "start": 1,
+        "end": 45
+      },
+      {
+        "path": "templates/front/badges.html",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 1351,
+        "end": 1410
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 1101,
+        "end": 1160
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 701,
+        "end": 760
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 1401,
+        "end": 1460
+      },
+      {
+        "path": "README.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/lib/badges.py",
+        "start": 101,
+        "end": 119
+      },
+      {
+        "path": "hc/api/views.py",
+        "start": 651,
+        "end": 710
+      },
+      {
+        "path": "hc/front/tests/test_badges.py",
+        "start": 1,
+        "end": 60
+      },
+      {
+        "path": "hc/lib/badges.py",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "hc/front/views.py",
+        "start": 1051,
+        "end": 1110
+      },
+      {
+        "path": "templates/front/badges.html",
+        "start": 51,
+        "end": 94
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/front/details.html",
+        "start": 251,
+        "end": 310
+      },
+      {
+        "path": "templates/docs/apiv1.md",
+        "start": 1301,
+        "end": 1360
+      },
+      {
+        "path": "templates/docs/apiv2.md",
+        "start": 1351,
+        "end": 1410
+      },
+      {
+        "path": "templates/docs/api.md",
+        "start": 51,
+        "end": 110
+      },
+      {
+        "path": "templates/front/checks.html",
+        "start": 51,
+        "end": 110
+      }
+    ],
+    "opened_files": [],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  }
+}

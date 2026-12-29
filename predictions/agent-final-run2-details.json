@@ -1,0 +1,749 @@
+{
+  "T01": {
+    "check_only": [
+      "hc/api/urls.py",
+      "hc/api/views.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The SMTP listener currently only accepts UUID mailbox names, and message processing looks up checks only by code. It must also validate and resolve the ping-key/check-name form."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The model currently constructs only the UUID-based inbound address. If the new address is to be shown/generated as well as accepted, this method needs to provide the project-key/check-slug form or make both addresses available."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The tests establish the current UUID-address flow. Extend them to verify successful acceptance and ping processing for the key/name address, including invalid or unknown aliases as appropriate."
+      },
+      {
+        "file": "templates/docs/email.md",
+        "change_needed": "must_change",
+        "reason": "The documentation describes email pinging and directs users to the displayed address; it should document the new project-key/check-name address format alongside the UUID form."
+      },
+      {
+        "file": "hc/api/urls.py",
+        "change_needed": "check_only",
+        "reason": "This is the existing project ping-key/check-slug HTTP route pattern that the new email alias should correspond to; SMTP can reuse the same identifying fields, but no route change is implied."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "check_only",
+        "reason": "The slug-based HTTP handler already looks up a check by project ping key and slug. It is relevant as the corresponding web behavior, but need not change for SMTP resolution."
+      },
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "must_change",
+        "reason": "SMTP rejects recipient addresses unless the local part matches the UUID pattern; this needs corresponding acceptance for the new alias."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 90043,
+      "output_tokens": 6014,
+      "model_calls": 14
+    },
+    "seconds": 117.11,
+    "indexing_seconds": 0.0,
+    "model_calls": 14,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:36:19.696771+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "This is new work: inbound email acceptance of a project-key/check-name alias is not expressly promised by the supported behaviors. The supplied count is 2 Application files and the database change is no, so it qualifies for the small change allowance in clause 2.4. The confirmed code impacts are hc/api/management/commands/smtpd.py and hc/api/models.py; tests and documentation are not Application files under 1.3.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/models.py",
+      "hc/api/views.py",
+      "hc/api/urls.py",
+      "hc/api/transports.py",
+      "templates/docs/email.md",
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/tests/test_smtpd.py",
+      "templates/docs/self_hosted_configuration.md",
+      "hc/api/tests/test_admin.py",
+      "hc/api/tests/test_auth.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_bounces.py",
+      "hc/api/tests/test_channel_model.py",
+      "hc/api/tests/test_check_badge.py",
+      "hc/api/tests/test_check_going_down_after.py",
+      "hc/api/tests/test_check_model.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T02": {
+    "check_only": [
+      "hc/front/tests/test_trello_settings.py",
+      "hc/front/views.py",
+      "templates/integrations/trello_settings.html",
+      "hc/api/models.py",
+      "hc/api/transports.py",
+      "hc/api/tests/test_notify_trello.py"
+    ],
+    "reasons": [
+      {
+        "file": "static/js/add_trello.js",
+        "change_needed": "must_change",
+        "reason": "The return fragment is parsed with a word-character-only matcher. If Trello returns a token with characters outside that set, the token is truncated or not captured before loading the settings UI."
+      },
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "The submitted token is restricted to hexadecimal characters, so a valid non-hex token fails form validation and add_trello returns a bad request."
+      },
+      {
+        "file": "hc/front/tests/test_add_trello.py",
+        "change_needed": "must_change",
+        "reason": "Existing tests cover only hexadecimal tokens; add a regression test for the token format confirmed from Trello and keep the invalid-token coverage aligned with the new validator."
+      },
+      {
+        "file": "hc/front/tests/test_trello_settings.py",
+        "change_needed": "check_only",
+        "reason": "This endpoint is called after JavaScript parses the OAuth fragment; existing coverage verifies settings retrieval but does not assert that a realistic Trello token is preserved through the request."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "check_only",
+        "reason": "The settings endpoint forwards the posted token to Trello, and the add view returns HTTP 400 when the form rejects the saved token. Review to ensure the token remains unchanged after updating the parser and validator."
+      },
+      {
+        "file": "templates/integrations/trello_settings.html",
+        "change_needed": "check_only",
+        "reason": "The OAuth token is carried into the save request using a hidden field; verify it safely preserves the token format accepted by Trello."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Trello configuration already models the token and list/board metadata as string values in the channel configuration; this is relevant to token persistence but does not indicate a required schema change."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "check_only",
+        "reason": "The notification transport reads the saved token and submits it to Trello. This confirms that the token must remain intact in saved configuration; notification behavior itself does not appear to need an edit for the connection-flow failure."
+      },
+      {
+        "file": "hc/api/tests/test_notify_trello.py",
+        "change_needed": "check_only",
+        "reason": "Existing notification coverage verifies that the persisted token is passed through to Trello. It is relevant to ensuring token persistence remains intact, but does not test the OAuth connection/save flow."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 134765,
+      "output_tokens": 7436,
+      "model_calls": 17
+    },
+    "seconds": 75.92,
+    "indexing_seconds": 0.0,
+    "model_calls": 17,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:38:16.807855+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The user reports a failure in the Trello connection flow after granting access and requests a fix.",
+    "scope_reason": "The reported failure is in the existing Trello integration flow: users cannot save an integration after authorizing it. Section 3.6 promises that users can add integrations, and correcting this failure is covered as a Defect under 2.1. The supplied evidence points to token parsing and validation rejecting valid Trello tokens; no database change is indicated.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/front/views.py",
+      "static/js/add_trello.js",
+      "templates/integrations/add_trello.html",
+      "templates/integrations/trello_settings.html",
+      "hc/front/tests/test_add_trello.py",
+      "hc/front/tests/test_trello_settings.py",
+      "hc/front/urls.py",
+      "hc/front/forms.py",
+      "hc/lib/curl.py",
+      "hc/front/tests/test_add_apprise.py",
+      "hc/front/tests/test_add_call.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_add_discord.py",
+      "hc/front/tests/test_add_discord_complete.py",
+      "hc/front/tests/test_add_email.py",
+      "hc/front/tests/test_add_gotify.py",
+      "hc/front/tests/test_add_group.py",
+      "hc/api/models.py",
+      "hc/api/transports.py",
+      "hc/api/tests/test_notify_trello.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T03": {
+    "check_only": [
+      "hc/integrations/sms/transport.py",
+      "hc/api/models.py",
+      "hc/api/tests/test_flip_model.py",
+      "hc/front/templatetags/hc_extras.py",
+      "hc/lib/date.py",
+      "hc/integrations/whatsapp/transport.py",
+      "hc/integrations/sms/tests/test_add.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/integrations/sms/templates/sms_message.html",
+        "change_needed": "must_change",
+        "reason": "The recovery branch currently emits only the UP text. Add the formatted flip downtime here."
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_notify.py",
+        "change_needed": "must_change",
+        "reason": "The up-notification test currently verifies only that the body says UP; add a recovery test asserting a formatted downtime is present."
+      },
+      {
+        "file": "hc/integrations/sms/transport.py",
+        "change_needed": "check_only",
+        "reason": "The transport already renders the SMS template and passes flip, so it supplies the model value the template needs. No change appears necessary."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "check_only",
+        "reason": "Flip already calculates the down interval for recovery flips; this existing property supplies the requested duration."
+      },
+      {
+        "file": "hc/api/tests/test_flip_model.py",
+        "change_needed": "check_only",
+        "reason": "Existing tests exercise Flip.down_duration, the calculation underlying the SMS addition."
+      },
+      {
+        "file": "hc/front/templatetags/hc_extras.py",
+        "change_needed": "check_only",
+        "reason": "The existing template filter formats a timedelta in sentence form and can be reused; no formatter change appears necessary."
+      },
+      {
+        "file": "hc/lib/date.py",
+        "change_needed": "check_only",
+        "reason": "The existing sentence formatter supplies human-readable duration text for the recovery message."
+      },
+      {
+        "file": "hc/integrations/whatsapp/transport.py",
+        "change_needed": "check_only",
+        "reason": "WhatsApp renders the SMS template for its SMS-limit fallback, and already supplies the flip. The shared template change will flow through this existing call without requiring a transport edit."
+      },
+      {
+        "file": "hc/integrations/sms/tests/test_add.py",
+        "change_needed": "check_only",
+        "reason": "These tests cover adding/configuring SMS channels and do not exercise message content, so no edit appears necessary."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 135788,
+      "output_tokens": 6159,
+      "model_calls": 18
+    },
+    "seconds": 75.93,
+    "indexing_seconds": 0.0,
+    "model_calls": 18,
+    "tool_calls": 39,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:39:32.734516+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add the downtime duration to the recovery text message.",
+    "scope_reason": "Adding downtime to recovery SMS changes message content for an existing integration, which is otherwise new work under 4.1. It qualifies for the small change allowance: one Application file is affected and no database change is needed. Affected Application file: hc/integrations/sms/templates/sms_message.html. The test file does not count as an Application file under 1.3.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/integrations/sms/templates/sms_message.html",
+      "hc/integrations/sms/transport.py",
+      "hc/integrations/sms/tests/test_notify.py",
+      "hc/integrations/slack/transport.py",
+      "hc/api/models.py",
+      "hc/lib/date.py",
+      "hc/integrations/ntfy/templates/ntfy_message.html",
+      "hc/integrations/ntfy/tests/test_notify.py",
+      "hc/integrations/whatsapp/transport.py",
+      "hc/integrations/whatsapp/tests/test_notify.py",
+      "hc/lib/tests/test_date.py",
+      "hc/integrations/sms/tests/test_add.py",
+      "hc/integrations/sms/tests/test_edit.py",
+      "hc/integrations/signal/tests/test_notify.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T04": {
+    "check_only": [
+      "hc/front/validators.py",
+      "hc/api/tests/test_check_model.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "The API's Spec validator currently only accepts five-part cron syntax, and the shared update path always labels a supplied schedule as cron. Accepting systemd calendar syntax must validate it with the existing OnCalendar parser and set the appropriate check kind so runtime scheduling uses the right parser."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The model already calculates next pings for oncalendar checks, but its API serialization only emits schedule and timezone for cron checks. To support API-created calendar schedules consistently, response serialization needs to include them for oncalendar checks too."
+      },
+      {
+        "file": "hc/api/tests/test_create_check.py",
+        "change_needed": "must_change",
+        "reason": "The API test suite currently verifies valid cron schedules and rejection of invalid cron syntax. Add a systemd calendar-format API creation/update case that checks the accepted response and saved check kind/schedule."
+      },
+      {
+        "file": "hc/front/validators.py",
+        "change_needed": "check_only",
+        "reason": "This existing website validator uses OnCalendar to validate the calendar syntax and calculate a next occurrence; it is relevant as the behavior to match but likely does not need modification for an API-only change."
+      },
+      {
+        "file": "hc/api/tests/test_check_model.py",
+        "change_needed": "check_only",
+        "reason": "The model already has an OnCalendar scheduling branch; check the existing model tests and extend coverage if needed to verify that API-accepted calendar schedules calculate next pings correctly."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "A validated API schedule is unconditionally saved as a cron check; this must distinguish calendar schedules or they will be evaluated with CronSim rather than the already-supported OnCalendar runtime path."
+      },
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The current serialization omits schedule and timezone for oncalendar checks even though those values are needed to represent the newly supported API schedule."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 113500,
+      "output_tokens": 4911,
+      "model_calls": 15
+    },
+    "seconds": 56.18,
+    "indexing_seconds": 0.0,
+    "model_calls": 15,
+    "tool_calls": 42,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:40:48.679452+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request asks to change API schedule validation to accept systemd calendar-format schedules, matching the website.",
+    "scope_reason": "Supporting systemd calendar schedules through the API is new work not expressly included in section 3, but it meets the small change allowance: the stated application-file count is 2 and no database change is needed. The required API validation, saving, and serialization changes are consistent with that scope.",
+    "close_call": "true",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/views.py",
+      "hc/api/forms.py",
+      "hc/front/forms.py",
+      "hc/api/tests/test_create_check.py",
+      "hc/front/validators.py",
+      "hc/api/models.py",
+      "hc/front/tests/test_update_timeout.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/views.py",
+      "hc/api/tests/test_admin.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_bounces.py",
+      "hc/api/tests/test_channel_model.py",
+      "hc/api/tests/test_check_going_down_after.py",
+      "hc/api/tests/test_check_model.py",
+      "hc/api/tests/test_delete_check.py",
+      "hc/api/tests/test_flip_model.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T05": {
+    "check_only": [
+      "hc/api/management/commands/smtpd.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "Email pings retain the full original message as bytes, so the alert path can derive its subject without a schema change. A model/helper-level subject accessor or formatter may need to be added."
+      },
+      {
+        "file": "templates/emails/alert-body-text.html",
+        "change_needed": "must_change",
+        "reason": "This is an alert message template and needs to show the last email's subject when available."
+      },
+      {
+        "file": "templates/emails/alert-body-html.html",
+        "change_needed": "must_change",
+        "reason": "This is the HTML counterpart to the plain-text alert and needs to show the subject as well."
+      },
+      {
+        "file": "hc/api/management/commands/smtpd.py",
+        "change_needed": "check_only",
+        "reason": "The SMTP handler forwards the complete raw email to the check ping path; this appears sufficient input for subject extraction, so likely no ingestion change is needed."
+      },
+      {
+        "file": "hc/api/tests/test_smtpd.py",
+        "change_needed": "must_change",
+        "reason": "The SMTP tests already construct messages with a Subject header. Extend coverage if subject extraction from received email bytes is implemented here or through the ping model."
+      },
+      {
+        "file": "hc/api/tests/test_notify_email.py",
+        "change_needed": "must_change",
+        "reason": "This test module exercises email notification output using ping body content; add an assertion that the most recent email subject is included in the alert message."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 111941,
+      "output_tokens": 6002,
+      "model_calls": 15
+    },
+    "seconds": 67.19,
+    "indexing_seconds": 0.0,
+    "model_calls": 15,
+    "tool_calls": 37,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:41:44.857853+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "",
+    "scope_reason": "Adding the email subject to alert content is a requested content/layout change beyond the existing promise in 3.4 to include the last ping's content as text. It falls under 4.1 and 4.2. The stated change affects 3 application files and has no database change, so it does not qualify for the 2-file allowance in 2.4; under 2.3 it requires an approved change request.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/management/commands/sendalerts.py",
+      "hc/api/models.py",
+      "hc/api/tests/test_smtpd.py",
+      "templates/emails/alert-body-text.html",
+      "templates/emails/alert-body-html.html",
+      "hc/api/tests/test_admin.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_bounces.py",
+      "hc/api/tests/test_channel_model.py",
+      "hc/api/tests/test_check_badge.py",
+      "hc/api/tests/test_check_going_down_after.py",
+      "hc/api/tests/test_check_model.py",
+      "hc/api/tests/test_create_check.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T06": {
+    "check_only": [
+      "README.md",
+      "hc/front/tests/test_add_call.py"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "The shared phone form currently requires and normalizes a phone number, and serializes it as the configured value. It must accept usernames as an alternative while retaining current phone behavior."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The Signal form uses PhoneUpDownForm for both creating and editing channels, and populates the form from channel.phone.value. The flow must handle and preserve the chosen phone-or-username destination."
+      },
+      {
+        "file": "templates/integrations/signal_form.html",
+        "change_needed": "must_change",
+        "reason": "The form explicitly labels the destination as a phone number and instructs users to enter a country-coded number. The UI needs to support a username as an alternative and verification should work for it."
+      },
+      {
+        "file": "hc/front/tests/test_add_signal.py",
+        "change_needed": "must_change",
+        "reason": "Creation tests post a phone field and assert the parsed channel phone value. Add coverage for username input and its saved destination."
+      },
+      {
+        "file": "hc/front/tests/test_edit_signal.py",
+        "change_needed": "must_change",
+        "reason": "Edit tests exercise phone-only submission and reload behavior; they should cover editing to and preserving a Signal username destination."
+      },
+      {
+        "file": "hc/front/tests/test_verify_signal_number.py",
+        "change_needed": "must_change",
+        "reason": "The verification endpoint tests only submit a phone field and include phone-format validation. Username verification needs coverage, alongside retaining the existing phone tests."
+      },
+      {
+        "file": "hc/api/tests/test_notify_signal.py",
+        "change_needed": "must_change",
+        "reason": "This test asserts the alert recipient is the configured phone number. Add equivalent coverage showing a username is sent unchanged as the recipient."
+      },
+      {
+        "file": "README.md",
+        "change_needed": "check_only",
+        "reason": "The existing Signal integration section documents setup but does not explain username recipients. Consider documenting supported destination formats once the user-facing behavior is implemented."
+      },
+      {
+        "file": "static/js/signal_form.js",
+        "change_needed": "must_change",
+        "reason": "The verification request sends the destination under the phone-only parameter. If username verification is supported by the form flow, the frontend request must submit the chosen destination in the compatible way."
+      },
+      {
+        "file": "hc/front/tests/test_add_call.py",
+        "change_needed": "check_only",
+        "reason": "This is another phone destination integration and its existing validation/normalization coverage can catch unintended effects if the common phone form is changed. It likely needs no edit if the username alternative is scoped to Signal."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 89409,
+      "output_tokens": 4963,
+      "model_calls": 14
+    },
+    "seconds": 66.72,
+    "indexing_seconds": 0.0,
+    "model_calls": 14,
+    "tool_calls": 43,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:42:52.056525+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to add support for sending Signal alerts to a username, in addition to a phone number.",
+    "scope_reason": "Adding Signal username recipients changes the existing integration’s supported destination behavior, which is excluded as new integration functionality under 4.1; the form change is also a screen change under 4.2. The request affects 4 Application files, exceeding the no-more-than-2-file limit in 2.4, despite no database change. It is therefore new work requiring an approved change request under 2.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/transports.py",
+      "hc/api/tests/test_notify_signal.py",
+      "hc/front/views.py",
+      "hc/front/tests/test_add_signal.py",
+      "hc/front/tests/test_edit_signal.py",
+      "hc/front/tests/test_verify_signal_number.py",
+      "templates/front/channel_description.html",
+      "README.md",
+      "hc/front/forms.py",
+      "hc/api/models.py",
+      "templates/integrations/signal_form.html",
+      "static/js/signal_form.js",
+      "hc/front/tests/test_add_apprise.py",
+      "hc/front/tests/test_add_call.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_add_discord.py",
+      "hc/front/tests/test_add_discord_complete.py",
+      "hc/front/tests/test_add_email.py",
+      "hc/front/tests/test_add_gotify.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T07": {
+    "check_only": [
+      "templates/front/channel_description.html"
+    ],
+    "reasons": [
+      {
+        "file": "hc/api/models.py",
+        "change_needed": "must_change",
+        "reason": "The current config shape has only repository and installation ID; labels need a config field for the transport to read."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The save view currently stores only repo and installation ID from setup; it must validate and persist the selected labels."
+      },
+      {
+        "file": "templates/integrations/add_github_form.html",
+        "change_needed": "must_change",
+        "reason": "This form currently offers only a repository selector; label selection must be shown during setup."
+      },
+      {
+        "file": "hc/api/transports.py",
+        "change_needed": "must_change",
+        "reason": "The issue payload currently includes title and body only; it must send the saved labels with each new issue."
+      },
+      {
+        "file": "hc/front/tests/test_add_github_save.py",
+        "change_needed": "must_change",
+        "reason": "The existing save test checks repo and installation ID, but not selected label persistence."
+      },
+      {
+        "file": "hc/api/tests/test_notify_github.py",
+        "change_needed": "must_change",
+        "reason": "The test covers title and body of the GitHub issue but does not assert labels are included."
+      },
+      {
+        "file": "hc/front/tests/test_add_github_select.py",
+        "change_needed": "must_change",
+        "reason": "Change from check_only to must_change: this test exercises the setup selection page and verifies the rendered form/repository; it should also assert that the new label-selection control is available."
+      },
+      {
+        "file": "templates/front/channel_description.html",
+        "change_needed": "check_only",
+        "reason": "This shows the configured GitHub repository in integration listings. It is related configuration display, but the request only requires applying labels to created issues; no label display is evidently required."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 77123,
+      "output_tokens": 3914,
+      "model_calls": 13
+    },
+    "seconds": 95.1,
+    "indexing_seconds": 0.0,
+    "model_calls": 13,
+    "tool_calls": 38,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:43:58.784036+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "Add a setup option to select GitHub labels that are automatically applied to every issue created by alerts.",
+    "scope_reason": "Selecting and applying labels adds a new setting and message content to the existing GitHub integration, which is excluded under 4.1. It is not covered by the small change allowance in 2.4 because the supplied application file count is 4, above the limit of 2. No database change is reported. A change request approved by the Customer is required under 2.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/api/models.py",
+      "hc/api/transports.py",
+      "templates/integrations/add_github_form.html",
+      "templates/integrations/add_github.html",
+      "hc/front/views.py",
+      "hc/front/tests/test_add_github_save.py",
+      "hc/api/tests/test_notify_github.py",
+      "hc/lib/github.py",
+      "hc/front/tests/test_add_github_select.py",
+      "hc/front/tests/test_add_github.py",
+      "hc/front/urls.py",
+      "templates/front/channel_description.html",
+      "hc/front/tests/test_add_apprise.py",
+      "hc/front/tests/test_add_call.py",
+      "hc/front/tests/test_add_check.py",
+      "hc/front/tests/test_add_discord.py",
+      "hc/front/tests/test_add_discord_complete.py",
+      "hc/front/tests/test_add_email.py",
+      "hc/front/tests/test_add_gotify.py",
+      "hc/front/tests/test_add_group.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  },
+  "T08": {
+    "check_only": [
+      "hc/api/tests/test_get_badges.py",
+      "templates/docs/api.md",
+      "static/js/badges.js"
+    ],
+    "reasons": [
+      {
+        "file": "hc/front/forms.py",
+        "change_needed": "must_change",
+        "reason": "Badge generator POST values are validated here; it must accept the new single-check target and its selected check identifier."
+      },
+      {
+        "file": "hc/front/views.py",
+        "change_needed": "must_change",
+        "reason": "The view currently chooses either wildcard or tag, and only supplies sorted tags to the screen. It needs to supply project checks, select one check and generate the check-scoped URL/label."
+      },
+      {
+        "file": "templates/front/badges.html",
+        "change_needed": "must_change",
+        "reason": "The screen currently offers only project-wide or tag selection; add a single-check selection control."
+      },
+      {
+        "file": "hc/lib/badges.py",
+        "change_needed": "must_change",
+        "reason": "URL generation and signatures currently sign a tag string, with the all-project wildcard as the only special case. A check-specific scope needs a non-ambiguous signed identity and a URL representation."
+      },
+      {
+        "file": "hc/api/urls.py",
+        "change_needed": "must_change",
+        "reason": "Current route parsing exposes a tag parameter (or wildcard) to the endpoint; check-specific URLs need a route parameter/identifier representation that can be decoded safely."
+      },
+      {
+        "file": "hc/api/views.py",
+        "change_needed": "must_change",
+        "reason": "Badge rendering currently verifies the tag signature and aggregates all project checks matching that tag; it must resolve and aggregate exactly one check for a check-scoped badge. The badge listing currently lists wildcard and tags only."
+      },
+      {
+        "file": "hc/api/tests/test_badge.py",
+        "change_needed": "must_change",
+        "reason": "Existing tests exercise tag-scoped signatures and aggregation only; add coverage that a single-check badge reports only its selected check, across supported output behavior as appropriate."
+      },
+      {
+        "file": "hc/front/tests/test_badges.py",
+        "change_needed": "must_change",
+        "reason": "Existing tests cover project/tag previews and formats; add check selection, preview URL/label, and project ownership validation tests."
+      },
+      {
+        "file": "hc/api/tests/test_get_badges.py",
+        "change_needed": "check_only",
+        "reason": "The API currently verifies tag listings only; confirm whether single-check URLs should be returned by the badges API and test the chosen behavior."
+      },
+      {
+        "file": "templates/docs/badges.md",
+        "change_needed": "must_change",
+        "reason": "The current guidance instructs users to assign a unique tag to get one-check status; revise it to describe the direct single-check badge creation flow."
+      },
+      {
+        "file": "templates/docs/api.md",
+        "change_needed": "check_only",
+        "reason": "The API docs say the returned map is for each project tag and wildcard; update only if the badges API is changed to include single-check entries."
+      },
+      {
+        "file": "hc/lib/tests/test_badges.py",
+        "change_needed": "must_change",
+        "reason": "The current unit test module exercises SVG and width helpers; add URL/signature helper tests if the shared badge URL helper is extended."
+      },
+      {
+        "file": "static/js/badges.js",
+        "change_needed": "check_only",
+        "reason": "The existing preview JavaScript refreshes on select changes, so a check dropdown can reuse this behavior without a likely edit."
+      }
+    ],
+    "tokens": {
+      "input_tokens": 84560,
+      "output_tokens": 5688,
+      "model_calls": 14
+    },
+    "seconds": 61.89,
+    "indexing_seconds": 0.0,
+    "model_calls": 14,
+    "tool_calls": 39,
+    "errors": [],
+    "missing_files": 0,
+    "model": "openai/gpt-6-luna",
+    "start_time": "2026-12-29T05:45:33.883206+00:00",
+    "triage_kind": "defect_or_change",
+    "triage_assumed": "The request is to add support for creating status badges scoped to a single check, in addition to existing project- or tag-level badges.",
+    "scope_reason": "Single-check badges are a new capability not listed as included in section 3, and the requested generator control changes a screen, which section 4.2 excludes. The supplied impact list identifies six application files that must change, exceeding clause 2.4's maximum of two, despite no database change. Therefore the allowance does not apply and this requires an approved change request under clause 2.3.",
+    "close_call": "false",
+    "tries": 1,
+    "rag_pieces": [],
+    "opened_files": [
+      "hc/front/tests/test_badges.py",
+      "hc/api/views.py",
+      "hc/lib/badges.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_get_badges.py",
+      "hc/api/urls.py",
+      "hc/front/views.py",
+      "templates/front/badges.html",
+      "templates/front/badges_preview.html",
+      "templates/docs/badges.md",
+      "static/js/badges.js",
+      "hc/lib/tests/test_badges.py",
+      "hc/lib/tests/test_curl.py",
+      "hc/lib/tests/test_date.py",
+      "hc/lib/tests/test_emails.py",
+      "hc/lib/tests/test_html.py",
+      "hc/lib/tests/test_s3.py",
+      "hc/lib/tests/test_signing.py"
+    ],
+    "database_change": "no",
+    "contract_step": "old",
+    "contract_parts": []
+  }
+}

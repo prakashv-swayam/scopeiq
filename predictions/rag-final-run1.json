@@ -1,0 +1,141 @@
+{
+  "T01": {
+    "files": [
+      "hc/api/management/commands/smtpd.py",
+      "hc/api/tests/test_smtpd.py",
+      "templates/docs/email.md",
+      "templates/docs/self_hosted_configuration.md",
+      "templates/docs/self_hosted_docker.md",
+      "README.md"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.3",
+      "3.2",
+      "2.4",
+      "1.3"
+    ],
+    "assumptions": [
+      "A2"
+    ]
+  },
+  "T02": {
+    "files": [
+      "hc/front/views.py",
+      "hc/front/tests/test_trello_settings.py"
+    ],
+    "verdict": "defect",
+    "clauses": [
+      "3.6"
+    ],
+    "assumptions": []
+  },
+  "T03": {
+    "files": [
+      "hc/integrations/sms/templates/sms_message.html",
+      "hc/integrations/sms/tests/test_notify.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "3.3",
+      "4.1",
+      "1.3"
+    ],
+    "assumptions": []
+  },
+  "T04": {
+    "files": [
+      "hc/api/views.py",
+      "hc/api/tests/test_create_check.py",
+      "templates/docs/api.md",
+      "templates/docs/apiv1.md",
+      "templates/docs/apiv2.md"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "T05": {
+    "files": [
+      "templates/emails/alert-body-html.html",
+      "templates/emails/alert-body-text.html",
+      "hc/api/tests/test_notify_email.py"
+    ],
+    "verdict": "in_scope",
+    "clauses": [
+      "2.4",
+      "4.1",
+      "4.2",
+      "3.4",
+      "1.3"
+    ],
+    "assumptions": []
+  },
+  "T06": {
+    "files": [
+      "hc/api/transports.py",
+      "hc/api/models.py",
+      "hc/front/forms.py",
+      "hc/front/views.py",
+      "templates/integrations/signal_form.html",
+      "static/js/signal_form.js",
+      "hc/front/tests/test_add_signal.py",
+      "hc/front/tests/test_edit_signal.py",
+      "hc/front/tests/test_verify_signal_number.py",
+      "hc/api/tests/test_notify_signal.py",
+      "README.md"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.1",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "T07": {
+    "files": [
+      "hc/front/views.py",
+      "templates/integrations/add_github_form.html",
+      "hc/api/transports.py",
+      "hc/api/tests/test_notify_github.py",
+      "hc/front/tests/test_add_github_save.py"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.1",
+      "2.4"
+    ],
+    "assumptions": []
+  },
+  "T08": {
+    "files": [
+      "hc/lib/badges.py",
+      "hc/api/views.py",
+      "hc/api/urls.py",
+      "hc/front/forms.py",
+      "hc/front/views.py",
+      "templates/front/badges.html",
+      "static/js/badges.js",
+      "hc/front/tests/test_badges.py",
+      "hc/api/tests/test_badge.py",
+      "hc/api/tests/test_get_badges.py",
+      "templates/docs/badges.md",
+      "templates/docs/apiv1.md",
+      "templates/docs/apiv2.md",
+      "templates/docs/api.md"
+    ],
+    "verdict": "new_work",
+    "clauses": [
+      "2.3",
+      "4.2",
+      "2.4"
+    ],
+    "assumptions": []
+  }
+}

@@ -59,7 +59,7 @@ from app_backend import (
 ACCENT = "#1D5FBF"
 PAGES = ["How it works", "Investigate", "How reliable is the agent?"]
 RELIABLE_INTRO = (
-    "This page shows how well the agent did in a test. It is not about any customer request. "
+    "This page shows how well the agent did in three tests. It is not about any customer request. "
     "To read the result of a request, click its card in the left panel. Any card works, waiting or completed."
 )
 
@@ -252,6 +252,10 @@ def _inject_style() -> None:
         .result-table th small {{ color: #D3DFEE; font-weight: 400; }}
         .result-table td {{ padding: 0.45rem 0.6rem; border-top: 1px solid #E3EAE7; color: #1B2421; }}
         .result-table td.best {{ background: #DDF3E8; font-weight: 700; }}
+        [data-testid="stMainBlockContainer"]:has(div.st-key-how_page) {{ max-width: 100%; }}
+        div.st-key-how_page {{ max-width: 1250px; margin: 0 auto; align-items: center; text-align: center; }}
+        div.st-key-how_page p {{ text-align: center !important; }}
+        div.st-key-how_page div.st-key-start_investigate_btn {{ display: flex; justify-content: center; }}
         .svg-wrap {{ width: 100%; margin-bottom: 1rem; }}
         textarea:disabled {{ color: #1B2421 !important; -webkit-text-fill-color: #1B2421 !important; opacity: 1 !important; }}
         .svg-wrap svg {{ width: 100%; height: auto; }}
@@ -259,11 +263,14 @@ def _inject_style() -> None:
         div[data-testid="stButton"] button {{ border-radius: 12px; }}
         .approve-main button, .green-main button {{ background: {ACCENT} !important; color: white !important; }}
         div.st-key-approve_decision button,
-        div.st-key-start_investigate_btn button,
         div.st-key-investigate_btn button {{
             background: {ACCENT} !important; color: #FFFFFF !important;
             border: 1px solid {ACCENT} !important;
         }}
+        div.st-key-start_investigate_btn button {{
+            background: #FFFFFF !important; color: {ACCENT} !important; border: 1.5px solid {ACCENT} !important;
+        }}
+        div.st-key-start_investigate_btn button:hover {{ background: #E4EFFC !important; }}
         div.st-key-reject_decision button {{
             background: #FFFFFF !important; color: #B42318 !important;
             border: 2px solid #B42318 !important;
@@ -387,7 +394,8 @@ def _run_button_label(row: dict[str, Any], with_state: bool = False) -> str:
     second = f"{row.get('request_id') or ''} · {card_when(str(row.get('when') or ''))}"
     if with_state and row.get("status_label"):
         second = f"{second} · {row.get('status_label')}"
-    return f"**{title}**  \n{second}"
+    lines = [f"**{title}**", str(row.get("summary") or ""), second]
+    return "  \n".join(line for line in lines if line)
 
 
 def _left_panel() -> None:
@@ -1188,17 +1196,11 @@ def _so_what(text: str) -> None:
     )
 
 
-def _followup_section(followup: dict[str, Any]) -> None:
-    if not followup:
-        return
-    _section(
-        "5. What did we try next?",
-        "In the main test the agent missed files that the simple search had found. So we built a new version that starts "
-        "from the search results, and tested it on 8 new requests, 3 times each. None of them is hard.",
-    )
-    head = "".join(f"<th>{escape_html(name)}</th>" for name in followup.get("columns") or [])
+def _test_table(block: dict[str, Any]) -> None:
+    """One table from the results file, with the best value of each row in green, and what it means for the user."""
+    head = "".join(f"<th>{escape_html(name)}</th>" for name in block.get("columns") or [])
     body = ""
-    for row in followup.get("rows") or []:
+    for row in block.get("rows") or []:
         best = row.get("best") or []
         cells = "".join(
             f"<td{' class=best' if i in best else ''}>{escape_html(value)}</td>"
@@ -1209,7 +1211,18 @@ def _followup_section(followup: dict[str, Any]) -> None:
         f"<table class='result-table'><thead><tr><th>Measure</th>{head}</tr></thead><tbody>{body}</tbody></table>",
         unsafe_allow_html=True,
     )
-    _finding_cards(list(followup.get("messages") or []))
+    _finding_cards(list(block.get("messages") or []))
+
+
+def _next_versions_section(followup: dict[str, Any], final: dict[str, Any]) -> None:
+    _section(
+        "5. What did we try next?",
+        "We built two new versions of the agent and tested each one on 8 new requests, 3 times each.",
+    )
+    st.markdown("**The guided agent** starts from the search results. None of these 8 requests is hard.")
+    _test_table(followup)
+    st.markdown("**The improved agent** also double-checks the contract answer. 3 of these 8 requests are hard.")
+    _test_table(final)
 
 
 def _results_tab() -> None:
@@ -1218,31 +1231,31 @@ def _results_tab() -> None:
     except Exception as exc:
         _show_error(exc)
         return
-    agent = (data.get("versions") or {}).get("agent") or {}
+    overall = data.get("overall") or {}
+    main = overall.get("numbers") or {}
     names = data.get("version_names") or {}
     tables = ["<table" + part for part in results_tables_html(data).split("<table")[1:]]
     st.markdown(f'<div class="guide-box"><p>{escape_html(RELIABLE_INTRO)}</p></div>', unsafe_allow_html=True)
 
     _section("1. How did we test it?", "Where the numbers on this page come from.")
     st.markdown(
-        '<p class="read-line">We took 12 changes that the developers of a real product made in the past, so we know '
+        '<p class="read-line">We took 28 changes that the developers of a real product made in the past, so we know '
         "exactly which files they changed. We gave the agent only the customer request and the code as it was before the "
         "change, and compared its answer with what the developers really did. We ran each request 3 times. "
-        "It is a small test.</p>",
+        "These are three small tests: 12 requests, and then twice 8 new ones.</p>",
         unsafe_allow_html=True,
     )
 
-    _section("2. How often is the agent right?", "Three numbers to remember, from all 3 runs together.")
-    found = round(float(agent.get("found_percent") or 0) / 10)
+    _section("2. How often is the agent right?", "Three numbers to remember, from all three tests together.")
     numbers = [
-        (f"{found} of 10", "files found", "Of 10 files that really had to change, it found about this many."),
+        (f"{main.get('found_of_10')} of 10", "files found", "Of 10 files that really had to change, it found about this many."),
         (
-            str(agent.get("false_alarms_per_request")),
+            str(main.get("wrong_per_request")),
             "wrong files per request",
             "Files it listed that did not have to change.",
         ),
         (
-            f"{agent.get('verdicts_right')} of {agent.get('verdicts_total')}",
+            str(main.get("verdicts")),
             "contract answers right",
             "Covered, new work or defect. This includes 6 answers for 2 special requests used while building the agent.",
         ),
@@ -1262,26 +1275,28 @@ def _results_tab() -> None:
     )
     for col, key in zip(st.columns(3), ("llm", "rag", "agent")):
         block = names.get(key) or {}
-        used = " <span class='area-label'>used in this app</span>" if key == "agent" else f" <small>({key})</small>"
+        used = " <span class='area-label'>used in this app</span>" if key == "agent" else ""
         col.markdown(
             '<div class="version-card">'
-            f"<strong>{escape_html(block.get('name') or key)}</strong>{used}"
+            f"<strong>{escape_html(block.get('card_name') or block.get('name') or key)}</strong>{used}"
             f"<p>{escape_html(block.get('explain') or '')}</p></div>",
             unsafe_allow_html=True,
         )
-    st.markdown(tables[0], unsafe_allow_html=True)
-    _finding_cards(list(data.get("overall_messages") or []))
+    _test_table(overall)
+    with st.expander("The first test with all three versions, also LLM only (12 requests)"):
+        st.markdown(tables[0], unsafe_allow_html=True)
+        _finding_cards(list(data.get("overall_messages") or []))
 
     _section(
         "4. Where is it strong, and where is it weak?",
-        "One row per request. The numbers are files found on average, so compare them with the column Files needed.",
+        "The 12 requests of the first test, one row each. The numbers are files found on average, so compare them with the column Files needed.",
     )
     st.markdown(tables[1], unsafe_allow_html=True)
     _finding_cards(list(data.get("per_request_messages") or []))
     with st.expander("Numbers from the 3 single runs"):
         st.markdown(tables[2], unsafe_allow_html=True)
 
-    _followup_section(data.get("followup") or {})
+    _next_versions_section(data.get("followup") or {}, data.get("final") or {})
 
     _section("6. So how should you use the agent?", "Keep this list in mind when you decide on a request.")
     st.markdown(
@@ -1298,25 +1313,26 @@ def _results_tab() -> None:
 
 
 def _how_tab() -> None:
-    st.write(
-        "This app reads a customer request, checks what it would touch in the code and whether the contract covers it, and leaves the decision to you."
-    )
-    try:
-        svg = how_it_works_svg()
-        st.markdown(f'<div class="svg-wrap">{svg}</div>', unsafe_allow_html=True)
-    except Exception as exc:
-        _show_error(exc)
-    st.button(
-        "Investigate a customer request",
-        key="start_investigate_btn",
-        type="primary",
-        on_click=_new_request,
-    )
-    st.markdown(
-        '<p class="demo-note">The requests in this demo are real past changes of Healthchecks, '
-        "an open-source product. The contract and the customer are invented.</p>",
-        unsafe_allow_html=True,
-    )
+    with st.container(key="how_page"):
+        st.write(
+            "This app reads a customer request, checks what it would touch in the code and whether the contract covers it, and leaves the decision to you."
+        )
+        try:
+            svg = how_it_works_svg()
+            st.markdown(f'<div class="svg-wrap">{svg}</div>', unsafe_allow_html=True)
+        except Exception as exc:
+            _show_error(exc)
+        st.button(
+            "Get started: Investigate a customer request →",
+            key="start_investigate_btn",
+            type="secondary",
+            on_click=_new_request,
+        )
+        st.markdown(
+            '<p class="demo-note">The requests in this demo are real past changes of Healthchecks, '
+            "an open-source product. The contract and the customer are invented.</p>",
+            unsafe_allow_html=True,
+        )
 
 
 def main() -> None:

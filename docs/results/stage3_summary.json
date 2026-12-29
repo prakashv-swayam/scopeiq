@@ -367,25 +367,26 @@
   },
   "version_names": {
     "llm": {
-      "name": "AI only",
-      "explain": "The AI sees the request and the list of file names. It never opens a file."
+      "name": "LLM only",
+      "explain": "The model sees the request, the README and the list of file names. It never opens a file."
     },
     "rag": {
-      "name": "Search + AI",
-      "explain": "One automatic search picks 20 pieces of code. The AI answers once from them (rag)."
+      "name": "LLM + search (RAG)",
+      "explain": "One automatic search picks the 20 pieces of code that fit the request best. The model answers once from them."
     },
     "agent": {
       "name": "Agent",
-      "explain": "The AI decides what to search and open, step by step, and a reviewer step checks its work."
+      "card_name": "Agent (LLM + tools)",
+      "explain": "The model decides what to search and open, step by step, and a reviewer step checks its work."
     }
   },
   "overall_messages": [
     {
-      "finding": "Search + AI found the most files: 70% against 59% for the agent, with about a quarter of the tokens.",
+      "finding": "LLM + search found the most files: 70% against 59% for the agent, with about a quarter of the tokens.",
       "so_what": "If you only need a quick list of files, a simple search is enough."
     },
     {
-      "finding": "The agent added the fewest wrong files (0.8 per request) and got 40 of 42 contract verdicts right, against 38 for Search + AI.",
+      "finding": "The agent added the fewest wrong files (0.8 per request) and got 40 of 42 contract verdicts right, against 38 for LLM + search.",
       "so_what": "The agent is the better choice for the contract decision, but its lead is small."
     },
     {
@@ -395,7 +396,7 @@
   ],
   "per_request_messages": [
     {
-      "finding": "On 4 of the 5 hard requests, the agent found more files than Search + AI.",
+      "finding": "On 4 of the 5 hard requests, the agent found more files than LLM + search.",
       "so_what": "Following the code step by step pays off when a change touches many places."
     },
     {
@@ -413,9 +414,9 @@
     "runs_per_version": 3,
     "requests": "8 new past changes of the same product, 2 easy and 6 medium",
     "columns": [
-      "Search + AI",
+      "LLM + search (RAG)",
       "Agent (used in this app)",
-      "New: agent starts from the search"
+      "Guided agent: starts from the search"
     ],
     "rows": [
       {
@@ -499,12 +500,203 @@
     ],
     "messages": [
       {
-        "finding": "The new version forgot the fewest files, but it also listed more wrong ones than the agent in this app.",
-        "so_what": "This app still uses the first agent. The new version needs a bigger test first."
+        "finding": "The guided agent forgot the fewest files, but it also listed more wrong ones than the agent in this app.",
+        "so_what": "It looked promising, but one small test is not a proof. So we built on it and tested again."
+      }
+    ]
+  },
+  "overall": {
+    "title": "All three tests together",
+    "requests": "28 past changes of the same product, plus 2 special requests for the contract answers, tokens and seconds",
+    "runs_per_version": 3,
+    "numbers": {
+      "found_of_10": 7,
+      "wrong_per_request": "1.1",
+      "verdicts": "83 of 90"
+    },
+    "columns": [
+      "LLM + search (RAG)",
+      "Agent (used in this app)"
+    ],
+    "rows": [
+      {
+        "measure": "Real files found",
+        "values": [
+          "71%",
+          "73%"
+        ],
+        "best": [
+          1
+        ]
       },
       {
-        "finding": "This time the agent found more files than the simple search. In the main test it was the other way round.",
-        "so_what": "Do not trust one small test. Over all 20 requests the two find about the same: 73% for the search and 71% for the agent."
+        "measure": "Predictions that were right",
+        "values": [
+          "73%",
+          "80%"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Balance of the two rows above (F1, 1 is perfect)",
+        "values": [
+          "0.72",
+          "0.76"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Wrong extra files per request",
+        "values": [
+          "1.6",
+          "1.1"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Contract verdicts right",
+        "values": [
+          "83 of 90",
+          "83 of 90"
+        ],
+        "best": []
+      },
+      {
+        "measure": "Tokens per request",
+        "values": [
+          "28,637",
+          "104,514"
+        ],
+        "best": [
+          0
+        ]
+      },
+      {
+        "measure": "Seconds per request",
+        "values": [
+          "21",
+          "67"
+        ],
+        "best": [
+          0
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "finding": "The agent lists fewer wrong files: 1.1 per request, against 1.6 for LLM + search. It finds about as many of the real ones.",
+        "so_what": "A developer has less to check, and every file comes with a line from the code as proof."
+      },
+      {
+        "finding": "Both gave 83 of 90 right contract answers.",
+        "so_what": "Read the contract section behind the answer before you decide. About 1 answer in 13 was wrong."
+      },
+      {
+        "finding": "The agent uses between 3 and 4 times the tokens and takes about a minute.",
+        "so_what": "If you only need a quick list of files, a simple search is enough."
+      }
+    ]
+  },
+  "final": {
+    "title": "Final test, 29 Dec 2026",
+    "code_version": "tag final-freeze",
+    "runs_per_version": 3,
+    "requests": "8 new past changes of the same product, 2 easy, 3 medium and 3 hard",
+    "columns": [
+      "LLM + search (RAG)",
+      "Agent (used in this app)",
+      "Improved agent: search and double check"
+    ],
+    "rows": [
+      {
+        "measure": "Real files found",
+        "values": [
+          "67%",
+          "79%",
+          "72%"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Predictions that were right",
+        "values": [
+          "55%",
+          "75%",
+          "56%"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Balance of the two rows above (F1, 1 is perfect)",
+        "values": [
+          "0.60",
+          "0.77",
+          "0.63"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Wrong extra files per request",
+        "values": [
+          "2.8",
+          "1.8",
+          "2.9"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Contract verdicts right",
+        "values": [
+          "22 of 24",
+          "21 of 24",
+          "22 of 24"
+        ],
+        "best": [
+          0,
+          2
+        ]
+      },
+      {
+        "measure": "Tokens per request",
+        "values": [
+          "28,974",
+          "116,121",
+          "167,236"
+        ],
+        "best": [
+          0
+        ]
+      },
+      {
+        "measure": "Seconds per request",
+        "values": [
+          "26",
+          "81",
+          "104"
+        ],
+        "best": [
+          0
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "finding": "The improved agent lost. It trusted the search too much and kept most of its wrong files.",
+        "so_what": "This app keeps the first version of the agent. It won this test."
       }
     ]
   }

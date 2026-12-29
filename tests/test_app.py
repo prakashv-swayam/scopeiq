@@ -490,11 +490,12 @@ def test_results_show_every_finding_and_so_what() -> None:
     for item in list(data.get("overall_messages") or []) + list(data.get("per_request_messages") or []):
         assert item["finding"] in text
         assert item["so_what"] in text
-    followup = data["followup"]
-    for item in followup["messages"]:
-        assert item["finding"] in text and item["so_what"] in text
-    for row in followup["rows"]:
-        assert row["measure"] in text and len(row["values"]) == len(followup["columns"]) == 3
+    for name, columns in (("overall", 2), ("followup", 3), ("final", 3)):
+        block = data[name]
+        for item in block["messages"]:
+            assert item["finding"] in text and item["so_what"] in text
+        for row in block["rows"]:
+            assert row["measure"] in text and len(row["values"]) == len(block["columns"]) == columns
     headings = [
         "1. How did we test it?",
         "2. How often is the agent right?",
@@ -506,8 +507,8 @@ def test_results_show_every_finding_and_so_what() -> None:
     positions = [text.find(heading) for heading in headings]
     assert all(pos >= 0 for pos in positions) and positions == sorted(positions)
     assert "Any card works, waiting or completed." in text
-    assert "It is a small test." in text
-    assert "6 of 10" in text and "40 of 42" in text
+    assert "three small tests" in text
+    assert "7 of 10" in text and "83 of 90" in text and "40 of 42" in text
 
 
 def _open_investigate(thread_id: str) -> AppTest:
@@ -1240,3 +1241,13 @@ def test_warning_when_new_work_names_an_included_clause() -> None:
     row = {"request": "Refuse long tags", "state": {"scope": {"verdict": "new_work", "clauses": ["2.3", "3.1"]}}}
     assert "one question" in suggested_next_step(row, hits=[])[0]
     assert app_backend.point_to_confirm(row["state"]["scope"])["yes"].startswith("Covered")
+
+
+def test_card_shows_the_answer_in_a_few_words() -> None:
+    impacts = [{"file": "a.py", "change_needed": "must_change"}, {"file": "b.py", "change_needed": "check_only"}]
+    approve = {"kind": "approve"}
+    line = app_backend.card_summary
+    assert line({"scope": {"verdict": "new_work", "clauses": ["4.2"]}, "impacts": impacts}, approve) == "New work · 1 file"
+    assert line({"scope": {"verdict": "new_work", "clauses": ["3.1"]}, "impacts": impacts}, approve) == "New work · 1 point to confirm"
+    assert line({"scope": {}}, approve) == "No answer, please read"
+    assert line({"scope": {"verdict": "new_work"}}, {"kind": "clarify"}) == "" and line({}, None) == ""
