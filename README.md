@@ -1,6 +1,8 @@
 # Scope*IQ*: the agentic change impact investigator
 
-ScopeIQ helps a delivery manager decide on a customer change request. The agent searches the code, checks the contract and writes a draft change request, with proof from the code for every file. A person must approve the draft before a GitHub issue is created.
+ScopeIQ helps a delivery manager decide on a customer change request. The agent searches the code, checks the contract and writes a draft change request: is it covered, a defect or new work, and which files would change? A person must approve the draft before a GitHub issue is created.
+
+**What makes it different.** ScopeIQ does not judge a request by its words alone. It connects the contract with the real code, because one missed file can turn "covered" into "new work". And it does not trust the AI blindly: plain code checks that every file and every quote is real, counts the files for the contract limit and brings back earlier rejections. If the answer is a close call, the app warns the manager.
 
 ![The first page of ScopeIQ, with the steps from the request to the decision](docs/images/how-it-works.png)
 
