@@ -407,5 +407,105 @@
       "so_what": "If the result looks odd, run it again before you decide."
     }
   ],
-  "next_step": "Next version: start the agent from the search results, so that it gets the strength of both."
+  "followup": {
+    "title": "Follow-up test, 28 Dec 2026",
+    "code_version": "tag followup-freeze",
+    "runs_per_version": 3,
+    "requests": "8 new past changes of the same product, 2 easy and 6 medium",
+    "columns": [
+      "Search + AI",
+      "Agent (used in this app)",
+      "New: agent starts from the search"
+    ],
+    "rows": [
+      {
+        "measure": "Real files found",
+        "values": [
+          "77%",
+          "88%",
+          "94%"
+        ],
+        "best": [
+          2
+        ]
+      },
+      {
+        "measure": "Predictions that were right",
+        "values": [
+          "77%",
+          "86%",
+          "80%"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Balance of the two rows above (F1, 1 is perfect)",
+        "values": [
+          "0.77",
+          "0.87",
+          "0.87"
+        ],
+        "best": [
+          1,
+          2
+        ]
+      },
+      {
+        "measure": "Wrong extra files per request",
+        "values": [
+          "1.2",
+          "0.8",
+          "1.1"
+        ],
+        "best": [
+          1
+        ]
+      },
+      {
+        "measure": "Contract verdicts right",
+        "values": [
+          "23 of 24",
+          "22 of 24",
+          "24 of 24"
+        ],
+        "best": [
+          2
+        ]
+      },
+      {
+        "measure": "Tokens per request",
+        "values": [
+          "31,098",
+          "106,305",
+          "151,434"
+        ],
+        "best": [
+          0
+        ]
+      },
+      {
+        "measure": "Seconds per request",
+        "values": [
+          "20",
+          "70",
+          "80"
+        ],
+        "best": [
+          0
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "finding": "The new version forgot the fewest files, but it also listed more wrong ones than the agent in this app.",
+        "so_what": "This app still uses the first agent. The new version needs a bigger test first."
+      },
+      {
+        "finding": "This time the agent found more files than the simple search. In the main test it was the other way round.",
+        "so_what": "Do not trust one small test. Over all 20 requests the two find about the same: 73% for the search and 71% for the agent."
+      }
+    ]
+  }
 }

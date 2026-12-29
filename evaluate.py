@@ -46,6 +46,7 @@ from investigator.graph import (
 from investigator.llm import RunMeter, invoke_structured
 from investigator.run_one import model_error_message
 from investigator.schemas import CriticReview, ImpactReport, ScopeResult, TriageResult
+from investigator.contract import contract_step, judge_contract
 from investigator.scope import (
     apply_scope_rules,
     count_application_files,
@@ -338,6 +339,16 @@ def run_scope(
 ) -> dict[str, Any]:
     count = count_application_files(impacts)
     contract = load_contract()
+    if contract_step() == "new":
+        return judge_contract(
+            lambda schema, messages: invoke_structured(model, schema, messages, meter=meter),
+            request,
+            assumed,
+            impacts,
+            database_change,
+            database_change_reason,
+            contract,
+        )
     raw = invoke_structured(
         model,
         ScopeResult,
@@ -794,6 +805,9 @@ def evaluate_one(
         **extra_base,
         "scope_reason": str(scope.get("reason") or ""),
         "close_call": str(scope.get("close_call") or "false"),
+        "database_change": db_change,
+        "contract_step": str(scope.get("contract_step") or "old"),
+        "contract_parts": list(scope.get("parts") or []),
         "indexing_seconds": indexing_seconds,
         "rag_pieces": rag_pieces,
         "opened_files": opened_files,

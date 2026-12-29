@@ -32,6 +32,7 @@ from investigator.schemas import (
     SearchPhrases,
     TriageResult,
 )
+from investigator.contract import contract_step, judge_contract
 from investigator.scope import (
     CLOSE_CALL_TEXT,
     apply_scope_rules,
@@ -385,6 +386,23 @@ def build_graph(
         count = count_application_files(list(state.get("impacts") or []))
         contract = load_contract()
         try:
+            if contract_step() == "new":
+                judged = judge_contract(
+                    _structured,
+                    str(state.get("request") or ""),
+                    str(state.get("assumed") or ""),
+                    list(state.get("impacts") or []),
+                    str(state.get("database_change") or "unsure"),
+                    str(state.get("database_change_reason") or ""),
+                    contract,
+                )
+                return {
+                    "scope": judged,
+                    "application_file_count": str(count),
+                    "close_call": judged.get("close_call") or "false",
+                    "pause_reason": "",
+                    "trail": [_event("scope", "", f"count={count}", json.dumps(judged, ensure_ascii=False)[:300])],
+                }
             raw = _structured(
                 ScopeResult,
                 [

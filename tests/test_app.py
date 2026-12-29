@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any
 
+import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from streamlit.testing.v1 import AppTest
@@ -111,7 +113,7 @@ def test_app_starts_without_model_call(monkeypatch: Any) -> None:
     app.run()
     assert not app.exception
     text = " ".join(str(item.value) for item in app.title)
-    assert [item.value for item in app.title] == ["ScopeIQ"]
+    assert [item.value for item in app.title] == ["Scope*IQ*"]
     assert any("The agentic change impact investigator." in str(item.value) for item in app.markdown)
 
 
@@ -488,13 +490,18 @@ def test_results_show_every_finding_and_so_what() -> None:
     for item in list(data.get("overall_messages") or []) + list(data.get("per_request_messages") or []):
         assert item["finding"] in text
         assert item["so_what"] in text
-    assert data["next_step"] in text
+    followup = data["followup"]
+    for item in followup["messages"]:
+        assert item["finding"] in text and item["so_what"] in text
+    for row in followup["rows"]:
+        assert row["measure"] in text and len(row["values"]) == len(followup["columns"]) == 3
     headings = [
         "1. How did we test it?",
         "2. How often is the agent right?",
         "3. Is an agent worth it?",
         "4. Where is it strong, and where is it weak?",
-        "5. So how should you use the agent?",
+        "5. What did we try next?",
+        "6. So how should you use the agent?",
     ]
     positions = [text.find(heading) for heading in headings]
     assert all(pos >= 0 for pos in positions) and positions == sorted(positions)
@@ -924,6 +931,11 @@ def test_waiting_for_answer_shows_box_and_send_works(tmp_path: Path, monkeypatch
     assert send
     send[0].click().run()
     assert not app.exception
+    job = app_backend.job_for("T1")
+    assert job is not None
+    job.thread.join(30)
+    app.run()
+    assert not app.exception
     assert not any("Something went wrong" in str(item.value) for item in app.error)
     opened = load_run("T1")
     assert opened
@@ -1114,3 +1126,116 @@ def test_decision_keeps_the_time_of_the_investigation(tmp_path: Path, monkeypatc
     row = load_run(str(paused["thread_id"]))
     assert row and row["seconds"] >= 100.0
     assert row["input_tokens"] >= 5000
+
+
+class _SlowModel(GraphFakeModel):
+    """Waits at the first model reply until the test lets it go on."""
+
+    def _generate(self, messages: list, stop: list[str] | None = None, **kwargs: Any) -> Any:
+        _GO_ON.wait(20)
+        return super()._generate(messages, stop=stop, **kwargs)
+
+
+_GO_ON = threading.Event()
+
+
+def _start_slow_job(tmp_path: Path, monkeypatch: Any, model: Any = None) -> Any:
+    _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    monkeypatch.setattr("app_backend._JOBS", {})
+    _GO_ON.clear()
+    model = model or _SlowModel(structured=_happy_structured(), replies=_evidence_and_report())
+    return app_backend.start_in_background("T1", "Limit the description", "T1", model)
+
+
+def test_other_pages_work_while_the_agent_works(tmp_path: Path, monkeypatch: Any) -> None:
+    job = _start_slow_job(tmp_path, monkeypatch)
+    try:
+        app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+        app.session_state["watched_job"] = job.thread_id
+        app.session_state["open_thread"] = job.thread_id
+        app.session_state["page"] = "Investigate"
+        app.run()
+        assert not app.exception
+        assert "What the agent is doing" in _page_text(app) + " ".join(str(m.value) for m in app.markdown)
+        for page in ("How reliable is the agent?", "How it works"):
+            app.session_state["page"] = page
+            app.run()
+            assert not app.exception
+            assert job.status == "running"
+            assert any(str(e.label) == "Working now (1)" for e in app.sidebar.expander)
+        assert app_backend.list_saved_runs() == []
+    finally:
+        _GO_ON.set()
+        job.thread.join(30)
+    assert job.status == "done"
+    app.run()
+    assert not app.exception
+    assert not any(str(e.label).startswith("Working now") for e in app.sidebar.expander)
+    assert len(_group(app, "Needs your decision").button) == 1
+    assert "The result is ready" in " ".join(str(t.value) for t in app.toast)
+
+
+def test_only_one_investigation_at_a_time(tmp_path: Path, monkeypatch: Any) -> None:
+    job = _start_slow_job(tmp_path, monkeypatch)
+    try:
+        with pytest.raises(RuntimeError, match="still working"):
+            app_backend.start_in_background("T1", "Another request", "T1", GraphFakeModel())
+    finally:
+        _GO_ON.set()
+        job.thread.join(30)
+
+
+def test_stopped_run_is_not_completed_and_can_start_again(tmp_path: Path, monkeypatch: Any) -> None:
+    broken = GraphFakeModel(structured={"TriageResult": _happy_structured()["TriageResult"]}, replies=[])
+
+    def crash(*_a: Any, **_k: Any) -> None:
+        raise KeyboardInterrupt
+
+    _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    _project(snap_root / "T1")
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    monkeypatch.setattr("app_backend._JOBS", {})
+    monkeypatch.setattr(GraphFakeModel, "_generate", crash)
+    with pytest.raises(KeyboardInterrupt):
+        start_run("T1", "Limit the description", "T1", broken)
+    rows = app_backend.list_saved_runs()
+    assert [row["status_label"] for row in rows] == ["Stopped"]
+    assert app_backend.visible_past_runs(rows) == [] and app_backend.older_runs(rows) == []
+    assert app_backend.received_request_state("T1", rows) == "not investigated yet"
+    app = _open_investigate(str(rows[0]["thread_id"]))
+    assert not app.exception
+    assert any(str(b.label) == "Start again" for b in app.button)
+    assert not any(str(b.key) in {"approve_decision", "reject_decision"} for b in app.button)
+
+
+def test_failed_job_shows_its_error(tmp_path: Path, monkeypatch: Any) -> None:
+    _isolate(tmp_path, monkeypatch)
+    monkeypatch.setattr("app_backend._JOBS", {})
+    job = app_backend.start_in_background("T1", "Limit the description", "missing-copy", GraphFakeModel())
+    job.thread.join(20)
+    assert job.status == "failed" and job.error
+    app = _open_investigate(job.thread_id)
+    assert not app.exception
+    assert "could not start" in " ".join(str(m.value) for m in app.markdown)
+
+
+def test_two_added_requests_for_one_version_both_wait_for_a_decision() -> None:
+    def row(thread: str, request: str, request_id: str = "typed-P1") -> dict[str, Any]:
+        return {"thread_id": thread, "request_id": request_id, "request": request, "status": "paused", "pause": {"kind": "approve"}}
+
+    rows = [row("c", "Limit tags"), row("b", "Limit names"), row("a", "limit  names")]
+    assert [r["thread_id"] for r in app_backend.visible_decision_runs(rows)] == ["c", "b"]
+    assert [r["thread_id"] for r in app_backend.older_runs(rows)] == ["a"]
+
+
+def test_warning_when_new_work_names_an_included_clause() -> None:
+    check = app_backend.included_but_new_work
+    assert check({"verdict": "new_work", "clauses": ["2.3", "3.1", "2.4"]}) == "3.1"
+    assert check({"verdict": "in_scope", "clauses": ["3.1"]}) == ""
+    assert check({"verdict": "new_work", "clauses": ["3.5", "4.1"]}) == ""
+    row = {"request": "Refuse long tags", "state": {"scope": {"verdict": "new_work", "clauses": ["2.3", "3.1"]}}}
+    assert "The answer may be wrong" in suggested_next_step(row, hits=[])[0]

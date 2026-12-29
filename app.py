@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import os
+import time
 import traceback
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
 from app_backend import (
+    ONE_AT_A_TIME,
+    answer_in_background,
+    job_for,
+    running_job,
     application_count,
     assumption_texts,
     cache_stamp,
@@ -22,6 +28,7 @@ from app_backend import (
     format_int,
     friendly_error,
     how_it_works_svg,
+    included_but_new_work,
     list_saved_runs,
     load_results_summary,
     load_run,
@@ -40,7 +47,8 @@ from app_backend import (
     short_title,
     similar_past_decisions,
     split_open_questions,
-    start_run,
+    start_in_background,
+    stopped_runs,
     suggested_next_step,
     verdict_words,
     visible_answer_runs,
@@ -48,7 +56,7 @@ from app_backend import (
     visible_past_runs,
 )
 
-ACCENT = "#0F6E56"
+ACCENT = "#1D5FBF"
 PAGES = ["How it works", "Investigate", "How reliable is the agent?"]
 RELIABLE_INTRO = (
     "This page shows how well the agent did in a test. It is not about any customer request. "
@@ -62,21 +70,21 @@ def _inject_style() -> None:
         <style>
         header[data-testid="stHeader"] {{ display: none; }}
         [data-testid="stMainBlockContainer"], .block-container {{
-            padding-top: 0.2rem; padding-bottom: 2rem; padding-left: 3rem; padding-right: 1.5rem;
+            padding-top: 0; padding-bottom: 2rem; padding-left: 3rem; padding-right: 1.5rem;
             max-width: 1250px; margin-left: 0; margin-right: auto;
         }}
         section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{ padding-top: 0.4rem; }}
         section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{ height: 1.6rem; min-height: 0; padding: 0; }}
         section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {{ color: #D5E6E0 !important; opacity: 1 !important; }}
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {{ color: #D3DFEE !important; opacity: 1 !important; }}
         section[data-testid="stSidebar"] [data-testid="stElementContainer"],
         section[data-testid="stSidebar"] [data-testid="stButton"] {{ width: 100% !important; }}
         section[data-testid="stSidebar"] [data-testid="stButton"] button {{
             width: 100% !important; display: flex !important; justify-content: flex-start !important;
             text-align: left !important; padding: 0.5rem 0.75rem !important;
-            background: #0A4A3E; color: #F4F7F6; border: 1px solid #1F5A4C; border-radius: 12px;
+            background: #14325C; color: #F4F7F6; border: 1px solid #2A4A78; border-radius: 12px;
         }}
-        section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {{ border-color: #9FE1CB; }}
+        section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {{ border-color: #A9CDF7; }}
         section[data-testid="stSidebar"] [data-testid="stButton"] button > div,
         section[data-testid="stSidebar"] [data-testid="stButton"] button span,
         section[data-testid="stSidebar"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {{
@@ -88,11 +96,11 @@ def _inject_style() -> None:
         }}
         section[data-testid="stSidebar"] [data-testid="stButton"] button p strong {{ font-size: 0.92rem; }}
         section[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] {{
-            background: #E1F5EE !important; border: 1px solid #E1F5EE !important;
-            border-left: 6px solid #1D9E75 !important;
+            background: #E4EFFC !important; border: 1px solid #E4EFFC !important;
+            border-left: 6px solid #5AA2F5 !important;
         }}
         section[data-testid="stSidebar"] [data-testid="stButton"] button[data-testid="stBaseButton-primary"] * {{
-            color: #04342C !important; background: transparent !important;
+            color: #0B1F3A !important; background: transparent !important;
         }}
         section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
             border: none !important; background: transparent !important;
@@ -107,26 +115,39 @@ def _inject_style() -> None:
         }}
         section[data-testid="stSidebar"] [data-testid="stExpanderDetails"] {{ padding: 0 0 0.6rem 0 !important; }}
         section[data-testid="stSidebar"] .st-key-investigate_customer_btn button {{
-            background: #1D9E75 !important; border: 1px solid #1D9E75 !important; justify-content: center !important;
+            background: #5AA2F5 !important; border: 1px solid #5AA2F5 !important; justify-content: center !important;
         }}
         section[data-testid="stSidebar"] .st-key-investigate_customer_btn button p {{
-            color: #04211B !important; font-weight: 700; font-size: 0.95rem !important; text-align: center !important;
+            color: #06172E !important; font-weight: 700; font-size: 0.95rem !important; text-align: center !important;
         }}
         [data-testid="stLayoutWrapper"]:has(> .st-key-app_header) {{
-            position: sticky; top: 0; z-index: 1000; background: #F6F8F7;
-            border-bottom: 1px solid #D5DDD9; padding: 0.9rem 0 0.8rem 0;
-            box-shadow: 0 0.6rem 0.6rem -0.6rem rgba(4, 52, 44, 0.18);
+            position: sticky; top: 0; z-index: 1000; background: #14325C;
+            padding: 1.3rem 0 0.9rem 0;
+            box-shadow: 0 0 0 100vmax #14325C, 0 -40px 0 100vmax #14325C;
+            clip-path: inset(-40px -100vmax 0 -100vmax);
         }}
+        .st-key-app_header h1, .st-key-app_header h1 * {{ color: #FFFFFF !important; }}
+        .st-key-app_header [data-testid="stButtonGroup"] button {{
+            background: transparent !important; border-color: #4C6C99 !important;
+        }}
+        .st-key-app_header [data-testid="stButtonGroup"] button * {{ color: #E4EFFC !important; }}
+        .st-key-app_header [data-testid="stButtonGroup"] button:hover {{ background: #2A4A78 !important; }}
+        .st-key-app_header [data-testid="stButtonGroup"] button[aria-checked="true"] {{ background: #E4EFFC !important; }}
+        .st-key-app_header [data-testid="stButtonGroup"] button[aria-checked="true"] * {{ color: #0B1F3A !important; }}
         .st-key-app_header {{ gap: 0.45rem !important; }}
-        .st-key-app_header h1 {{ font-size: 1.75rem !important; padding: 0 !important; line-height: 1.2; }}
+        .st-key-app_header h1 {{ font-size: 2.5rem !important; letter-spacing: -0.01em; padding: 0 !important; line-height: 1.2; }}
         .st-key-app_header [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
-        .app-line {{ color: #4B5A55; margin: 0 !important; font-size: 0.95rem; }}
+        .app-line {{ color: #CFDDEF; margin: 0 !important; font-size: 0.95rem; }}
+        .card, .metric-card, .file-card, .version-card, .finding-card, .run-head, .step-card, .quote-box,
+        .st-key-approve_card, .st-key-reject_card, .st-key-exist_card {{
+            box-shadow: 0 1px 2px rgba(11, 31, 58, 0.08), 0 6px 18px rgba(11, 31, 58, 0.07);
+        }}
         .card, .metric-card, .file-card, .version-card, .finding-card {{
-            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            background: #FFFFFF; border: 1px solid #E4E9F1; border-radius: 12px;
             padding: 0.9rem 1rem; margin-bottom: 0.7rem; height: 100%;
         }}
         .run-head {{
-            background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
+            background: #FFFFFF; border: 1px solid #E4E9F1; border-radius: 12px;
             padding: 0.55rem 0.9rem; margin-bottom: 0.55rem;
             display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
         }}
@@ -139,6 +160,7 @@ def _inject_style() -> None:
         .state-pill.answer {{ background: #FFF4D6; color: #6B4E00; }}
         .state-pill.approval {{ background: #FDE8D0; color: #8A3B00; }}
         .state-pill.done {{ background: #DDF3E8; color: #0F6E56; }}
+        .state-pill.working {{ background: #E4EFFC; color: #0B1F3A; }}
         .state-pill.reject {{ background: #F8D7DA; color: #B42318; }}
         .step-card {{
             background: #FFFFFF; border: 1px solid #D5DDD9; border-radius: 12px;
@@ -149,7 +171,7 @@ def _inject_style() -> None:
             background: #FFFFFF; border: 1px solid #C5D0CB !important; border-radius: 12px;
         }}
         .st-key-approve_card h4, .st-key-reject_card h4 {{ margin: 0; padding: 0; }}
-        .st-key-approve_card {{ border-top: 4px solid #0F6E56 !important; }}
+        .st-key-approve_card {{ border-top: 4px solid #1D5FBF !important; }}
         .st-key-reject_card {{ border-top: 4px solid #B42318 !important; }}
         .quote-head {{ margin: 0.7rem 0 0.25rem 0; font-weight: 700; }}
         .demo-note {{ color: #5C6B66; font-size: 0.85rem; margin-top: 1.2rem; }}
@@ -175,7 +197,7 @@ def _inject_style() -> None:
         }}
         .metric-card {{ text-align: center; }}
         .metric-card.tall {{ min-height: 9.2rem; }}
-        .finding {{ color: #0F6E56; font-weight: 700; margin-bottom: 0.3rem !important; }}
+        .finding {{ color: #1D5FBF; font-weight: 700; margin-bottom: 0.3rem !important; }}
         .finding-card p {{ margin: 0; }}
         .metric-card .d {{ color: #5C6B66; font-size: 0.9rem; }}
         .metric-card .n {{ font-size: 1.6rem; font-weight: 700; color: {ACCENT}; }}
@@ -206,7 +228,7 @@ def _inject_style() -> None:
         .section-help {{ color: #5C6B66; margin: 0 0 0.7rem 0; }}
         .clause-decided {{ background: #DDF3E8; font-weight: 700; }}
         .area-label {{
-            display: inline-block; background: #E7F4EF; color: #0F6E56;
+            display: inline-block; background: #E6EFFB; color: #1D5FBF;
             border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.8rem;
         }}
         .step-row {{ display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.6rem 0 1rem 0; }}
@@ -215,7 +237,7 @@ def _inject_style() -> None:
             padding: 0.4rem 0.7rem; color: #1B2421;
         }}
         .step.done {{ background: #DDF3E8; }}
-        .step.current {{ background: #0F6E56; color: #FFFFFF; }}
+        .step.current {{ background: #1D5FBF; color: #FFFFFF; }}
         .trail-fail {{
             background: #FFF4D6; border-left: 4px solid #D9A441; padding: 0.35rem 0.6rem;
             border-radius: 8px; margin: 0.2rem 0;
@@ -225,14 +247,15 @@ def _inject_style() -> None:
             border: 1px solid #D5DDD9; border-radius: 12px; overflow: hidden; margin-bottom: 1rem;
         }}
         .result-table th {{
-            background: #04342C; color: #FFFFFF; text-align: left; padding: 0.55rem 0.6rem;
+            background: #0B1F3A; color: #FFFFFF; text-align: left; padding: 0.55rem 0.6rem;
         }}
-        .result-table th small {{ color: #D5E6E0; font-weight: 400; }}
+        .result-table th small {{ color: #D3DFEE; font-weight: 400; }}
         .result-table td {{ padding: 0.45rem 0.6rem; border-top: 1px solid #E3EAE7; color: #1B2421; }}
         .result-table td.best {{ background: #DDF3E8; font-weight: 700; }}
         .svg-wrap {{ width: 100%; margin-bottom: 1rem; }}
         textarea:disabled {{ color: #1B2421 !important; -webkit-text-fill-color: #1B2421 !important; opacity: 1 !important; }}
         .svg-wrap svg {{ width: 100%; height: auto; }}
+        .svg-wrap svg rect[height="92"] {{ filter: drop-shadow(0 2px 4px rgba(11, 31, 58, 0.14)); }}
         div[data-testid="stButton"] button {{ border-radius: 12px; }}
         .approve-main button, .green-main button {{ background: {ACCENT} !important; color: white !important; }}
         div.st-key-approve_decision button,
@@ -260,7 +283,7 @@ def _inject_style() -> None:
         div[data-testid="stButtonGroup"] button[kind="primary"],
         div.st-key-page button[aria-checked="true"],
         div.st-key-page button[aria-pressed="true"] {{
-            background: #0F6E56 !important; color: #FFFFFF !important;
+            background: #1D5FBF !important; color: #FFFFFF !important;
         }}
         div[data-testid="stSegmentedControl"] button[aria-checked="true"] *,
         div[data-testid="stSegmentedControl"] button[aria-pressed="true"] *,
@@ -378,6 +401,11 @@ def _left_panel() -> None:
     )
     st.sidebar.caption("Start here when a customer sends something new.")
 
+    job = running_job()
+    if job:
+        with st.sidebar.expander("Working now (1)", expanded=True):
+            st.caption("The agent is investigating this request. You can visit other pages.")
+            _working_card(job.thread_id)
     answers = visible_answer_runs(rows)
     if answers:
         _run_group(
@@ -392,6 +420,11 @@ def _left_panel() -> None:
         True,
         "Nothing needs a decision.",
     )
+    stopped = stopped_runs(rows)
+    if stopped:
+        _run_group(
+            "Stopped", "These investigations did not finish. Open one to start it again.", stopped, "stop", open_thread, True
+        )
     _run_group(
         "Completed requests",
         "Approved, rejected or answered. Kept for reference.",
@@ -444,7 +477,7 @@ def _run_group(
 
 def _header() -> str:
     with st.container(key="app_header"):
-        st.title("ScopeIQ", anchor=False)
+        st.title("Scope*IQ*", anchor=False)
         st.markdown(
             '<p class="app-line"><strong>The agentic change impact investigator.</strong> See what a customer request would change, whether the contract covers it, '
             "and approve the draft.</p>",
@@ -466,32 +499,114 @@ def _live_start() -> None:
     pending = st.session_state.pop("pending_start", None)
     if not pending:
         return
-    st.subheader("How the agent got here")
-    trail_box = st.empty()
-    steps: list[dict[str, str]] = []
-
-    def on_event(step: dict[str, str]) -> None:
-        steps.append(step)
-        trail_box.markdown(_trail_html(steps), unsafe_allow_html=True)
-
     try:
-        result = start_run(
+        job = start_in_background(
             pending["request_id"],
             pending["request"],
             pending["snapshot"],
             _model(),
             simulate_failure=bool(pending.get("simulate")),
             issue_fn=_issue_fn(),
-            on_event=on_event,
         )
-        st.session_state["open_thread"] = result.get("thread_id")
-        st.session_state["last_live"] = result
-        st.session_state["action_lock"] = False
-        st.session_state["show_form"] = False
-        _refresh_lists()
-        st.rerun()
     except Exception as exc:
-        _show_error(exc)
+        st.session_state["start_error"] = friendly_error(exc)
+        return
+    _watch(job)
+    st.rerun()
+
+
+def _watch(job: Any) -> None:
+    """Remember the investigation that this browser started, and open its page."""
+    st.session_state["watched_job"] = job.thread_id
+    st.session_state["open_thread"] = job.thread_id
+    st.session_state["action_lock"] = False
+    st.session_state["show_form"] = False
+    _refresh_lists()
+
+
+def _finish_watched_job() -> None:
+    """Runs on every page: tell the user once when the investigation is over."""
+    job = job_for(st.session_state.get("watched_job"))
+    if job is None or job.status == "running":
+        return
+    st.session_state["watched_job"] = None
+    _refresh_lists()
+    if job.status == "failed":
+        st.toast(f"The investigation stopped: {job.title}", icon="⚠️", duration="infinite")
+        return
+    st.session_state["last_live"] = job.result
+    on_its_page = (
+        st.session_state.get("page") == "Investigate" and st.session_state.get("open_thread") == job.thread_id
+    )
+    if not on_its_page:
+        st.toast(f"The result is ready: {job.title.rstrip('.')}. Open it in the left panel.", icon="✅", duration="infinite")
+
+
+def _working_text(job: Any) -> str:
+    seconds = int(time.time() - job.started)
+    clock = f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
+    return f"Working for {clock} · {len(job.steps)} steps"
+
+
+@st.fragment(run_every=2)
+def _working_card(thread_id: str) -> None:
+    job = job_for(thread_id)
+    if job is None or job.status != "running":
+        st.rerun()
+    page_open = st.session_state.get("page") == "Investigate" and st.session_state.get("open_thread") == thread_id
+    if st.button(
+        f"**{job.title}**  \n{job.request_id} · {_working_text(job)}",
+        key=f"card-job-{thread_id}",
+        type="primary" if page_open else "secondary",
+    ):
+        _open_run(thread_id)
+        st.rerun()
+
+
+@st.fragment(run_every=1.5)
+def _live_steps(thread_id: str) -> None:
+    job = job_for(thread_id)
+    if job is None or job.status != "running":
+        st.rerun()
+    st.caption(_working_text(job))
+    st.markdown(_trail_html(list(job.steps)) if job.steps else "<p>Reading the request…</p>", unsafe_allow_html=True)
+
+
+def _show_working(job: Any) -> None:
+    _show_header_block(
+        {
+            "title": job.title,
+            "request": job.request,
+            "request_id": job.request_id,
+            "status_label": "Working",
+            "when": "",
+        }
+    )
+    st.markdown(
+        '<div class="guide-box"><p class="guide-title">What you need to do here</p>'
+        "<p>Nothing right now. The agent usually needs 1 to 2 minutes, and the result opens here by itself.</p>"
+        "<p>You can visit other pages while it works. Just keep the app running.</p></div>",
+        unsafe_allow_html=True,
+    )
+    _section("What the agent is doing", "Every search and every file it opens, as it happens.")
+    _live_steps(job.thread_id)
+
+
+def _start_again_box(row: dict[str, Any]) -> None:
+    job = job_for(str(row.get("thread_id")))
+    if job is not None and job.error:
+        _show_error(job.error)
+    busy = running_job() is not None
+    if busy:
+        st.caption(ONE_AT_A_TIME)
+    if st.button("Start again", type="primary", disabled=busy, key="start_again"):
+        st.session_state["pending_start"] = {
+            "request_id": row.get("request_id"),
+            "request": row.get("request"),
+            "snapshot": Path(str((row.get("state") or {}).get("project_dir") or "")).name,
+            "simulate": False,
+        }
+        st.rerun()
 
 
 def _trail_html(steps: list[dict[str, str]]) -> str:
@@ -519,14 +634,16 @@ def _state_pill_class(status: str) -> str:
         return "answer"
     if status == "Waiting for approval":
         return "approval"
-    if status == "Rejected":
+    if status in {"Rejected", "Stopped"}:
         return "reject"
+    if status == "Working":
+        return "working"
     return "done"
 
 
 def _show_header_block(row: dict[str, Any]) -> None:
     title = escape_html(row.get("title") or short_title(str(row.get("request") or ""), str(row.get("request_id") or "")))
-    meta = escape_html(f"{row.get('request_id') or ''} · {card_when(str(row.get('when') or ''))}")
+    meta = escape_html(" · ".join(x for x in (str(row.get("request_id") or ""), card_when(str(row.get("when") or ""))) if x))
     status = str(row.get("status_label") or "")
     request = escape_html(row.get("request") or "")
     st.markdown(
@@ -570,6 +687,28 @@ def _show_result(row: dict[str, Any]) -> None:
     if str(scope.get("close_call") or state.get("close_call") or "") == "true":
         st.markdown(
             '<div class="warn-box"><strong>Close call.</strong> This sits on the small-change limit. Confirm the file list before treating it as covered.</div>',
+            unsafe_allow_html=True,
+        )
+    parts = list(scope.get("parts") or [])
+    if len(parts) > 1:
+        words_for = {"included": "Covered", "allowance": "Covered as a small change", "defect": "Defect", "new_work": "New work"}
+        lines = "".join(
+            f"<li>{escape_html(part.get('part'))}: <strong>{escape_html(words_for.get(str(part.get('result')), ''))}</strong>"
+            + (f" (see {escape_html(part.get('clause'))})" if part.get("clause") else "")
+            + "</li>"
+            for part in parts
+        )
+        note = " If one part is new work, the whole request needs the customer's approval." if words == "New work" else ""
+        st.markdown(
+            f'<div class="card"><strong>This request has {len(parts)} parts.</strong>{note}<ol class="use-list">{lines}</ol></div>',
+            unsafe_allow_html=True,
+        )
+    clause = included_but_new_work(scope)
+    if clause:
+        st.markdown(
+            f'<div class="warn-box"><strong>Check this answer.</strong> The agent says New work, but it also names '
+            f"{escape_html(clause)}, which lists work that the contract includes. Included work is covered, however many files "
+            f"it needs. Read {escape_html(clause)} in section 2 before you decide.</div>",
             unsafe_allow_html=True,
         )
     hits = similar_past_decisions(str(row.get("request") or ""), row)
@@ -723,17 +862,12 @@ def _clarify_box(row: dict[str, Any]) -> None:
             st.error("Please type an answer first.")
             return
         try:
-            result = resume_run(
-                str(row["thread_id"]),
-                {"action": "answer", "text": str(answer).strip(), "reason": ""},
-                _model(),
-                issue_fn=_issue_fn(),
-            )
-            st.session_state["last_live"] = result
-            _refresh_lists()
-            st.rerun()
+            job = answer_in_background(row, str(answer).strip(), _model(), issue_fn=_issue_fn())
         except Exception as exc:
             _show_error(exc)
+            return
+        _watch(job)
+        st.rerun()
 
 
 def _approval_box(row: dict[str, Any]) -> None:
@@ -914,12 +1048,15 @@ def _request_form() -> None:
         unsafe_allow_html=True,
     )
     ready = bool(request_text and snapshot and snapshot in snaps)
+    if running_job():
+        ready = False
+        missing = ONE_AT_A_TIME
     if not ready and not missing:
         missing = "Finish step 1 first."
     if missing:
         st.caption(missing)
     clicked = st.button("Start the investigation", disabled=not ready, type="primary", key="investigate_btn")
-    st.caption("Takes about 1 to 2 minutes.")
+    st.caption("Takes about 1 to 2 minutes. You can visit other pages while the agent works.")
     simulate = bool(st.session_state.get("simulate_failure")) if _demo_enabled() else False
     if clicked and ready:
         st.session_state["pending_start"] = {
@@ -934,7 +1071,14 @@ def _request_form() -> None:
 
 def _investigate_tab() -> None:
     _live_start()
+    start_error = st.session_state.pop("start_error", None)
+    if start_error:
+        _show_error(str(start_error))
     thread_id = st.session_state.get("open_thread")
+    job = job_for(thread_id)
+    if job is not None and job.status == "running":
+        _show_working(job)
+        return
     show_form = bool(st.session_state.get("show_form")) or not thread_id
     if show_form and not thread_id:
         _request_form()
@@ -946,6 +1090,10 @@ def _investigate_tab() -> None:
         row = load_run(str(thread_id))
     except Exception as exc:
         _show_error(exc)
+        return
+    if not row and job is not None and job.error:
+        _show_error(job.error)
+        st.write("The investigation could not start. No GitHub issue was created. Please try again.")
         return
     if not row:
         st.write("That run could not be opened.")
@@ -959,6 +1107,11 @@ def _investigate_tab() -> None:
         _clarify_box(row)
         return
     _guidance_box(row)
+    if row.get("status") == "stopped":
+        _start_again_box(row)
+        if state.get("tool_log"):
+            _show_trail(row, live=False)
+        return
     question_only = bool(state.get("answer")) and not state.get("scope")
     if not question_only:
         _show_progress(row)
@@ -1021,6 +1174,30 @@ def _so_what(text: str) -> None:
         f'<div class="so-what"><strong>What this means for you:</strong> {escape_html(text)}</div>',
         unsafe_allow_html=True,
     )
+
+
+def _followup_section(followup: dict[str, Any]) -> None:
+    if not followup:
+        return
+    _section(
+        "5. What did we try next?",
+        "In the main test the agent missed files that the simple search had found. So we built a new version that starts "
+        "from the search results, and tested it on 8 new requests, 3 times each. None of them is hard.",
+    )
+    head = "".join(f"<th>{escape_html(name)}</th>" for name in followup.get("columns") or [])
+    body = ""
+    for row in followup.get("rows") or []:
+        best = row.get("best") or []
+        cells = "".join(
+            f"<td{' class=best' if i in best else ''}>{escape_html(value)}</td>"
+            for i, value in enumerate(row.get("values") or [])
+        )
+        body += f"<tr><td>{escape_html(row.get('measure'))}</td>{cells}</tr>"
+    st.markdown(
+        f"<table class='result-table'><thead><tr><th>Measure</th>{head}</tr></thead><tbody>{body}</tbody></table>",
+        unsafe_allow_html=True,
+    )
+    _finding_cards(list(followup.get("messages") or []))
 
 
 def _results_tab() -> None:
@@ -1092,7 +1269,9 @@ def _results_tab() -> None:
     with st.expander("Numbers from the 3 single runs"):
         st.markdown(tables[2], unsafe_allow_html=True)
 
-    _section("5. So how should you use the agent?", "Keep this list in mind when you decide on a request.")
+    _followup_section(data.get("followup") or {})
+
+    _section("6. So how should you use the agent?", "Keep this list in mind when you decide on a request.")
     st.markdown(
         '<div class="card"><ol class="use-list">'
         "<li><strong>Use it as a first check</strong>, not as the final word. It takes 1 to 2 minutes and shows proof for every file.</li>"
@@ -1101,7 +1280,7 @@ def _results_tab() -> None:
         "<li><strong>Take extra care with a close call or a very short file list.</strong> One missed file can turn "
         "&ldquo;covered&rdquo; into &ldquo;new work&rdquo;.</li>"
         "<li><strong>If a result looks odd, run it again.</strong> The same request can give a different result.</li>"
-        f"</ol><p><small>{escape_html(data.get('next_step') or '')}</small></p></div>",
+        "</ol></div>",
         unsafe_allow_html=True,
     )
 
@@ -1135,6 +1314,7 @@ def main() -> None:
             st.session_state["page"] = "How it works"
         _apply_wanted_page()
         _inject_style()
+        _finish_watched_job()
         _left_panel()
         page = _header()
         if page == "How reliable is the agent?":

@@ -7,7 +7,8 @@ import re
 import sqlite3
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -78,7 +79,11 @@ AREA_REMINDERS = {
 }
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9]+-\d{8}-\d{6}$")
 LIST_SAVED_RUNS_CALLS = 0
+ONE_AT_A_TIME = "The agent is still working on another request. You can start the next one when it is finished."
 _GRAPH_LOCK = threading.Lock()
+_DECISION_LOCK = threading.Lock()
+_JOB_LOCK = threading.Lock()
+_JOBS: dict[str, Job] = {}
 _GRAPH_CONN: sqlite3.Connection | None = None
 _GRAPH_CONN_PATH: str | None = None
 DECISION_LINE = re.compile(
@@ -206,8 +211,21 @@ def clause_texts(numbers: list[str]) -> list[tuple[str, str]]:
     return found
 
 
+def included_but_new_work(scope: dict[str, Any]) -> str:
+    """The clause that speaks against a "New work" answer: rule 2.2 covers work that section 3 lists as included."""
+    if str(scope.get("verdict") or "") != "new_work" or scope.get("parts"):
+        # The new contract check decides each part in plain code, so it cannot mix these rules up.
+        return ""
+    for number, text in clause_texts(list(scope.get("clauses") or [])):
+        if number.startswith("3.") and "Included:" in text:
+            return number
+    return ""
+
+
 def deciding_clause(scope: dict[str, Any], state: dict[str, Any] | None = None) -> str:
     """Return the clause that decided the verdict, or empty if plain code cannot tell."""
+    if scope.get("decided_by"):
+        return str(scope["decided_by"])
     state = state or {}
     verdict = str(scope.get("verdict") or "")
     clauses = [str(item) for item in (scope.get("clauses") or [])]
@@ -286,7 +304,18 @@ def split_open_questions(items: list[str]) -> tuple[list[str], list[str]]:
 
 def _connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    return sqlite3.connect(db_path, check_same_thread=False)
+    # A long timeout, because a background investigation and a decision may both write.
+    return sqlite3.connect(db_path, check_same_thread=False, timeout=30)
+
+
+@contextmanager
+def _own_connection() -> Iterator[sqlite3.Connection]:
+    """Runs get their own connection, so other pages can read saved runs while the agent works."""
+    conn = _connect(graph_db_path())
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def shared_graph_connection() -> sqlite3.Connection:
@@ -312,6 +341,10 @@ def cache_stamp() -> tuple[str, int, int, str, int]:
         except OSError:
             return 0
 
+    job = running_job()
+    if job:
+        # The agent writes all the time, but it only changes its own run, which is not in the list.
+        return (f"working on {job.thread_id}", 0, 0, str(memory_db_path()), mtime(memory_db_path()))
     graph = graph_db_path()
     wal = Path(str(graph) + "-wal")
     memory = memory_db_path()
@@ -384,6 +417,8 @@ def status_label(row: dict[str, Any]) -> str:
     pause = row.get("pause") or {}
     state = row.get("state") or {}
     decision = str((state.get("decision") or {}).get("action") or "")
+    if row.get("status") == "stopped":
+        return "Stopped"
     if pause.get("kind") == "clarify":
         return "Waiting for your answer"
     if pause.get("kind") == "approve":
@@ -413,7 +448,8 @@ def _row_from_graph(graph: Any, thread_id: str, full: bool) -> dict[str, Any] | 
         "run_id": str(values.get("run_id") or thread_id),
         "request": request,
         "title": short_title(request, request_id),
-        "status": "paused" if pause else "finished",
+        # Steps left to do but nobody to wait for: the app was closed or an error ended the run.
+        "status": "paused" if pause else ("stopped" if getattr(snapshot, "next", None) else "finished"),
         "pause": pause,
         "state": values if full else {},
     }
@@ -472,6 +508,9 @@ def list_saved_runs() -> list[dict[str, Any]]:
                 continue
             if row:
                 found.append(row)
+    job = running_job()
+    if job:
+        found = [row for row in found if str(row.get("thread_id")) != job.thread_id]
     found.sort(key=_run_sort_key, reverse=True)
     return found
 
@@ -484,12 +523,21 @@ def past_runs() -> list[dict[str, Any]]:
     return [row for row in list_saved_runs() if row.get("status") != "paused"]
 
 
+def _request_key(row: dict[str, Any]) -> str:
+    """Runs with the same key are runs of the same customer request."""
+    request_id = str(row.get("request_id") or "")
+    if request_id.startswith("typed"):
+        # Requests that the user adds share one id per code version, so the words tell them apart.
+        return f"{request_id}|{' '.join(str(row.get('request') or '').lower().split())}"
+    return str(request_id or row.get("request") or row.get("thread_id"))
+
+
 def newest_and_older(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     newest: list[dict[str, Any]] = []
     older: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
-        key = str(row.get("request_id") or row.get("request") or row.get("thread_id"))
+        key = _request_key(row)
         if key in seen:
             older.append(row)
         else:
@@ -992,17 +1040,18 @@ def start_run(
     simulate_failure: bool = False,
     issue_fn: IssueFn | None = None,
     on_event: EventFn | None = None,
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     project = snapshot_dir(snapshot_id)
     if not project.is_dir():
         raise FileNotFoundError(f"The code snapshot {snapshot_id} was not found.")
-    run_id = make_run_id(request_id)
+    run_id = run_id or make_run_id(request_id)
     thread_id = run_id
     meter = RunMeter()
     started = time.perf_counter()
     trail = LiveTrail()
-    with _GRAPH_LOCK:
-        graph = build_graph(model, SqliteSaver(shared_graph_connection()), issue_fn=issue_fn, meter=meter)
+    with _own_connection() as conn:
+        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
         config = {"configurable": {"thread_id": thread_id}}
         payload_in = {
             "request_id": request_id,
@@ -1040,6 +1089,18 @@ def resume_run(
     reason = str(payload.get("reason") or "").strip()
     if action == "reject" and not reason:
         raise ValueError("Please give a reason before rejecting.")
+    # A decision may create a GitHub issue, so only one at a time. An answer starts a long investigation.
+    with nullcontext() if action == "answer" else _DECISION_LOCK:
+        return _resume_run(thread_id, payload, model, issue_fn, on_event)
+
+
+def _resume_run(
+    thread_id: str,
+    payload: dict[str, str],
+    model: Any,
+    issue_fn: IssueFn | None,
+    on_event: EventFn | None,
+) -> dict[str, Any]:
     current = load_run(thread_id)
     if current is None:
         raise FileNotFoundError("That run could not be found.")
@@ -1049,8 +1110,8 @@ def resume_run(
     meter = RunMeter()
     started = time.perf_counter()
     trail = LiveTrail()
-    with _GRAPH_LOCK:
-        graph = build_graph(model, SqliteSaver(shared_graph_connection()), issue_fn=issue_fn, meter=meter)
+    with _own_connection() as conn:
+        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
         config = {"configurable": {"thread_id": thread_id}}
         for chunk in graph.stream(
             Command(resume=payload),
@@ -1061,6 +1122,78 @@ def resume_run(
             handle_stream_chunk(chunk, trail, on_event)
         request_id = str((current.get("state") or {}).get("request_id") or current.get("request_id") or "")
         return _collect_after_stream(graph, config, meter, started, trail, request_id, thread_id, before)
+
+
+@dataclass
+class Job:
+    """One investigation that runs in the background, so the user can visit other pages."""
+
+    thread_id: str
+    request_id: str
+    request: str
+    steps: list[dict[str, str]] = field(default_factory=list)
+    started: float = field(default_factory=time.time)
+    status: str = "running"
+    result: dict[str, Any] | None = None
+    error: str = ""
+    thread: threading.Thread | None = None
+
+    @property
+    def title(self) -> str:
+        return short_title(self.request, self.request_id)
+
+
+def running_job() -> Job | None:
+    with _JOB_LOCK:
+        return next((job for job in _JOBS.values() if job.status == "running"), None)
+
+
+def job_for(thread_id: str | None) -> Job | None:
+    with _JOB_LOCK:
+        return _JOBS.get(str(thread_id or ""))
+
+
+def _launch(job: Job, work: Callable[[EventFn], dict[str, Any]]) -> Job:
+    def body() -> None:
+        try:
+            job.result = work(job.steps.append)
+            job.status = "done"
+        except Exception as exc:
+            job.error = friendly_error(exc)
+            job.status = "failed"
+
+    with _JOB_LOCK:
+        if any(other.status == "running" for other in _JOBS.values()):
+            raise RuntimeError(ONE_AT_A_TIME)
+        _JOBS[job.thread_id] = job
+        job.thread = threading.Thread(target=body, name=f"investigation-{job.thread_id}", daemon=True)
+        job.thread.start()
+    return job
+
+
+def start_in_background(
+    request_id: str,
+    request: str,
+    snapshot_id: str,
+    model: Any,
+    simulate_failure: bool = False,
+    issue_fn: IssueFn | None = None,
+) -> Job:
+    run_id = make_run_id(request_id)
+    job = Job(thread_id=run_id, request_id=request_id, request=request)
+    return _launch(
+        job,
+        lambda on_event: start_run(
+            request_id, request, snapshot_id, model, simulate_failure, issue_fn, on_event, run_id=run_id
+        ),
+    )
+
+
+def answer_in_background(row: dict[str, Any], answer: str, model: Any, issue_fn: IssueFn | None = None) -> Job:
+    thread_id = str(row["thread_id"])
+    job = Job(thread_id=thread_id, request_id=str(row.get("request_id") or ""), request=str(row.get("request") or ""))
+    payload = {"action": "answer", "text": answer, "reason": ""}
+    return _launch(job, lambda on_event: resume_run(thread_id, payload, model, issue_fn, on_event))
 
 
 def load_results_summary() -> dict[str, Any]:
@@ -1263,6 +1396,8 @@ def need_to_do_text(row: dict[str, Any]) -> str:
         return "Read sections 1 to 4, then decide in section 5. It takes about 2 minutes."
     if label == "Waiting for your answer":
         return "The request is not clear enough. Answer the question below and the agent will continue."
+    if label == "Stopped":
+        return "This investigation stopped before it was finished, so there is no result. No GitHub issue was created. Start it again below."
     if label in {"Approved", "Rejected", "Answered"}:
         return "This one is finished. Nothing to do."
     return ""
@@ -1277,6 +1412,9 @@ def suggested_next_step(row: dict[str, Any], hits: list[dict[str, str]] | None =
     rejected = next((hit for hit in hits if str(hit.get("human") or "") == "reject"), None)
     questions, _reminders = split_open_questions(list(state.get("not_verified") or []))
     verdict = str(scope.get("verdict") or "")
+    clause = included_but_new_work(scope)
+    if clause:
+        return f"Read {clause} in section 2 first. The answer may be wrong.", "The agent names a rule that includes this work."
     if close_call or rejected:
         reasons: list[str] = []
         if close_call:
@@ -1323,7 +1461,9 @@ def newest_thread_ids(rows: list[dict[str, Any]] | None = None) -> set[str]:
     seen: set[str] = set()
     ids: set[str] = set()
     for row in found:
-        key = str(row.get("request_id") or row.get("request") or row.get("thread_id"))
+        if row.get("status") == "stopped":
+            continue
+        key = _request_key(row)
         if key in seen:
             continue
         seen.add(key)
@@ -1333,8 +1473,23 @@ def newest_thread_ids(rows: list[dict[str, Any]] | None = None) -> set[str]:
 
 def older_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     found = rows if rows is not None else list_saved_runs()
-    newest = newest_thread_ids(found)
-    return [row for row in found if str(row.get("thread_id")) not in newest]
+    shown = newest_thread_ids(found) | {str(row.get("thread_id")) for row in stopped_runs(found)}
+    return [row for row in found if str(row.get("thread_id")) not in shown]
+
+
+def stopped_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """The newest run of a request, if it stopped halfway. One that was started again is not listed."""
+    found = rows if rows is not None else list_saved_runs()
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for row in found:
+        key = _request_key(row)
+        if key in seen:
+            continue
+        seen.add(key)
+        if row.get("status") == "stopped":
+            out.append(row)
+    return out
 
 
 def visible_answer_runs(rows: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -1372,11 +1527,14 @@ def runs_for_request(request_id: str, rows: list[dict[str, Any]] | None = None) 
 
 
 def newest_run_for_request(request_id: str, rows: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
-    found = runs_for_request(request_id, rows)
+    found = [row for row in runs_for_request(request_id, rows) if row.get("status") != "stopped"]
     return found[0] if found else None
 
 
 def received_request_state(request_id: str, rows: list[dict[str, Any]] | None = None) -> str:
+    job = running_job()
+    if job and job.request_id == request_id:
+        return "the agent is working on it"
     row = newest_run_for_request(request_id, rows)
     if not row:
         return "not investigated yet"
