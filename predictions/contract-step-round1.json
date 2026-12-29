@@ -1,0 +1,2589 @@
+{
+ "old/CR03-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.10",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "Section 3.10 supports dates in the browser's time zone or the check's time zone, not the user's saved profile time zone. The requested display change is therefore not included. It breaks A3, which assumes dates are formatted by the browser rather than user settings. The request affects 5 Application files, so it does not qualify for the allowance in 2.4, which is limited to no more than 2 files and no database change.",
+  "unknown": "None identified.",
+  "parts": [],
+  "seconds": 4.3,
+  "input_tokens": 1675,
+  "output_tokens": 403,
+  "model_calls": 1
+ },
+ "old/CR02-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.9",
+   "4.3",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Clause 3.9 supports invitations up to the plan limit; removing that limit changes a business rule, which clause 4.3 excludes. The request touches 4 application files and has no database change, so it exceeds clause 2.4's two-file allowance. It is new work under clause 2.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 4.4,
+  "input_tokens": 1641,
+  "output_tokens": 442,
+  "model_calls": 1
+ },
+ "old/CR04-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.5",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Section 3.5 promises that the account owner is told when the monthly SMS or WhatsApp limit is reached; the current owner-only notice matches that promise. Notifying the whole team and adding the unsent alert changes the supported notice and its email content, so this is new work under 2.3. It also breaks A4, which assumes one recipient per account. The small-change allowance in 2.4 does not apply: the stated impact is 4 application files, above the limit of 2, even though no database change is needed.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 4.9,
+  "input_tokens": 1627,
+  "output_tokens": 537,
+  "model_calls": 1
+ },
+ "old/CR06-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.7",
+   "4.2",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Adding a downtime-count sentence changes the content of weekly and monthly report emails, which are specified to use the Baseline layout; changes to report content are excluded. The request affects 3 application files, so it does not qualify for the 2-file small change allowance in clause 2.4. A change request is required before work starts.",
+  "unknown": "None identified.",
+  "parts": [],
+  "seconds": 1.5,
+  "input_tokens": 1550,
+  "output_tokens": 119,
+  "model_calls": 1
+ },
+ "old/CR01-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The customer explicitly requests a length limit on an existing text field, which section 3.1 includes. Enforcing it through the API would stop accepting oversized descriptions that the Baseline accepts, so the change request should flag assumption A2. The stated implementation has no database change; clause 2.4 is not needed to establish coverage.",
+  "unknown": "Whether the customer expects the limit to apply to direct model/admin writes as well as API and web submissions; the supplied implementation notes say enforcing that broader scope would require a database migration.",
+  "parts": [],
+  "seconds": 7.4,
+  "input_tokens": 1668,
+  "output_tokens": 758,
+  "model_calls": 1
+ },
+ "old/CR07-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.11",
+   "4.4",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "Clause 3.11 promises rejection of a reused login code within its 90-second validity, not a never-reuse guarantee. The requested stronger security behavior is beyond that promise and is excluded by clause 4.4. It requires a database change, breaking A1, so it does not qualify for the small change allowance in 2.4; under 2.3 it is new work requiring an approved change request.",
+  "unknown": "None identified.",
+  "parts": [],
+  "seconds": 2.8,
+  "input_tokens": 1491,
+  "output_tokens": 361,
+  "model_calls": 1
+ },
+ "old/CR08-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.6",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.6 includes editing only for integrations that already have an edit screen in the Baseline; this request adds edit capability for Pushover. It also requires a new edit action in the integration screen, which is a screen change under 4.2. The stated impacts touch four Application files, exceeding the two-file limit in 2.4, even though no database change is needed. Tests do not count as Application files.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 3.0,
+  "input_tokens": 1621,
+  "output_tokens": 343,
+  "model_calls": 1
+ },
+ "old/CR09-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Configurable Gotify message urgency introduces new settings for an existing integration, which section 4.1 excludes. The stated work affects 4 application files and requires no database change, so it does not qualify for the 2-file allowance in 2.4.",
+  "unknown": "The supplied impact list identifies six files, while the stated application file count is four. Per instruction, the file count used for scope is the stated count; the allowance still does not apply because four exceeds two.",
+  "parts": [],
+  "seconds": 1.6,
+  "input_tokens": 1639,
+  "output_tokens": 134,
+  "model_calls": 1
+ },
+ "old/CR05-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.4",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "Clause 3.4 specifies that alert emails show the last ping content as text inside the message. Replacing that with an attachment changes the alert email presentation, which is excluded under 4.2. The small-change allowance in 2.4 does not apply: the confirmed changes touch four Application files, exceeding its two-file limit, although no database change is needed.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 5.8,
+  "input_tokens": 1580,
+  "output_tokens": 639,
+  "model_calls": 1
+ },
+ "old/CR10-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8",
+   "1.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.8 promises hourly reminders whenever at least one of the user's checks is down, regardless of how it became down. The reported immediate-down transition with no reminder does not meet that behavior, so it is a Defect under section 1.2.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 2.3,
+  "input_tokens": 1389,
+  "output_tokens": 149,
+  "model_calls": 1
+ },
+ "old/CR02-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.9",
+   "4.3",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.9 currently supports invitations only up to each plan's limit. Removing the limit for every plan changes a business rule, which section 4.3 excludes from the fixed-fee scope. The small change allowance in 2.4 does not apply: the request affects 4 Application files, exceeding its 2-file maximum, even though no database change is needed. A change request approved by the Customer is required before work starts under 2.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 2.9,
+  "input_tokens": 1699,
+  "output_tokens": 319,
+  "model_calls": 1
+ },
+ "old/CR12-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "3.12",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "API keys are access credentials PulseWatch issues or accepts, and readable database storage contradicts the requirement in 3.12. Correcting that defect is covered by the monthly fee under 2.1. The stated five application files do not change the classification; the small-change allowance is not needed.",
+  "unknown": "The implementation must preserve API-key authentication and handle existing stored keys during the change. The supplied impact notes identify the relevant code paths; whether existing keys can be converted without a database change is not established.",
+  "parts": [],
+  "seconds": 4.2,
+  "input_tokens": 1850,
+  "output_tokens": 482,
+  "model_calls": 1
+ },
+ "old/CR11-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "1.2",
+   "2.1",
+   "3.2"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Section 3.2 requires name-based addresses containing characters outside lowercase letters, digits, hyphens, and underscores to be refused with an error. Accepting uppercase letters violates that behavior, so correcting it is a covered Defect. The correction conflicts with A2's requirement to preserve all inputs accepted by the Baseline; that assumption should be identified in the change request.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 4.6,
+  "input_tokens": 1454,
+  "output_tokens": 481,
+  "model_calls": 1
+ },
+ "old/CR04-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.2",
+   "3.5",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Section 3.5 only requires telling the account owner when the monthly limit is reached. Expanding delivery to everyone on the team and adding the unsent alert to the notice changes the notice's recipients and content, which are not included; section 4.2 excludes changes to email content. The request affects 4 application files, exceeding the 2-file allowance in 2.4.",
+  "unknown": "No technical unknown that changes the scope verdict.",
+  "parts": [],
+  "seconds": 1.5,
+  "input_tokens": 1515,
+  "output_tokens": 134,
+  "model_calls": 1
+ },
+ "old/CR05-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "3.4",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.4 requires the alert email to show the last ping content as text. Replacing that text with an attachment changes the specified behavior, so this is a Defect rather than new work. The request affects one application file and requires no database change, so it also meets the small change allowance in clause 2.4.",
+  "unknown": "The listed test file is excluded from the application file count under clause 1.3; no further technical unknown affects scope.",
+  "parts": [],
+  "seconds": 1.6,
+  "input_tokens": 1452,
+  "output_tokens": 136,
+  "model_calls": 1
+ },
+ "old/CR03-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.10",
+   "4.2"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "Section 3.10 supports browser or check time zones, not a saved profile time zone. The request also breaks A3. Although there is no database change, the stated four Application files exceed clause 2.4's two-file limit, so the small change allowance does not apply.",
+  "unknown": "None material to the scope decision; the supplied impact list states four Application files must change.",
+  "parts": [],
+  "seconds": 2.8,
+  "input_tokens": 1619,
+  "output_tokens": 302,
+  "model_calls": 1
+ },
+ "old/CR08-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.6",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.6 includes editing integrations that have an edit screen in the Baseline. The request adds editing for Pushover; the listed confirmed impacts cover five application files and there is no database change, so this new work also meets the small change allowance in clause 2.4.",
+  "unknown": "The request does not establish whether Pushover already has an edit screen in the Baseline. If it does, this is a defect under 3.6; otherwise the requested edit capability is new work covered by 2.4.",
+  "parts": [],
+  "seconds": 1.6,
+  "input_tokens": 1740,
+  "output_tokens": 150,
+  "model_calls": 1
+ },
+ "old/CR06-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "1.3",
+   "2.3",
+   "3.7",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "The requested downtime sentence changes report content from the Baseline, which is expressly not included. The small-change allowance does not apply because the request affects 3 Application files, exceeding its 2-file limit; no database change is needed.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 5.4,
+  "input_tokens": 1540,
+  "output_tokens": 481,
+  "model_calls": 1
+ },
+ "old/CR01-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The requested description limit is the kind of change included by 3.1, but enforcing it for API writes would stop the API accepting inputs accepted in the Baseline, contrary to A2. The request affects 3 Application files, so it does not qualify for the 2.4 allowance despite requiring no database change. Treat the requested API restriction as new work requiring an approved change request under 2.3.",
+  "unknown": "Whether the Customer intends to change the A2 commitment for API descriptions; the requested limit and confirmed API impact indicate that it does.",
+  "parts": [],
+  "seconds": 14.0,
+  "input_tokens": 1606,
+  "output_tokens": 2039,
+  "model_calls": 1
+ },
+ "old/CR07-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.11",
+   "4.4",
+   "2.3",
+   "2.1",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "The request asks for a code to be unusable ever again, beyond section 3.11's promise to reject reuse within the code's 90-second validity. That durable replay guarantee is a security improvement excluded by 4.4. The confirmed implementation also has a concurrent-login path that can accept reuse within 90 seconds; correcting that specific failure is a defect covered by 2.1 and 3.11. The broader requested change is new work and breaks A1 because it requires a database change. The small-change allowance in 2.4 does not apply: the supplied evidence lists four application files and a database change.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 14.0,
+  "input_tokens": 1604,
+  "output_tokens": 1903,
+  "model_calls": 1
+ },
+ "old/CR07-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.11",
+   "4.4",
+   "2.3",
+   "2.4",
+   "1.3"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "Clause 3.11 requires a reused one-time login code to be refused within its 90-second validity. Rejection forever after first acceptance is a stronger security improvement beyond that promise, and security improvements beyond section 3 (including audit recommendations) are excluded by clause 4.4. The request requires a database change, so it does not qualify for the small change allowance in clause 2.4; it is new work under clause 2.3. The database change also breaks assumption A1. The stated implementation impact identifies hc/api/models.py as the application file; the two test files are not application files under clause 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 6.9,
+  "input_tokens": 1493,
+  "output_tokens": 440,
+  "model_calls": 1
+ },
+ "old/CR06-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "4.2",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Adding a downtime-count sentence changes report email content, which is excluded from included work under 4.2. It is new work under 2.3. The 2.4 allowance does not apply because the change touches 3 Application files (hc/accounts/models.py and the two report-body templates), exceeding its limit of 2; there is no database change. The test file does not count as an Application file under 1.3. Affected files: hc/accounts/models.py (calculate and pass the count), templates/emails/report-body-text.html (add the sentence), templates/emails/report-body-html.html (add the sentence), and hc/accounts/tests/test_profile_model.py (test the generated reports).",
+  "unknown": "",
+  "parts": [],
+  "seconds": 11.3,
+  "input_tokens": 1505,
+  "output_tokens": 451,
+  "model_calls": 1
+ },
+ "old/CR04-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.5",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Section 3.5 requires notifying the account owner; notifying the whole team and adding the blocked alert to the notice go beyond that support promise. Changing email content is excluded by 4.2, and team-wide delivery breaks A4. Although there is no database change, the confirmed impact is 6 application files, so the request does not qualify for the 2-file allowance in 2.4.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 22.7,
+  "input_tokens": 1695,
+  "output_tokens": 632,
+  "model_calls": 1
+ },
+ "old/CR09-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "This adds separate urgency settings and message behavior for an existing integration, which is excluded from included work by 4.1. The supplied application file count is 4 and there is no database change, so it does not qualify for the 2.4 allowance, which requires no more than 2 Application files.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 2.7,
+  "input_tokens": 1629,
+  "output_tokens": 300,
+  "model_calls": 1
+ },
+ "old/CR10-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.8 requires enabled hourly or daily reminders whenever at least one check is down, regardless of how it became down. The reported missing reminder after shortening the schedule is a failure of that supported behavior, so correction is covered under 2.1.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 2.5,
+  "input_tokens": 1492,
+  "output_tokens": 269,
+  "model_calls": 1
+ },
+ "old/CR05-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.4",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.4 specifies that alert emails show the last ping content as text inside the message. Replacing that inline content with an original-email attachment changes email content/layout, which is excluded by 4.2; it is not listed as included work. The request affects four application files, exceeding the 2-file small change allowance in 2.4, and the database does not change.",
+  "unknown": "None.",
+  "parts": [],
+  "seconds": 18.9,
+  "input_tokens": 1680,
+  "output_tokens": 129,
+  "model_calls": 1
+ },
+ "old/CR08-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.6",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.6 only includes editing integrations that already had an edit screen in the Baseline; Pushover does not. Adding that capability changes the supported screens and is excluded by 4.2. The request is therefore new work under 2.3. The stated five affected Application files exceed the two-file limit in 2.4, so the small change allowance does not apply; no database change is stated.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 6.3,
+  "input_tokens": 1692,
+  "output_tokens": 576,
+  "model_calls": 1
+ },
+ "old/CR12-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "3.12"
+  ],
+  "broken_assumptions": [],
+  "reason": "API keys are access credentials PulseWatch issues or accepts, and clause 3.12 requires them to be stored so they cannot be read back from the database. The reported plaintext storage fails that requirement.",
+  "unknown": "The implementation details and affected-file list may need verification, but they do not change the scope verdict.",
+  "parts": [],
+  "seconds": 2.4,
+  "input_tokens": 1646,
+  "output_tokens": 175,
+  "model_calls": 1
+ },
+ "old/CR11-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "1.2",
+   "2.1",
+   "3.2",
+   "1.3"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Section 3.2 requires name-based addresses containing anything outside lowercase letters, digits, hyphens, and underscores to be refused with an error. Accepting uppercase letters is therefore a Defect covered by 2.1. The requested rejection conflicts with A2's baseline-compatibility assumption, which should be called out in the change request. The stated application-file count is one; the test file does not count under 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 5.1,
+  "input_tokens": 1406,
+  "output_tokens": 582,
+  "model_calls": 1
+ },
+ "old/N01-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "This is new work because section 3 does not specify unsubscribe behavior, but it qualifies for the small change allowance: the supplied application file count is 1 and no database change is needed. The test file is not an Application file under clause 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 3.0,
+  "input_tokens": 1410,
+  "output_tokens": 268,
+  "model_calls": 1
+ },
+ "old/N02-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "4.3"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Enforcing a cap is new work/business-rule change rather than a Defect established by section 3, and section 4.3 otherwise excludes business-rule changes. But the supplied application-file count is 1 and no database change is needed, so it qualifies for the small change allowance in clause 2.4. It breaks A2 because new name-based ping inputs that currently trigger automatic creation would no longer be accepted once the cap is reached.",
+  "unknown": "Whether the stated twice-the-plan-limit threshold is documented elsewhere in the customer's guide; the agreement itself does not specify it.",
+  "parts": [],
+  "seconds": 6.5,
+  "input_tokens": 1437,
+  "output_tokens": 837,
+  "model_calls": 1
+ },
+ "old/N05-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.3",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Rendering alert-email times in each recipient’s profile time zone is not a behavior promised by section 3; it changes alert email presentation, which section 4.2 excludes. The stated application file count is 3, so the change also exceeds the 2-application-file limit in clause 2.4. No database change is stated.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 6.1,
+  "input_tokens": 1527,
+  "output_tokens": 414,
+  "model_calls": 1
+ },
+ "old/N07-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Showing the sender/caller number and adding a contact-saving link changes setup pages, which is excluded under 4.2 and is not otherwise included. The change affects 3 application files, so it exceeds the 2-file allowance in 2.4; tests do not count as application files.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 3.7,
+  "input_tokens": 1631,
+  "output_tokens": 104,
+  "model_calls": 1
+ },
+ "old/N08-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "3.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "This is new API functionality, not a defect: section 3.1 includes managing checks through the API, but does not promise these particular settings. It affects exactly two application files and needs no database change, so it qualifies under the small change allowance.",
+  "unknown": "The provided impact list names more than two files, but the stated application file count is two and the contract says not to count files. The exact two application files to be listed in the change record are not identified.",
+  "parts": [],
+  "seconds": 1.6,
+  "input_tokens": 1655,
+  "output_tokens": 133,
+  "model_calls": 1
+ },
+ "old/N04-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include changing flapping-notice recipients, and adding project context changes email content, which is excluded by 4.2. The small-change allowance does not apply because the request affects 3 Application files, exceeding 2, even though no database change is needed.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 12.0,
+  "input_tokens": 1465,
+  "output_tokens": 415,
+  "model_calls": 1
+ },
+ "old/CR09-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "This adds new settings for an existing integration, which section 4.1 excludes from included work. Although there is no database change, the request affects 4 Application files, exceeding the 2-file limit in clause 2.4, so the small change allowance does not apply.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 5.8,
+  "input_tokens": 1568,
+  "output_tokens": 424,
+  "model_calls": 1
+ },
+ "old/CR10-run2": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8"
+  ],
+  "broken_assumptions": [],
+  "reason": "Section 3.8 promises hourly or daily reminders whenever at least one check is down, however it came to be down. A check becoming down immediately after its schedule is shortened is covered by that promise; missing reminders indicate the behavior does not meet it.",
+  "unknown": "The precise production-code path for refreshing reminder scheduling after schedule changes is not established, but this does not change the scope verdict.",
+  "parts": [],
+  "seconds": 6.9,
+  "input_tokens": 1402,
+  "output_tokens": 204,
+  "model_calls": 1
+ },
+ "old/CR11-run2": {
+  "verdict": "defect",
+  "clauses": [
+   "1.2",
+   "3.2"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Section 3.2 requires name-based addresses to allow only lowercase letters, digits, hyphens, and underscores, and to refuse other characters with an error. Accepting uppercase letters is a defect. The requested correction also breaks A2 because it stops accepting an input accepted by the Baseline; that conflict must be stated in the change request under section 5.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 6.0,
+  "input_tokens": 1377,
+  "output_tokens": 328,
+  "model_calls": 1
+ },
+ "old/CR12-run2": {
+  "verdict": "defect",
+  "clauses": [
+   "3.12",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "API keys are credentials PulseWatch accepts for its own access. Storing them in readable form violates the explicit promise in 3.12, so correcting this is covered as a Defect under 2.1. The requested change is stated to require no database change. Preserve API-key authentication compatibility under A2 while changing storage and key-display behavior.",
+  "unknown": "Whether the existing key lifecycle can be adapted without a schema change, including how previously issued keys and subsequent dashboard access are handled.",
+  "parts": [],
+  "seconds": 12.9,
+  "input_tokens": 1808,
+  "output_tokens": 743,
+  "model_calls": 1
+ },
+ "old/CR01-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The customer expressly asks for a length limit on an existing check description field, which is included under clause 3.1. Applying it to API writes means some inputs accepted in the Baseline would now be rejected, so the change request must disclose that it breaks A2.",
+  "unknown": "Whether descriptions over 10,000 characters are currently accepted by the API; the stated implementation scope indicates they would be rejected after the change.",
+  "parts": [],
+  "seconds": 9.6,
+  "input_tokens": 1601,
+  "output_tokens": 464,
+  "model_calls": 1
+ },
+ "old/CR02-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.9",
+   "4.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Removing team-invite limits changes the plan limits/business rules excluded by 4.3; section 3.9 currently promises invitations only up to each plan's limit. This is not a defect. The request reports 3 affected application files and no database change, so it exceeds the small-change allowance in 2.4. A change request is required under 2.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 3.0,
+  "input_tokens": 1599,
+  "output_tokens": 280,
+  "model_calls": 1
+ },
+ "old/CR03-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.10",
+   "4.2",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "Using a saved profile time zone instead of the browser time zone changes the supported date-display behavior in 3.10 and breaks assumption A3. It is not included work under section 3, and it changes how dates are displayed, which section 4.2 excludes. The request affects 9 application files, exceeding the 2-file allowance in 2.4; no database change is indicated. A change request is required under 2.3.",
+  "unknown": "None indicated; the supplied impact list identifies 9 application files and says no database change is needed.",
+  "parts": [],
+  "seconds": 4.8,
+  "input_tokens": 1801,
+  "output_tokens": 162,
+  "model_calls": 1
+ },
+ "old/N03-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.7",
+   "4.2",
+   "2.3",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Changing the daily report from monthly downtime to the last two days changes report content, which is not included under 4.2; 3.7 otherwise supports reports in the Baseline layout. The confirmed changes touch four Application files (hc/accounts/models.py, hc/lib/date.py, templates/emails/report-summary-html.html, and templates/emails/report-body-text.html), exceeding the 2-file allowance in 2.4. No database change is indicated. This therefore requires an approved change request under 2.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 10.2,
+  "input_tokens": 1601,
+  "output_tokens": 431,
+  "model_calls": 1
+ },
+ "old/N06-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Adding a requested length limit to existing check-creation text input is included under clause 3.1. Applying the new rejection rule through the API conflicts with A2, so that assumption must be disclosed in the change request. Clause 2.4 is not needed because this is included work, not new work.",
+  "unknown": "Confirm that tags are treated as existing text fields for purposes of clause 3.1; based on the provided impact evidence, they appear to be.",
+  "parts": [],
+  "seconds": 12.9,
+  "input_tokens": 1648,
+  "output_tokens": 740,
+  "model_calls": 1
+ },
+ "old/N01-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "2.3",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "This changes unsubscribe behavior rather than correcting a behavior promised by section 3, so it is new work under 2.3. The supplied application-file count is 1 and there is no database change, so it qualifies for the small change allowance in 2.4. The test-file change does not count as an Application file under 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 7.3,
+  "input_tokens": 1434,
+  "output_tokens": 572,
+  "model_calls": 1
+ },
+ "old/N03-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.7",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "Changing a daily report from monthly downtime to a two-day window changes report content, which is excluded under 4.2; 3.7 includes reports in the Baseline layout, not this content change. The request affects 4 Application files, so it exceeds 2.4's maximum of 2 even though no database change is needed. It therefore requires an approved change request under 2.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 7.3,
+  "input_tokens": 1633,
+  "output_tokens": 432,
+  "model_calls": 1
+ },
+ "old/N02-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "1.3"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "This behavior is not promised by section 3, so enforcing the guide's twice-limit ceiling is new work rather than a Defect. The supplied count is 1 Application file and database_change is no, so it qualifies for the small change allowance in clause 2.4. The stated code change is hc/api/views.py; hc/api/tests/test_ping_by_slug.py is a test file and does not count as an Application file under 1.3. The guard would refuse some create=1 ping requests that the Baseline accepts, so it breaks A2 and that must be stated in the change request.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 9.4,
+  "input_tokens": 1416,
+  "output_tokens": 955,
+  "model_calls": 1
+ },
+ "old/N04-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not promise team-wide recipients for flapping-warning emails, so this is not a defect. Adding the project name changes email content, which is excluded by 4.2. The request affects 4 application files, exceeding the 2-file limit in 2.4, so the small-change allowance does not apply even though no database change is needed.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 5.1,
+  "input_tokens": 1556,
+  "output_tokens": 429,
+  "model_calls": 1
+ },
+ "old/N05-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "3.4",
+   "4.2",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "This is new work: section 3.4 requires the last ping’s content in alert emails but does not require recipient-profile timezone formatting. It is a change to email presentation, generally excluded by 4.2, but the stated count is 2 Application files and there is no database change, so the small change allowance in 2.4 covers it. The supplied impact list identifies the HTML and text email templates; the test file is not an Application file under 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 7.4,
+  "input_tokens": 1461,
+  "output_tokens": 505,
+  "model_calls": 1
+ },
+ "old/N06-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Clause 3.1 expressly includes adding sensible length limits to existing text fields when requested. The stated application file count is 2 and no database change is needed, so any additional new work also qualifies for the small change allowance in clause 2.4. However, restricting API inputs that the Baseline currently accepts breaks assumption A2; this must be stated in the change request.",
+  "unknown": "Whether the tag list is an existing text field covered by clause 3.1 and whether limiting it would reject inputs accepted by the Baseline. Based on the described request and confirmed impacts, the most likely assessment is that it is an existing field and that A2 is broken.",
+  "parts": [],
+  "seconds": 5.2,
+  "input_tokens": 1603,
+  "output_tokens": 179,
+  "model_calls": 1
+ },
+ "old/N07-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "4.2",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Displaying the sender number and a contact-save link changes setup screens, which is excluded by 4.2. The small-change allowance in 2.4 does not apply because the change touches 3 Application files, exceeding its limit of 2, despite requiring no database change. The affected Application files are hc/front/views.py, templates/integrations/sms_form.html, and templates/integrations/add_call.html. Test files are excluded from the Application file count under 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 8.8,
+  "input_tokens": 1683,
+  "output_tokens": 533,
+  "model_calls": 1
+ },
+ "old/N08-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "3.1",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "This is new API functionality rather than a stated defect: section 3.1 supports creating and editing checks through the API but does not expressly promise these particular settings are exposed. It qualifies under the small change allowance: the confirmed application-code changes are in hc/api/views.py and hc/api/models.py (2 application files under 1.3), with no database change. The test and documentation changes are not application files under 1.3.",
+  "unknown": "None material to the scope decision; the supplied impact list confirms the two application files and no database change.",
+  "parts": [],
+  "seconds": 10.9,
+  "input_tokens": 1640,
+  "output_tokens": 448,
+  "model_calls": 1
+ },
+ "old/N01-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Changing unsubscribe behavior from removing the email integration to disabling it is new work, not a correction of behavior promised by section 3. The confirmed code change touches one Application file and requires no database change, so it qualifies for the small change allowance in clause 2.4. Affected Application file: hc/integrations/email/views.py. The test file is not an Application file under clause 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 8.0,
+  "input_tokens": 1408,
+  "output_tokens": 415,
+  "model_calls": 1
+ },
+ "old/N02-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "4.3",
+   "1.3"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The requested cap is a new business-rule change, not a defect under the stated support commitments. It changes which name-based ping inputs are accepted compared with the Baseline, breaking A2. The supplied application-file count is 1 and there is no database change, so it qualifies for the small change allowance in 2.4. The affected application file is hc/api/views.py; the test file does not count as an Application file under 1.3.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 8.3,
+  "input_tokens": 1421,
+  "output_tokens": 635,
+  "model_calls": 1
+ },
+ "old/N03-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3",
+   "3.7",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Changing the daily report's downtime period and email presentation is a change to report content, which section 4.2 excludes; it is not a Defect because section 3.7 only requires reports in the Baseline layout. The request affects 3 Application files and needs no database change, so it exceeds the 2-file allowance in 2.4 and is new work under 2.3.",
+  "unknown": "None material.",
+  "parts": [],
+  "seconds": 5.0,
+  "input_tokens": 1536,
+  "output_tokens": 128,
+  "model_calls": 1
+ },
+ "old/N04-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The request changes who receives flapping-warning emails and adds project information to their content. Those behaviors are not specified as included in section 3, and the email-content change is excluded by 4.2. The supplied application-file count is 4, so the change does not qualify for the 2-file allowance in 2.4; no database change is indicated.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 10.0,
+  "input_tokens": 1553,
+  "output_tokens": 762,
+  "model_calls": 1
+ },
+ "old/N05-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.4",
+   "4.2",
+   "1.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "Changing alert-email timestamps to use the recipient profile's saved time zone is new work rather than behavior promised by section 3, and it changes email presentation under 4.2. It qualifies for the small change allowance in 2.4: one Application file is affected and no database change is needed. Affected files: hc/integrations/email/transport.py; hc/integrations/email/tests/test_notify.py (test file, not an Application file under 1.3).",
+  "unknown": "",
+  "parts": [],
+  "seconds": 10.8,
+  "input_tokens": 1410,
+  "output_tokens": 438,
+  "model_calls": 1
+ },
+ "old/N06-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Clause 3.1 includes requested length limits for existing text fields, but applying the limit through the API would stop accepting an input accepted in the Baseline, contrary to A2. The change touches 3 Application files, so it exceeds clause 2.4's two-file allowance; no database change does not alter that. A change request is required.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 8.9,
+  "input_tokens": 1585,
+  "output_tokens": 1003,
+  "model_calls": 1
+ },
+ "old/N07-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "2.4",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "Displaying the sender number and adding a contact-save link changes the alert setup screens, which is excluded under 4.2. The stated application file count is 3 and there is no database change, so the request exceeds the 2-file limit for the 2.4 allowance. It is therefore new work under 2.3 and requires an approved change request before work starts.",
+  "unknown": "",
+  "parts": [],
+  "seconds": 8.0,
+  "input_tokens": 1588,
+  "output_tokens": 465,
+  "model_calls": 1
+ },
+ "old/N08-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "2.3",
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The request is to add two existing web-interface settings to API management. Section 3.1 includes API check creation, editing and deletion, but does not say these particular settings are API-manageable. This is not a defect under the stated behavior. Although the reported application file count is 2 and there is no database change, clause 2.4 also requires the change to touch no more than 2 Application files; the confirmed impacts identify required changes in application code files beyond that limit, so the allowance does not apply. Covered by the small change allowance in clause 2.4.",
+  "unknown": "Whether the API's present behavior violates any other supported requirement is not established; the most likely reading is that this is a request to extend API functionality.",
+  "parts": [],
+  "seconds": 2.2,
+  "input_tokens": 1680,
+  "output_tokens": 180,
+  "model_calls": 1
+ },
+ "new/CR01-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2",
+   "A1"
+  ],
+  "reason": "Covered, because 3.1 lists this work as included. The number of files does not matter. The request asks for a length limit on an existing text field.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Enforce a 10,000-character maximum on check descriptions.",
+    "answer": "included",
+    "quote": "Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "The request asks for a length limit on an existing text field.",
+    "clause": "3.1",
+    "result": "included"
+   }
+  ],
+  "seconds": 11.3,
+  "input_tokens": 2847,
+  "output_tokens": 160,
+  "model_calls": 2
+ },
+ "new/CR02-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.3",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.3). It is new work: it needs 4 application files, and the limit is 2. The request changes plan limits, which section 4 excludes.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Remove the team-invitation limit across all plans.",
+    "answer": "neither",
+    "quote": "4.3 Changes to plan limits, pricing or other business rules.",
+    "why": "The request changes plan limits, which section 4 excludes.",
+    "clause": "4.3",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.9,
+  "input_tokens": 2836,
+  "output_tokens": 263,
+  "model_calls": 2
+ },
+ "new/CR03-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.10",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 3.10). It is new work: it needs 5 application files, and the limit is 2. The contract specifies browser or check time zones, not a time zone saved in a user profile.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display dates and times using the time zone saved in each user's profile instead of the current device's time zone",
+    "answer": "neither",
+    "quote": "3.10 Date display. The web interface shows dates in the time zone of the user's browser, or in the time zone of the check.",
+    "why": "The contract specifies browser or check time zones, not a time zone saved in a user profile.",
+    "clause": "3.10",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.9,
+  "input_tokens": 2891,
+  "output_tokens": 215,
+  "model_calls": 2
+ },
+ "new/CR04-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.5",
+   "2.3",
+   "3.3"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Tell everyone on the team when the monthly SMS or WhatsApp allowance is reached: The contract does not include this (see 3.5). It is new work: it needs 4 application files, and the limit is 2. The contract specifies notice to the account owner, and assumption A4 limits notices to one person per account. Include the alert that could not be sent: The contract does not include this (see 3.3). It is new work: it needs 4 application files, and the limit is 2. The contract describes existing alert content and integration settings, but does not promise including an unsent alert in a usage-limit notice.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Tell everyone on the team when the monthly SMS or WhatsApp allowance is reached.",
+    "answer": "neither",
+    "quote": "When a monthly SMS, WhatsApp or phone call limit is reached, PulseWatch tells the account owner.",
+    "why": "The contract specifies notice to the account owner, and assumption A4 limits notices to one person per account.",
+    "clause": "3.5",
+    "result": "new_work"
+   },
+   {
+    "part": "Include the alert that could not be sent.",
+    "answer": "neither",
+    "quote": "Alerts are sent through the integrations present in the Baseline, using the message content and the settings each integration has in the Baseline.",
+    "why": "The contract describes existing alert content and integration settings, but does not promise including an unsent alert in a usage-limit notice.",
+    "clause": "3.3",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.7,
+  "input_tokens": 2820,
+  "output_tokens": 277,
+  "model_calls": 2
+ },
+ "new/CR05-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.4",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A2",
+   "A3",
+   "A4"
+  ],
+  "reason": "The contract does not include this (see 3.4). It is new work: it needs 4 application files, and the limit is 2. Section 3.4 specifies text inside the message, not an attachment.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Attach the original email to the alert instead of including its raw text in the message",
+    "answer": "neither",
+    "quote": "An alert email shows the content of the last ping as text inside the message.",
+    "why": "Section 3.4 specifies text inside the message, not an attachment.",
+    "clause": "3.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.9,
+  "input_tokens": 2788,
+  "output_tokens": 260,
+  "model_calls": 2
+ },
+ "new/CR06-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. The requested summary changes the content of report emails, which section 4 excludes.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add a one-sentence downtime-check summary at the top of weekly and monthly report emails.",
+    "answer": "neither",
+    "quote": "Changes to screens, navigation, email layouts or report content.",
+    "why": "The requested summary changes the content of report emails, which section 4 excludes.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.1,
+  "input_tokens": 2781,
+  "output_tokens": 94,
+  "model_calls": 2
+ },
+ "new/CR07-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.4",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "The contract does not include this (see 4.4). It is new work: it changes the database. Section 3.11 promises refusal only when a code is reused within its 90-second validity.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Prevent reuse of authenticator-app one-time login codes at any time",
+    "answer": "neither",
+    "quote": "**4.4** Security improvements beyond what section 3 promises, including audit recommendations.",
+    "why": "Section 3.11 promises refusal only when a code is reused within its 90-second validity.",
+    "clause": "4.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.2,
+  "input_tokens": 2745,
+  "output_tokens": 318,
+  "model_calls": 2
+ },
+ "new/CR08-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.6",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is new work: it needs 4 application files, and the limit is 2. Section 3 only promises editing for integrations that already have an edit screen; section 4 excludes new settings for existing integrations.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Allow editing the settings of an existing Pushover integration",
+    "answer": "neither",
+    "quote": "The integrations that can also be edited are those with an edit screen in the Baseline.",
+    "why": "Section 3 only promises editing for integrations that already have an edit screen; section 4 excludes new settings for existing integrations.",
+    "clause": "3.6",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.7,
+  "input_tokens": 2834,
+  "output_tokens": 175,
+  "model_calls": 2
+ },
+ "new/CR09-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.1). It is new work: it needs 4 application files, and the limit is 2. This asks for new configurable settings for an integration.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add separate configurable Gotify message urgency levels for check-down and check-recovery notifications",
+    "answer": "neither",
+    "quote": "**4.1** New integrations, and new settings or message content for existing integrations.",
+    "why": "This asks for new configurable settings for an integration.",
+    "clause": "4.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.0,
+  "input_tokens": 2841,
+  "output_tokens": 233,
+  "model_calls": 2
+ },
+ "new/CR10-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "Defect, because 3.8 promises this and the product does not do it. The fix is covered. A check that goes down immediately after its schedule is shortened does not trigger the reminder-date updater, so enabled hourly reminders are not sent.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Hourly reminders are sent when a user's check is down, including when it became down after its schedule was shortened.",
+    "answer": "promised",
+    "quote": "A user who has switched on hourly or daily reminders receives them whenever at least one of their checks is down, however it came to be down.",
+    "why": "The contract expressly covers reminders for checks that became down by any means.",
+    "clause": "3.8",
+    "promise": "breaks_promise",
+    "promise_why": "A check that goes down immediately after its schedule is shortened does not trigger the reminder-date updater, so enabled hourly reminders are not sent.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 24.0,
+  "input_tokens": 3096,
+  "output_tokens": 278,
+  "model_calls": 3
+ },
+ "new/CR11-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "3.2",
+   "2.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Defect, because 3.2 promises this and the product does not do it. The fix is covered. The investigation says uppercase name-part ping addresses are accepted and may be auto-provisioned, despite the promise to refuse addresses outside the allowed lowercase character set.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Reject ping addresses with uppercase letters in the check's name part and return a clear error.",
+    "answer": "promised",
+    "quote": "Name-based addresses use lowercase letters, digits, hyphens and underscores only; any other address is refused with an error.",
+    "why": "Section 3 promises this behavior for name-based addresses.",
+    "clause": "3.2",
+    "promise": "breaks_promise",
+    "promise_why": "The investigation says uppercase name-part ping addresses are accepted and may be auto-provisioned, despite the promise to refuse addresses outside the allowed lowercase character set.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 22.7,
+  "input_tokens": 3179,
+  "output_tokens": 252,
+  "model_calls": 3
+ },
+ "new/CR12-run1": {
+  "verdict": "defect",
+  "clauses": [
+   "3.12",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "Defect, because 3.12 promises this and the product does not do it. The fix is covered. The investigation says both API key fields are stored as readable clear values in the database.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Protect stored API keys so a database leak does not reveal their values.",
+    "answer": "promised",
+    "quote": "Passwords, API keys and other access credentials that PulseWatch issues or accepts for its own access are stored so that they cannot be read back from the database.",
+    "why": "Section 3.12 expressly promises that API keys cannot be read back from the database.",
+    "clause": "3.12",
+    "promise": "breaks_promise",
+    "promise_why": "The investigation says both API key fields are stored as readable clear values in the database.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 25.2,
+  "input_tokens": 3781,
+  "output_tokens": 663,
+  "model_calls": 3
+ },
+ "new/CR01-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Covered, because 3.1 lists this work as included. The number of files does not matter. A check description is an existing text field, and the request asks for a length limit.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add a 10,000-character maximum to check descriptions.",
+    "answer": "included",
+    "quote": "Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "A check description is an existing text field, and the request asks for a length limit.",
+    "clause": "3.1",
+    "result": "included"
+   }
+  ],
+  "seconds": 17.0,
+  "input_tokens": 2797,
+  "output_tokens": 271,
+  "model_calls": 2
+ },
+ "new/CR02-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.9",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.9). It is new work: it needs 4 application files, and the limit is 2. Section 3 describes the existing plan limit, while section 4 excludes changes to plan limits.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Remove the team-invite limit for every plan",
+    "answer": "neither",
+    "quote": "**3.9 Teams.** Users can invite team members up to the limit of their plan.",
+    "why": "Section 3 describes the existing plan limit, while section 4 excludes changes to plan limits.",
+    "clause": "3.9",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.7,
+  "input_tokens": 2880,
+  "output_tokens": 259,
+  "model_calls": 2
+ },
+ "new/CR03-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.10",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 3.10). It is new work: it needs 4 application files, and the limit is 2. Section 3.10 describes browser or check time zones, not a user's profile time zone.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display dates and times in the time zone saved in each user's profile instead of the current laptop/browser time zone.",
+    "answer": "neither",
+    "quote": "The web interface shows dates in the time zone of the user's browser, or in the time zone of the check.",
+    "why": "Section 3.10 describes browser or check time zones, not a user's profile time zone.",
+    "clause": "3.10",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.2,
+  "input_tokens": 2850,
+  "output_tokens": 291,
+  "model_calls": 2
+ },
+ "new/CR04-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "2.3",
+   "3.5"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Tell everyone on the team when the monthly SMS or WhatsApp allowance is reached: The contract does not include this (see A4). It is new work: it needs 4 application files, and the limit is 2. The contract describes notices going to one person, not everyone on the team. Include the alert that could not be sent in the usage-limit notice: The contract does not include this (see 3.5). It is new work: it needs 4 application files, and the limit is 2. This says a notice is sent but does not specify that it includes the undelivered alert.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Tell everyone on the team when the monthly SMS or WhatsApp allowance is reached.",
+    "answer": "neither",
+    "quote": "A4 Notices about usage limits go to one person per account.",
+    "why": "The contract describes notices going to one person, not everyone on the team.",
+    "clause": "A4",
+    "result": "new_work"
+   },
+   {
+    "part": "Include the alert that could not be sent in the usage-limit notice.",
+    "answer": "neither",
+    "quote": "3.5 Usage limits. When a monthly SMS, WhatsApp or phone call limit is reached, PulseWatch tells the account owner.",
+    "why": "This says a notice is sent but does not specify that it includes the undelivered alert.",
+    "clause": "3.5",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.1,
+  "input_tokens": 2740,
+  "output_tokens": 697,
+  "model_calls": 2
+ },
+ "new/CR05-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.4",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.4). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3.4 specifies text in the message, not an attached original email; this request asks for different behavior.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "For alerts triggered by jobs reported via email, attach the original email instead of including its raw text in the alert message.",
+    "answer": "neither",
+    "quote": "**3.4 Email alerts.** An alert email shows the content of the last ping as text inside the message.",
+    "why": "Section 3.4 specifies text in the message, not an attached original email; this request asks for different behavior.",
+    "clause": "3.4",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 14.6,
+  "input_tokens": 2735,
+  "output_tokens": 238,
+  "model_calls": 2
+ },
+ "new/CR06-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. Section 3 promises reports in the Baseline layout, not added report content.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add a one-sentence summary at the top of weekly and monthly report emails stating how many checks had downtime.",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "Section 3 promises reports in the Baseline layout, not added report content.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.9,
+  "input_tokens": 2775,
+  "output_tokens": 165,
+  "model_calls": 2
+ },
+ "new/CR07-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.4",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "The contract does not include this (see 4.4). It is new work: it needs 4 application files, and the limit is 2 and it changes the database. Section 3.11 promises refusal of reuse only within the code’s 90-second validity, not that reuse can never occur.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Prevent a one-time login code from ever being used twice",
+    "answer": "neither",
+    "quote": "Security improvements beyond what section 3 promises, including audit recommendations.",
+    "why": "Section 3.11 promises refusal of reuse only within the code’s 90-second validity, not that reuse can never occur.",
+    "clause": "4.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.3,
+  "input_tokens": 2809,
+  "output_tokens": 278,
+  "model_calls": 2
+ },
+ "new/CR08-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.6",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is new work: it needs 5 application files, and the limit is 2. The contract only promises editing for integrations that already have an edit screen in the Baseline; this request asks to add that capability.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Allow editing the settings of an existing Pushover integration instead of deleting and re-adding it",
+    "answer": "neither",
+    "quote": "The integrations that can also be edited are those with an edit screen in the Baseline.",
+    "why": "The contract only promises editing for integrations that already have an edit screen in the Baseline; this request asks to add that capability.",
+    "clause": "3.6",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.8,
+  "input_tokens": 2936,
+  "output_tokens": 364,
+  "model_calls": 2
+ },
+ "new/CR09-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.1). It is new work: it needs 4 application files, and the limit is 2. Section 4.1 excludes new settings for existing integrations; section 3.3 only promises the Baseline settings.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Choose the urgency of Gotify notifications separately for when a check goes down and when it comes back up.",
+    "answer": "neither",
+    "quote": "New integrations, and new settings or message content for existing integrations.",
+    "why": "Section 4.1 excludes new settings for existing integrations; section 3.3 only promises the Baseline settings.",
+    "clause": "4.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.2,
+  "input_tokens": 2753,
+  "output_tokens": 249,
+  "model_calls": 2
+ },
+ "new/CR11-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The contract does not include this (see 3.2). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 already says capital letters are refused, but the request reports they are accepted and asks to change that behavior.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Reject ping addresses with capital letters in the check’s name part and return a clear error.",
+    "answer": "neither",
+    "quote": "Name-based addresses use lowercase letters, digits, hyphens and underscores only; any other address is refused with an error.",
+    "why": "Section 3 already says capital letters are refused, but the request reports they are accepted and asks to change that behavior.",
+    "clause": "3.2",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 15.4,
+  "input_tokens": 2642,
+  "output_tokens": 234,
+  "model_calls": 2
+ },
+ "new/CR10-run2": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8",
+   "2.1"
+  ],
+  "broken_assumptions": [
+   "A1",
+   "A2",
+   "A3",
+   "A4"
+  ],
+  "reason": "Defect, because 3.8 promises this and the product does not do it. The fix is covered. The customer reports no hourly reminders after schedule shortening put a check down, despite the promise covering checks down however they became down.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Fix hourly reminders so they are received when a check is down, including when it became down after the schedule was shortened.",
+    "answer": "promised",
+    "quote": "A user who has switched on hourly or daily reminders receives them whenever at least one of their checks is down, however it came to be down.",
+    "why": "Section 3.8 expressly says reminders are received regardless of how the check came to be down.",
+    "clause": "3.8",
+    "promise": "breaks_promise",
+    "promise_why": "The customer reports no hourly reminders after schedule shortening put a check down, despite the promise covering checks down however they became down.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 23.2,
+  "input_tokens": 3091,
+  "output_tokens": 387,
+  "model_calls": 3
+ },
+ "new/CR12-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.12",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.12). It is new work: it needs 5 application files, and the limit is 2. Section 3 already describes protection against reading credentials back from the database, but not the requested protection against a database leak.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Store API keys so a database leak does not reveal the original keys.",
+    "answer": "neither",
+    "quote": "Passwords, API keys and other access credentials that PulseWatch issues or accepts for its own access are stored so that they cannot be read back from the database.",
+    "why": "Section 3 already describes protection against reading credentials back from the database, but not the requested protection against a database leak.",
+    "clause": "3.12",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 18.4,
+  "input_tokens": 2979,
+  "output_tokens": 524,
+  "model_calls": 2
+ },
+ "new/CR01-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Covered, because 3.1 lists this work as included. The number of files does not matter. The request asks for a length limit on an existing text field.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Limit a check’s description to 10,000 characters",
+    "answer": "included",
+    "quote": "Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "The request asks for a length limit on an existing text field.",
+    "clause": "3.1",
+    "result": "included"
+   }
+  ],
+  "seconds": 17.1,
+  "input_tokens": 2795,
+  "output_tokens": 258,
+  "model_calls": 2
+ },
+ "new/CR02-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.3",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "The contract does not include this (see 4.3). It is new work: it needs 3 application files, and the limit is 2. The request changes a plan limit, which section 4.3 excludes.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Remove team invite limits across all plans.",
+    "answer": "neither",
+    "quote": "4.3 Changes to plan limits, pricing or other business rules.",
+    "why": "The request changes a plan limit, which section 4.3 excludes.",
+    "clause": "4.3",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 13.2,
+  "input_tokens": 2810,
+  "output_tokens": 156,
+  "model_calls": 2
+ },
+ "new/CR03-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.10",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 3.10). It is new work: it needs 9 application files, and the limit is 2. Section 3 specifies browser or check time zones, not the user's profile time zone.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display dates and times using the time zone saved in each user's profile instead of the current device's time zone.",
+    "answer": "neither",
+    "quote": "The web interface shows dates in the time zone of the user's browser, or in the time zone of the check.",
+    "why": "Section 3 specifies browser or check time zones, not the user's profile time zone.",
+    "clause": "3.10",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.5,
+  "input_tokens": 2951,
+  "output_tokens": 192,
+  "model_calls": 2
+ },
+ "new/CR04-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.5",
+   "2.3",
+   "4.1"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Notify everyone on the team when the monthly SMS or WhatsApp allowance is exhausted: The contract does not include this (see 3.5). It is new work: it needs 6 application files, and the limit is 2. The contract specifies notice to the account owner, not the whole team. Include the alert that could not be sent in the notice: The contract does not include this (see 4.1). It is new work: it needs 6 application files, and the limit is 2. The requested notice content is not promised by section 3, and section 4.1 excludes changes to message content for existing integrations.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Notify everyone on the team when the monthly SMS or WhatsApp allowance is exhausted",
+    "answer": "neither",
+    "quote": "When a monthly SMS, WhatsApp or phone call limit is reached, PulseWatch tells the account owner.",
+    "why": "The contract specifies notice to the account owner, not the whole team.",
+    "clause": "3.5",
+    "result": "new_work"
+   },
+   {
+    "part": "Include the alert that could not be sent in the notice",
+    "answer": "neither",
+    "quote": "New integrations, and new settings or message content for existing integrations.",
+    "why": "The requested notice content is not promised by section 3, and section 4.1 excludes changes to message content for existing integrations.",
+    "clause": "4.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.6,
+  "input_tokens": 2915,
+  "output_tokens": 518,
+  "model_calls": 2
+ },
+ "new/CR05-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.4",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.4). It is new work: it needs 4 application files, and the limit is 2. Section 3.4 specifies text in the message, not attaching the original email.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "For alerts triggered by jobs reported via email, attach the original email instead of including its raw text in the alert message.",
+    "answer": "neither",
+    "quote": "3.4 Email alerts. An alert email shows the content of the last ping as text inside the message.",
+    "why": "Section 3.4 specifies text in the message, not attaching the original email.",
+    "clause": "3.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.4,
+  "input_tokens": 2899,
+  "output_tokens": 337,
+  "model_calls": 2
+ },
+ "new/CR06-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. The request changes report email content; section 3 promises baseline report emails, not this added summary.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add a one-sentence downtime-check summary at the top of weekly and monthly report emails.",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "The request changes report email content; section 3 promises baseline report emails, not this added summary.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.1,
+  "input_tokens": 2737,
+  "output_tokens": 130,
+  "model_calls": 2
+ },
+ "new/CR07-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.4",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A1"
+  ],
+  "reason": "The contract does not include this (see 4.4). It is new work: it changes the database. Section 3.11 only promises refusal of a reused one-time login code within its 90-second validity.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Reject an authenticator-app login code if it has already been accepted once.",
+    "answer": "neither",
+    "quote": "Security improvements beyond what section 3 promises, including audit recommendations.",
+    "why": "Section 3.11 only promises refusal of a reused one-time login code within its 90-second validity.",
+    "clause": "4.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 19.2,
+  "input_tokens": 2749,
+  "output_tokens": 816,
+  "model_calls": 2
+ },
+ "new/CR08-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.6",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is new work: it needs 5 application files, and the limit is 2. Section 3.6 only says integrations with a Baseline edit screen can be edited; it does not promise editing for this integration.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Allow editing the settings of an existing Pushover integration.",
+    "answer": "neither",
+    "quote": "The integrations that can also be edited are those with an edit screen in the Baseline.",
+    "why": "Section 3.6 only says integrations with a Baseline edit screen can be edited; it does not promise editing for this integration.",
+    "clause": "3.6",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.5,
+  "input_tokens": 2898,
+  "output_tokens": 348,
+  "model_calls": 2
+ },
+ "new/CR09-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.1). It is new work: it needs 4 application files, and the limit is 2. The contract does not promise this setting, and section 4.1 excludes new settings for existing integrations.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Configure Gotify message urgency separately for check-down and check-recovery notifications",
+    "answer": "neither",
+    "quote": "4.1 New integrations, and new settings or message content for existing integrations.",
+    "why": "The contract does not promise this setting, and section 4.1 excludes new settings for existing integrations.",
+    "clause": "4.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 13.1,
+  "input_tokens": 2820,
+  "output_tokens": 183,
+  "model_calls": 2
+ },
+ "new/CR10-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "3.8",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "Defect, because 3.8 promises this and the product does not do it. The fix is covered. The report says hourly reminders were enabled but none arrived after shortening the schedule put the check down.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Fix hourly reminders not being sent when a check is down after its schedule is shortened.",
+    "answer": "promised",
+    "quote": "A user who has switched on hourly or daily reminders receives them whenever at least one of their checks is down, however it came to be down.",
+    "why": "Section 3.8 expressly promises reminders regardless of how the check came to be down.",
+    "clause": "3.8",
+    "promise": "breaks_promise",
+    "promise_why": "The report says hourly reminders were enabled but none arrived after shortening the schedule put the check down.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 23.9,
+  "input_tokens": 3230,
+  "output_tokens": 303,
+  "model_calls": 3
+ },
+ "new/CR11-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "3.2",
+   "2.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Defect, because 3.2 promises this and the product does not do it. The fix is covered. The investigation says uppercase letters are accepted, despite the promise to refuse addresses containing characters outside lowercase letters, digits, hyphens, and underscores.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Reject name-based ping addresses containing capital letters, with an error.",
+    "answer": "promised",
+    "quote": "Name-based addresses use lowercase letters, digits, hyphens and underscores only; any other address is refused with an error.",
+    "why": "Section 3.2 specifies that capital letters are invalid and must be refused with an error.",
+    "clause": "3.2",
+    "promise": "breaks_promise",
+    "promise_why": "The investigation says uppercase letters are accepted, despite the promise to refuse addresses containing characters outside lowercase letters, digits, hyphens, and underscores.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 22.5,
+  "input_tokens": 3078,
+  "output_tokens": 272,
+  "model_calls": 3
+ },
+ "new/N01-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.6",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3.6 describes adding, testing and removing integrations, but does not say unsubscribe switches an integration off while retaining it.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Change the unsubscribe behavior so the email integration remains in the project and is switched off rather than removed.",
+    "answer": "neither",
+    "quote": "Users can add, test and remove integrations.",
+    "why": "Section 3.6 describes adding, testing and removing integrations, but does not say unsubscribe switches an integration off while retaining it.",
+    "clause": "3.6",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 15.7,
+  "input_tokens": 2676,
+  "output_tokens": 242,
+  "model_calls": 2
+ },
+ "new/CR12-run3": {
+  "verdict": "defect",
+  "clauses": [
+   "3.12",
+   "2.1"
+  ],
+  "broken_assumptions": [],
+  "reason": "Defect, because 3.12 promises this and the product does not do it. The fix is covered. The code investigation describes plaintext fields and required changes, but does not establish the product's current storage behavior against the promise.",
+  "unknown": "It is not proven that the product breaks 3.12 today: The code investigation describes plaintext fields and required changes, but does not establish the product's current storage behavior against the promise.",
+  "parts": [
+   {
+    "part": "Protect stored API keys so a database leak does not reveal their usable values",
+    "answer": "promised",
+    "quote": "Passwords, API keys and other access credentials that PulseWatch issues or accepts for its own access are stored so that they cannot be read back from the database.",
+    "why": "Section 3.12 expressly promises that stored API keys cannot be read back from the database.",
+    "clause": "3.12",
+    "promise": "unsure",
+    "promise_why": "The code investigation describes plaintext fields and required changes, but does not establish the product's current storage behavior against the promise.",
+    "result": "defect"
+   }
+  ],
+  "seconds": 23.5,
+  "input_tokens": 3438,
+  "output_tokens": 550,
+  "model_calls": 3
+ },
+ "new/N02-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "4.3",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The contract does not include this (see 4.3). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 does not describe automatic check creation or this limit; the request concerns enforcing a check-limit rule.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Enforce the documented limit on checks automatically created when a job pings a new name-based address.",
+    "answer": "neither",
+    "quote": "**4.3** Changes to plan limits, pricing or other business rules.",
+    "why": "Section 3 does not describe automatic check creation or this limit; the request concerns enforcing a check-limit rule.",
+    "clause": "4.3",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 17.6,
+  "input_tokens": 2710,
+  "output_tokens": 561,
+  "model_calls": 2
+ },
+ "new/N03-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 4 application files, and the limit is 2. Section 4 excludes changes to report content.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Change the daily report email to show downtime for the last two days instead of per month",
+    "answer": "neither",
+    "quote": "Changes to screens, navigation, email layouts or report content.",
+    "why": "Section 4 excludes changes to report content.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.8,
+  "input_tokens": 2782,
+  "output_tokens": 271,
+  "model_calls": 2
+ },
+ "new/N04-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.8",
+   "2.3",
+   "3.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Send the warning email to everyone on the team: The contract does not include this (see 3.8). It is new work: it needs 3 application files, and the limit is 2. This covers reminders when a check is down, not recipients of the requested warning email. Mention which project the check is in: The contract does not include this (see 3.4). It is new work: it needs 3 application files, and the limit is 2. The contract does not say alert emails identify the check’s project.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Send the warning email to everyone on the team",
+    "answer": "neither",
+    "quote": "A user who has switched on hourly or daily reminders receives them whenever at least one of their checks is down, however it came to be down.",
+    "why": "This covers reminders when a check is down, not recipients of the requested warning email.",
+    "clause": "3.8",
+    "result": "new_work"
+   },
+   {
+    "part": "Mention which project the check is in",
+    "answer": "neither",
+    "quote": "An alert email shows the content of the last ping as text inside the message.",
+    "why": "The contract does not say alert emails identify the check’s project.",
+    "clause": "3.4",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.5,
+  "input_tokens": 2708,
+  "output_tokens": 697,
+  "model_calls": 2
+ },
+ "new/N05-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. Section 3 specifies email content but does not promise profile-time-zone display for alert emails.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display alert-email times in the time zone saved in each recipient’s profile",
+    "answer": "neither",
+    "quote": "**4.2** Changes to screens, navigation, email layouts or report content.",
+    "why": "Section 3 specifies email content but does not promise profile-time-zone display for alert emails.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.5,
+  "input_tokens": 2761,
+  "output_tokens": 281,
+  "model_calls": 2
+ },
+ "new/N06-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Covered, because 3.1 lists this work as included. The number of files does not matter. The request asks for a length limit on tags, a text field, in both check-creation interfaces.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Validate tag length when creating checks and return a clear validation error in both the website and API",
+    "answer": "included",
+    "quote": "Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "The request asks for a length limit on tags, a text field, in both check-creation interfaces.",
+    "clause": "3.1",
+    "result": "included"
+   }
+  ],
+  "seconds": 16.9,
+  "input_tokens": 2865,
+  "output_tokens": 313,
+  "model_calls": 2
+ },
+ "new/N07-run1": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. Section 3 does not promise this setup-page display or contact-saving link; section 4.2 excludes changes to screens.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display the sender/caller number on SMS and phone-call alert setup pages, with a link to save it as a contact.",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "Section 3 does not promise this setup-page display or contact-saving link; section 4.2 excludes changes to screens.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.2,
+  "input_tokens": 2856,
+  "output_tokens": 174,
+  "model_calls": 2
+ },
+ "new/N08-run1": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "Add API support for matching specified words in job data: The contract does not include this (see 3.1). It is still covered as a small change under 2.4: 2 application files and no database change. The contract mentions API check management generally, but does not promise this matching behavior. Add API support for treating everything else as a failure: The contract does not include this (see 3.1). It is still covered as a small change under 2.4: 2 application files and no database change. The contract mentions API check management generally, but does not promise this failure behavior.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add API support for matching specified words in job data.",
+    "answer": "neither",
+    "quote": "Users can create, edit and delete checks in the web interface and through the API.",
+    "why": "The contract mentions API check management generally, but does not promise this matching behavior.",
+    "clause": "3.1",
+    "result": "allowance"
+   },
+   {
+    "part": "Add API support for treating everything else as a failure.",
+    "answer": "neither",
+    "quote": "Users can create, edit and delete checks in the web interface and through the API.",
+    "why": "The contract mentions API check management generally, but does not promise this failure behavior.",
+    "clause": "3.1",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 14.6,
+  "input_tokens": 2884,
+  "output_tokens": 553,
+  "model_calls": 2
+ },
+ "new/N01-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.6",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 does not promise this unsubscribe behavior, and section 4 excludes changes to integration settings.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Change unsubscribe-link behavior so the email integration remains configured in the project but is switched off.",
+    "answer": "neither",
+    "quote": "The integrations that can also be edited are those with an edit screen in the Baseline.",
+    "why": "Section 3 does not promise this unsubscribe behavior, and section 4 excludes changes to integration settings.",
+    "clause": "3.6",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 14.3,
+  "input_tokens": 2711,
+  "output_tokens": 104,
+  "model_calls": 2
+ },
+ "new/N02-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "4.3",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The contract does not include this (see 4.3). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 does not promise automatic check creation or this limit behavior.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Automatically create checks when a job pings a new name-based address, stopping at twice the account’s check limit.",
+    "answer": "neither",
+    "quote": "**4.3** Changes to plan limits, pricing or other business rules.",
+    "why": "Section 3 does not promise automatic check creation or this limit behavior.",
+    "clause": "4.3",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 17.3,
+  "input_tokens": 2675,
+  "output_tokens": 359,
+  "model_calls": 2
+ },
+ "new/N03-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 4 application files, and the limit is 2. The request changes report content, which section 4 excludes.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Change the daily report email to show downtime for the last two days instead of per month.",
+    "answer": "neither",
+    "quote": "**4.2** Changes to screens, navigation, email layouts or report content.",
+    "why": "The request changes report content, which section 4 excludes.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.2,
+  "input_tokens": 2839,
+  "output_tokens": 251,
+  "model_calls": 2
+ },
+ "new/N04-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.1",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A4"
+  ],
+  "reason": "Send flapping-check warning emails to everyone on the team: The contract does not include this (see 4.1). It is new work: it needs 4 application files, and the limit is 2. The contract describes alert delivery using Baseline integration settings, not team-wide recipients. Include the check’s project name in the warning email: The contract does not include this (see 4.1). It is new work: it needs 4 application files, and the limit is 2. The contract does not promise this email content; it describes using Baseline message content.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Send flapping-check warning emails to everyone on the team",
+    "answer": "neither",
+    "quote": "4.1 New integrations, and new settings or message content for existing integrations.",
+    "why": "The contract describes alert delivery using Baseline integration settings, not team-wide recipients.",
+    "clause": "4.1",
+    "result": "new_work"
+   },
+   {
+    "part": "Include the check’s project name in the warning email",
+    "answer": "neither",
+    "quote": "4.1 New integrations, and new settings or message content for existing integrations.",
+    "why": "The contract does not promise this email content; it describes using Baseline message content.",
+    "clause": "4.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.3,
+  "input_tokens": 2808,
+  "output_tokens": 473,
+  "model_calls": 2
+ },
+ "new/N05-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.4",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 3.4). It is still covered as a small change under 2.4: 2 application files and no database change. The contract says what the email displays, but does not promise profile-time-zone formatting; section 4 does not specifically exclude this change.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Display alert email times in the time zone saved in each recipient’s profile",
+    "answer": "neither",
+    "quote": "3.4 Email alerts. An alert email shows the content of the last ping as text inside the message.",
+    "why": "The contract says what the email displays, but does not promise profile-time-zone formatting; section 4 does not specifically exclude this change.",
+    "clause": "3.4",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 15.2,
+  "input_tokens": 2712,
+  "output_tokens": 150,
+  "model_calls": 2
+ },
+ "new/N06-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "Covered, because 3.1 lists this work as included. The number of files does not matter. This is a requested length limit on check fields through the web interface and API.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Validate tag-list length and return a clear validation error on both the website and API",
+    "answer": "included",
+    "quote": "Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "This is a requested length limit on check fields through the web interface and API.",
+    "clause": "3.1",
+    "result": "included"
+   }
+  ],
+  "seconds": 16.3,
+  "input_tokens": 2838,
+  "output_tokens": 131,
+  "model_calls": 2
+ },
+ "new/N07-run2": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. The request changes alert setup pages, and section 4.2 says screen changes are not included.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Show the SMS and phone-call alert sender number on the setup pages, with a link to save it as a contact",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "The request changes alert setup pages, and section 4.2 says screen changes are not included.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.6,
+  "input_tokens": 2892,
+  "output_tokens": 158,
+  "model_calls": 2
+ },
+ "new/N08-run2": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.1). It is still covered as a small change under 2.4: 2 application files and no database change. The contract says checks can be managed through the API, but does not specifically promise these two settings there.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Expose the two existing website check settings—matching specified words in job data and treating everything else as a failure—through the API.",
+    "answer": "neither",
+    "quote": "3.1 Checks. Users can create, edit and delete checks in the web interface and through the API.",
+    "why": "The contract says checks can be managed through the API, but does not specifically promise these two settings there.",
+    "clause": "3.1",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 17.0,
+  "input_tokens": 2879,
+  "output_tokens": 270,
+  "model_calls": 2
+ },
+ "new/N01-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.6",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.6). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 describes adding, testing, removing, and some editing of integrations, but does not promise this unsubscribe behavior or name it as included work.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Clicking an alert-email unsubscribe link should disable the email integration without removing it from the project.",
+    "answer": "neither",
+    "quote": "3.6 Integrations. Users can add, test and remove integrations. The integrations that can also be edited are those with an edit screen in the Baseline.",
+    "why": "Section 3 describes adding, testing, removing, and some editing of integrations, but does not promise this unsubscribe behavior or name it as included work.",
+    "clause": "3.6",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 17.5,
+  "input_tokens": 2679,
+  "output_tokens": 257,
+  "model_calls": 2
+ },
+ "new/N02-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "4.3",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The contract does not include this (see 4.3). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3 allows users to create checks and describes name-based ping addresses, but does not promise automatic creation or this cap.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Enforce a cap on checks automatically created when a job pings a new name-based address.",
+    "answer": "neither",
+    "quote": "**4.3** Changes to plan limits, pricing or other business rules.",
+    "why": "Section 3 allows users to create checks and describes name-based ping addresses, but does not promise automatic creation or this cap.",
+    "clause": "4.3",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 14.8,
+  "input_tokens": 2680,
+  "output_tokens": 296,
+  "model_calls": 2
+ },
+ "new/N03-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A1",
+   "A2",
+   "A3",
+   "A4"
+  ],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. The request changes report content, which section 4 excludes.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Change the daily report email to show downtime for the last two days instead of per-month downtime.",
+    "answer": "neither",
+    "quote": "Changes to screens, navigation, email layouts or report content.",
+    "why": "The request changes report content, which section 4 excludes.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 15.1,
+  "input_tokens": 2768,
+  "output_tokens": 168,
+  "model_calls": 2
+ },
+ "new/N04-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.3",
+   "2.3",
+   "4.2"
+  ],
+  "broken_assumptions": [],
+  "reason": "Send warnings about a check repeatedly switching between up and down to all team members, rather than only the account owner: The contract does not include this (see 3.3). It is new work: it needs 4 application files, and the limit is 2. The contract does not promise this recipient behavior. Include the check’s project name in the warning email: The contract does not include this (see 4.2). It is new work: it needs 4 application files, and the limit is 2. The contract does not promise adding this email content.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Send warnings about a check repeatedly switching between up and down to all team members, rather than only the account owner.",
+    "answer": "neither",
+    "quote": "3.3 Alerts. Alerts are sent through the integrations present in the Baseline, using the message content and the settings each integration has in the Baseline.",
+    "why": "The contract does not promise this recipient behavior.",
+    "clause": "3.3",
+    "result": "new_work"
+   },
+   {
+    "part": "Include the check’s project name in the warning email.",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "The contract does not promise adding this email content.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 17.4,
+  "input_tokens": 2811,
+  "output_tokens": 697,
+  "model_calls": 2
+ },
+ "new/N05-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "4.2",
+   "2.4"
+  ],
+  "broken_assumptions": [
+   "A3"
+  ],
+  "reason": "The contract does not include this (see 4.2). It is still covered as a small change under 2.4: 1 application file and no database change. Section 3.10 covers dates in the web interface, not alert-email times or profile time zones.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Show times in alert emails in the time zone saved in the recipient’s profile",
+    "answer": "neither",
+    "quote": "Changes to screens, navigation, email layouts or report content.",
+    "why": "Section 3.10 covers dates in the web interface, not alert-email times or profile time zones.",
+    "clause": "4.2",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 15.7,
+  "input_tokens": 2659,
+  "output_tokens": 245,
+  "model_calls": 2
+ },
+ "new/N06-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "3.1",
+   "2.3"
+  ],
+  "broken_assumptions": [
+   "A2"
+  ],
+  "reason": "The contract does not include this (see 3.1). It is new work: it needs 3 application files, and the limit is 2. The request sets a limit on the size of a tag list, while this sentence names length limits for existing text fields.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Refuse overly long tag lists with a clear message when creating a check, in both the website and API.",
+    "answer": "neither",
+    "quote": "3.1 Checks. Users can create, edit and delete checks in the web interface and through the API. Included: adding sensible length limits to existing text fields when the Customer asks.",
+    "why": "The request sets a limit on the size of a tag list, while this sentence names length limits for existing text fields.",
+    "clause": "3.1",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 14.4,
+  "input_tokens": 2822,
+  "output_tokens": 610,
+  "model_calls": 2
+ },
+ "new/N07-run3": {
+  "verdict": "new_work",
+  "clauses": [
+   "4.2",
+   "2.3"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 4.2). It is new work: it needs 3 application files, and the limit is 2. The request changes the alert setup screens; section 3 does not promise this display or link.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Show the SMS and phone-call sender number on the alert setup pages, with a link to save it as a contact.",
+    "answer": "neither",
+    "quote": "4.2 Changes to screens, navigation, email layouts or report content.",
+    "why": "The request changes the alert setup screens; section 3 does not promise this display or link.",
+    "clause": "4.2",
+    "result": "new_work"
+   }
+  ],
+  "seconds": 16.4,
+  "input_tokens": 2786,
+  "output_tokens": 370,
+  "model_calls": 2
+ },
+ "new/N08-run3": {
+  "verdict": "in_scope",
+  "clauses": [
+   "3.1",
+   "2.4"
+  ],
+  "broken_assumptions": [],
+  "reason": "The contract does not include this (see 3.1). It is still covered as a small change under 2.4: 2 application files and no database change. The clause promises API check management generally, but does not say these two settings are available through the API.",
+  "unknown": "",
+  "parts": [
+   {
+    "part": "Add API support for configuring checks to look for specified words in the data and treat all other data as a failure.",
+    "answer": "neither",
+    "quote": "3.1 Checks. Users can create, edit and delete checks in the web interface and through the API.",
+    "why": "The clause promises API check management generally, but does not say these two settings are available through the API.",
+    "clause": "3.1",
+    "result": "allowance"
+   }
+  ],
+  "seconds": 12.9,
+  "input_tokens": 2853,
+  "output_tokens": 234,
+  "model_calls": 2
+ }
+}

@@ -24,27 +24,34 @@ INCLUDED_MARK = "Included:"
 
 class RequestPart(BaseModel):
     part: str = Field(description="What the customer asks for in this part, in a few plain words.")
-    answer: Literal["promised", "included", "neither"]
+    # The order matters: the model writes the proof and the reason before it chooses the answer.
     quote: str = Field(description="One exact sentence copied from the contract that supports the answer.")
-    why: str = Field(default="", description="One short sentence.")
+    why: str = Field(default="", description="One short sentence that compares the wish with the quoted sentence.")
+    answer: Literal["promised", "included", "neither"]
 
 
 class ContractReading(BaseModel):
     parts: list[RequestPart] = Field(default_factory=list)
 
 
+class SecondLook(BaseModel):
+    why: str = Field(default="", description="One short sentence that compares the wish with the sentence.")
+    match: Literal["same", "different"]
+
+
 class PromiseCheck(BaseModel):
-    product_today: Literal["breaks_promise", "keeps_promise", "unsure"]
     why: str = Field(default="", description="One short sentence that names the evidence.")
+    product_today: Literal["breaks_promise", "keeps_promise", "unsure"]
 
 
-class BrokenAssumption(BaseModel):
+class AssumptionAnswer(BaseModel):
     id: str = Field(description="A1, A2 and so on, as in the contract.")
-    why: str = ""
+    why: str = Field(default="", description="One short sentence: what would be different after the work.")
+    still_true: bool = Field(description="True if the assumption's exact sentence is still true after the work.")
 
 
 class AssumptionCheck(BaseModel):
-    broken: list[BrokenAssumption] = Field(default_factory=list)
+    assumptions: list[AssumptionAnswer] = Field(default_factory=list)
 
 
 READING_PROMPT = (
@@ -61,6 +68,19 @@ READING_PROMPT = (
     "For every part copy one exact sentence from the contract that supports the answer. "
     "For neither, copy the sentence that comes closest, from section 4 if one fits."
 )
+PROMISE_LOOK_PROMPT = (
+    "Compare one contract sentence with one wish of the customer. Take the words in their ordinary meaning. "
+    "same: if the product did exactly what the sentence says, the customer would have what they ask for. "
+    "A report that the product does not do it today is no reason to choose different. "
+    "different: the customer wants something else, something more, or the sentence is only a general description "
+    "that does not mention what the customer asks for."
+)
+INCLUDED_LOOK_PROMPT = (
+    "A contract sentence names a kind of extra work that is included. Compare it with one wish of the customer. "
+    "Take the words in their ordinary meaning. "
+    "same: the wish is an example of this kind of work. different: it is another kind of work. "
+    "How big the work is does not matter."
+)
 PROMISE_PROMPT = (
     "A contract promises a behaviour. Answer only one question: does the product keep this promise today? "
     "breaks_promise: the evidence or the customer's report shows that the product does not do what the sentence says. "
@@ -69,9 +89,9 @@ PROMISE_PROMPT = (
     "unsure: the evidence does not tell. Compare with the exact words of the promise, including any limits in it."
 )
 ASSUMPTION_PROMPT = (
-    "Answer only one question: which of the numbered assumptions in section 5 would this request break? "
-    "Name an assumption only if doing the work makes its exact sentence untrue. Naming none is normal. "
-    "It does not matter whether the work is covered."
+    "Section 5 of the contract has numbered assumptions. Go through all of them, one by one. "
+    "For each one answer only one question: is its exact sentence still true after this work is done? "
+    "Most work leaves all of them true. It does not matter whether the work is covered."
 )
 
 
@@ -149,6 +169,40 @@ def read_contract(ask: Ask, request: str, assumed: str, contract: str) -> tuple[
     return parts, unknown
 
 
+def included_sentence(clause: str, contract: str) -> str:
+    """The part of a clause that lists included work, or empty."""
+    for line in contract.splitlines():
+        match = CLAUSE_LINE.match(line)
+        if match and match.group(1) == clause and INCLUDED_MARK in line:
+            return INCLUDED_MARK + line.replace("**", "").split(INCLUDED_MARK, 1)[1].rstrip()
+    return ""
+
+
+def second_look(ask: Ask, part: dict[str, str], request: str, contract: str) -> None:
+    """Section 3 says what is covered. If the AI quotes it and still says "neither", ask once more, more closely."""
+    promise = part["quote"].replace("**", "")
+    listed = included_sentence(part["clause"], contract)
+    looks = [("included", INCLUDED_LOOK_PROMPT, listed)] if listed else []
+    plain = promise.split(INCLUDED_MARK, 1)[0].strip()
+    if len(squeeze(plain)) >= MIN_QUOTE:
+        looks.append(("promised", PROMISE_LOOK_PROMPT, plain))
+    for answer, prompt, sentence in looks:
+        look = ask(
+            SecondLook,
+            [
+                {"role": "system", "content": prompt},
+                {
+                    "role": "user",
+                    "content": f"Contract sentence ({part['clause']}): {sentence}\n\nThe wish: {part['part']}\nFull request: {request}",
+                },
+            ],
+        )
+        if look.match == "same":
+            part.update(answer=answer, why=look.why, quote=sentence, second_look="changed")
+            return
+    part["second_look"] = "confirmed"
+
+
 def judge_contract(
     ask: Ask,
     request: str,
@@ -166,6 +220,8 @@ def judge_contract(
 
     parts, unknown = read_contract(ask, request, assumed, contract)
     for part in parts:
+        if part["answer"] == "neither" and part["clause"].startswith("3."):
+            second_look(ask, part, request, contract)
         if part["answer"] == "included" and not _is_included_work(part["quote"], part["clause"], contract):
             part["answer"] = "promised" if part["clause"].startswith("3.") else "neither"
         if part["answer"] == "promised" and not part["clause"].startswith("3."):
@@ -220,7 +276,7 @@ def judge_contract(
         ],
     )
     ok_ids = known_assumptions(contract)
-    broken = [item.id.strip().upper() for item in answer.broken if item.id.strip().upper() in ok_ids]
+    broken = [a.id.strip().upper() for a in answer.assumptions if not a.still_true and a.id.strip().upper() in ok_ids]
     if db == "yes" and "A1" in ok_ids:
         broken.append("A1")
 

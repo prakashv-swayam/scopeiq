@@ -4,10 +4,11 @@ from typing import Any
 
 from investigator.contract import (
     AssumptionCheck,
-    BrokenAssumption,
+    AssumptionAnswer,
     ContractReading,
     PromiseCheck,
     RequestPart,
+    SecondLook,
     clause_of_quote,
     judge_contract,
 )
@@ -19,10 +20,11 @@ PROMISE = "A one-time login code is refused if it is used again within its 90-se
 
 
 class FakeAI:
-    def __init__(self, parts: list[RequestPart] | list[list[RequestPart]], promise: str = "breaks_promise", broken: list[str] | None = None):
+    def __init__(self, parts: list[RequestPart] | list[list[RequestPart]], promise: str = "breaks_promise", broken: list[str] | None = None, same: tuple[str, ...] = ()):
         self.readings = parts if parts and isinstance(parts[0], list) else [parts]
         self.promise = promise
         self.broken = broken or []
+        self.same = same
         self.asked: list[str] = []
         self.texts: list[str] = []
 
@@ -33,7 +35,11 @@ class FakeAI:
             return ContractReading(parts=self.readings.pop(0) if len(self.readings) > 1 else self.readings[0])
         if schema is PromiseCheck:
             return PromiseCheck(product_today=self.promise, why="seen in the code")
-        return AssumptionCheck(broken=[BrokenAssumption(id=item) for item in self.broken])
+        if schema is SecondLook:
+            kind = "included" if "extra work that is included" in messages[0]["content"] else "promised"
+            return SecondLook(match="same" if kind in self.same else "different", why="closer look")
+        ids = ("A1", "A2", "A3", "A4")
+        return AssumptionCheck(assumptions=[AssumptionAnswer(id=item, still_true=item not in self.broken) for item in ids])
 
 
 def part(answer: str, quote: str, text: str = "the wish") -> RequestPart:
@@ -142,3 +148,46 @@ def test_compare_contract_marks_old_and_new(tmp_path: Any, monkeypatch: Any, cap
     text = " ".join(capsys.readouterr().out.split())
     assert "Contract answers right 0 of 1 1 of 1" in text
     assert "old X1-run1: said new_work, should be in_scope" in text
+
+
+def test_slow_down_waits_and_tries_again_at_the_limit() -> None:
+    import time
+
+    import pytest
+
+    from compare_contract import SlowDown
+
+    calls: list[float] = []
+
+    def ask() -> str:
+        calls.append(time.monotonic())
+        if len(calls) == 1:
+            raise RuntimeError("Error code: 429 - Rate limit exceeded")
+        return "ok"
+
+    slow = SlowDown(ask, per_minute=1200, wait=0.2)
+    assert slow() == "ok" and slow() == "ok"
+    assert calls[1] - calls[0] >= 0.19 and calls[2] - calls[1] >= 0.04
+
+    def broken() -> None:
+        raise ValueError("something else")
+
+    with pytest.raises(ValueError):
+        SlowDown(broken, per_minute=1200)()
+
+
+def test_second_look_when_section_3_is_quoted_but_not_used() -> None:
+    ai = FakeAI([part("neither", PROMISE)], "breaks_promise", same=("promised",))
+    scope = judge(ai, 3)
+    assert scope["verdict"] == "defect" and scope["parts"][0]["second_look"] == "changed"
+    listed = "3.1 Checks. Users can create, edit and delete checks in the web interface and through the API. " + INCLUDED
+    scope = judge(FakeAI([part("neither", listed)], same=("included",)), 3)
+    assert scope["verdict"] == "in_scope" and scope["decided_by"] == "3.1"
+
+
+def test_second_look_can_confirm_and_is_not_used_for_section_4() -> None:
+    ai = FakeAI([part("neither", PROMISE)])
+    scope = judge(ai, 3)
+    assert scope["verdict"] == "new_work" and scope["parts"][0]["second_look"] == "confirmed"
+    ai = FakeAI([part("neither", EXCLUDED)], same=("promised", "included"))
+    assert judge(ai, 3)["verdict"] == "new_work" and "SecondLook" not in ai.asked

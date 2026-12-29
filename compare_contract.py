@@ -77,8 +77,41 @@ def build_cases(root: Path, keys: dict[str, dict[str, Any]]) -> list[dict[str, A
 _STEP_LOCK = threading.Lock()
 
 
+class SlowDown:
+    """Keeps all AI calls together under the limit of the account, and waits if the limit is still hit."""
+
+    def __init__(self, ask: Any, per_minute: int, wait: float = 30, tries: int = 6) -> None:
+        self.ask, self.gap, self.wait, self.tries = ask, 60 / max(1, per_minute), wait, tries
+        self.lock, self.next_at = threading.Lock(), 0.0
+        self.waited = threading.local()
+
+    def _my_turn(self) -> None:
+        with self.lock:
+            at = max(time.monotonic(), self.next_at)
+            self.next_at = at + self.gap
+        pause = max(0.0, at - time.monotonic())
+        self.waited.seconds = getattr(self.waited, "seconds", 0.0) + pause
+        time.sleep(pause)
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        for attempt in range(self.tries):
+            self._my_turn()
+            try:
+                return self.ask(*args, **kwargs)
+            except Exception as exc:
+                text = str(exc).lower()
+                if attempt == self.tries - 1 or not ("429" in text or "rate limit" in text):
+                    raise
+                print(f"  Limit of the account reached, waiting {self.wait:.0f} seconds", flush=True)
+                with self.lock:
+                    self.next_at = max(self.next_at, time.monotonic() + self.wait)
+
+
 def judge(step: str, case: dict[str, Any], model: Any) -> dict[str, Any]:
     meter = RunMeter()
+    slow = evaluate.invoke_structured if isinstance(evaluate.invoke_structured, SlowDown) else None
+    if slow:
+        slow.waited.seconds = 0.0
     started = time.perf_counter()
     scope = evaluate.run_scope(model, case["request"], case["assumed"], case["impacts"], case["db"], "", meter)
     return {
@@ -88,12 +121,13 @@ def judge(step: str, case: dict[str, Any], model: Any) -> dict[str, Any]:
         "reason": scope.get("reason"),
         "unknown": scope.get("unknown"),
         "parts": scope.get("parts") or [],
-        "seconds": round(time.perf_counter() - started, 1),
+        # Without the time that this test waits because of the limit of the account.
+        "seconds": round(time.perf_counter() - started - (slow.waited.seconds if slow else 0.0), 1),
         **meter.as_dict(),
     }
 
 
-def run(root: Path, cases: list[dict[str, Any]], out: Path, model: Any, workers: int = 4) -> dict[str, Any]:
+def run(root: Path, cases: list[dict[str, Any]], out: Path, model: Any, workers: int = 2) -> dict[str, Any]:
     saved: dict[str, Any] = load(out) if out.is_file() else {}
     for step in STEPS:
         os.environ["CONTRACT_STEP"] = step
@@ -179,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--round", type=int, default=1, help="Use a new number to repeat the whole test.")
     parser.add_argument("--report", action="store_true", help="Only show the saved result.")
+    parser.add_argument("--per-minute", type=int, default=15, help="AI calls per minute. New accounts may send 20.")
     args = parser.parse_args(argv)
     keys = {row["id"]: row for row in load(KEY)}
     cases = build_cases(ROOT, keys)
@@ -186,6 +221,12 @@ def main(argv: list[str] | None = None) -> int:
         print("No saved agent runs were found in the predictions folder.")
         return 1
     out = ROOT / "predictions" / f"contract-step-round{args.round}.json"
+    first = ROOT / "predictions" / "contract-step-round1.json"
+    if args.round > 1 and not args.report and not out.is_file() and first.is_file():
+        # The old step has not changed, so its answers from round 1 count again.
+        old = {name: answer for name, answer in load(first).items() if name.startswith("old/")}
+        out.write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8")
+    evaluate.invoke_structured = SlowDown(evaluate.invoke_structured, args.per_minute)
     saved = (load(out) if out.is_file() else {}) if args.report else run(ROOT, cases, out, get_model())
     report(cases, saved, keys)
     print(f"\nAll answers with their reasons: {out.relative_to(ROOT).as_posix()}")
