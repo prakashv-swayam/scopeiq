@@ -1251,3 +1251,141 @@ def test_card_shows_the_answer_in_a_few_words() -> None:
     assert line({"scope": {"verdict": "new_work", "clauses": ["3.1"]}, "impacts": impacts}, approve) == "New work · 1 point to confirm"
     assert line({"scope": {}}, approve) == "No answer, please read"
     assert line({"scope": {"verdict": "new_work"}}, {"kind": "clarify"}) == "" and line({}, None) == ""
+
+
+def test_a_quote_with_an_empty_line_stays_one_html_block():
+    import app
+
+    card = app._file_card({"file": "a.py", "area": "x", "reason": "y", "line": 1, "quote": "def a() -> None:\n\n    pass"}, "missing")
+    assert "\n\n" not in card
+    assert "&#10;&#10;" in card
+
+
+# Every button that a person can click, clicked on the screen itself.
+
+
+def _click(app: AppTest, label: str) -> AppTest:
+    found = [btn for btn in app.button if str(btn.label) == label]
+    assert found, f"No button '{label}'"
+    assert not found[0].disabled, f"'{label}' cannot be clicked"
+    found[0].click().run()
+    assert not app.exception
+    return app
+
+
+def _form_with_model(tmp_path: Path, monkeypatch: Any, model: Any = None) -> AppTest:
+    _isolate(tmp_path, monkeypatch)
+    snap_root = tmp_path / "snapshots"
+    for row in app_backend.load_sample_requests():
+        _project(snap_root / row["id"])
+    monkeypatch.setattr("app_backend.SNAPSHOTS", snap_root)
+    monkeypatch.setattr("app_backend._JOBS", {})
+    model = model or GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report())
+    monkeypatch.setattr("investigator.config.get_model", lambda: model)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60)
+    app.session_state["page"] = "Investigate"
+    return app.run()
+
+
+def _wait_for_job() -> Any:
+    jobs = list(app_backend._JOBS.values())
+    assert len(jobs) == 1
+    _GO_ON.set()
+    jobs[0].thread.join(30)
+    assert jobs[0].status == "done", jobs[0].error
+    return jobs[0]
+
+
+def test_click_start_the_investigation_for_a_received_request(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+    chosen = next(str(item) for item in app.selectbox[0].options if str(item).startswith("CR06 "))
+    app.selectbox[0].set_value(chosen).run()
+    _click(app, "Start the investigation")
+    job = _wait_for_job()
+    assert job.request_id == "CR06"
+    app.run()
+    assert not app.exception
+    assert len(_group(app, "Needs your decision").button) == 1
+
+
+def test_click_start_the_investigation_for_a_new_request(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+    app.radio[0].set_value("Add a new one").run()
+    start = [btn for btn in app.button if str(btn.label) == "Start the investigation"]
+    assert start[0].disabled
+    app.text_area[0].set_value("Please limit the project name to 100 characters.").run()
+    versions = list(app.selectbox[0].options)
+    app.selectbox[0].set_value(versions[1]).run()
+    _click(app, "Start the investigation")
+    job = _wait_for_job()
+    assert job.request == "Please limit the project name to 100 characters."
+    assert str(job.request_id).startswith("typed-")
+
+
+def test_click_open_the_existing_result(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+    paused = start_run("P1", "Limit the description", "P1", GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()))
+    app.run()
+    chosen = next(str(item) for item in app.selectbox[0].options if str(item).startswith("P1 "))
+    app.selectbox[0].set_value(chosen).run()
+    _click(app, "Open the existing result")
+    assert app.session_state["open_thread"] == paused["thread_id"]
+    assert "5. Your decision" in _page_text(app)
+
+
+def test_click_reject_with_a_reason(tmp_path: Path, monkeypatch: Any) -> None:
+    paused = _paused_run(tmp_path, monkeypatch)
+    monkeypatch.setattr("investigator.config.get_model", lambda: GraphFakeModel(structured=_happy_structured(), replies=[]))
+    app = _open_investigate(str(paused["thread_id"]))
+    next(box for box in app.text_input if str(box.label) == "Reason if you reject").set_value("More files will change.").run()
+    _click(app, "Reject")
+    done = load_run(str(paused["thread_id"])) or {}
+    decision = (done.get("state") or {}).get("decision") or {}
+    assert decision.get("action") == "reject"
+    assert not ((done.get("state") or {}).get("issue") or {}).get("url")
+    assert "More files will change." in _page_text(app)
+
+
+def test_click_start_again_after_a_stop(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+
+    def crash(*_a: Any, **_k: Any) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(GraphFakeModel, "_generate", crash)
+        with pytest.raises(KeyboardInterrupt):
+            start_run("CR06", "Add a summary", "CR06", GraphFakeModel(structured=_happy_structured(), replies=[]))
+    stopped = app_backend.list_saved_runs()[0]
+    app = _open_investigate(str(stopped["thread_id"]))
+    _click(app, "Start again")
+    job = _wait_for_job()
+    assert job.request_id == "CR06" and job.request == "Add a summary"
+
+
+def test_click_the_card_of_the_working_agent(tmp_path: Path, monkeypatch: Any) -> None:
+    job = _start_slow_job(tmp_path, monkeypatch)
+    try:
+        app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+        card = [btn for btn in app.button if str(btn.key) == f"card-job-{job.thread_id}"]
+        assert card
+        card[0].click().run()
+        assert not app.exception
+        assert app.session_state["open_thread"] == job.thread_id
+        assert "What the agent is doing" in _page_text(app) + " ".join(str(m.value) for m in app.markdown)
+    finally:
+        _GO_ON.set()
+        job.thread.join(30)
+
+
+def test_table_shows_every_customer_request_with_its_status(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+    samples = app_backend.load_sample_requests()
+    table = next(str(m.value) for m in app.markdown if "requests-table" in str(m.value) and "<tbody>" in str(m.value))
+    assert table.count("<tr><td>") == len(samples)
+    assert "Needs your decision" not in table and table.count("Not investigated yet") == len(samples)
+    assert any(str(e.label) == f"See all customer requests ({len(samples)})" for e in app.expander)
+    start_run("P1", "Limit the description", "P1", GraphFakeModel(structured=_happy_structured(), replies=_evidence_and_report()))
+    app.run()
+    table = next(str(m.value) for m in app.markdown if "requests-table" in str(m.value) and "<tbody>" in str(m.value))
+    assert table.count("Needs your decision") == 1

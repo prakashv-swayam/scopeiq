@@ -96,7 +96,7 @@ LLM_MODEL=openai/gpt-6-luna
 uv run --no-project python -m streamlit run app.py --server.address localhost
 ```
 
-**Run the automatic tests** (134 tests, no key needed)
+**Run the automatic tests** (142 tests, no key needed)
 
 ```powershell
 uv run --no-project python -m pytest -q
@@ -141,6 +141,7 @@ uv run --no-project python score.py predictions/agent-scored-run1.json predictio
 - Claude chose the past changes and wrote the customer requests from the developers' commits. No real customer wrote them.
 - Healthchecks is public, so the model may already know parts of it. That is true for both approaches.
 - The agent sends pieces of code to an outside AI model. For private code, a company would need an agreement or its own model.
+- The sample requests come from a file, and you can also type a new one. In a real team, they would come from a tool such as Jira. That connection is not built yet.
 - The app runs on one computer for one person. It has no login.
 
 ## Credits

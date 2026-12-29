@@ -251,6 +251,13 @@ def _inject_style() -> None:
         }}
         .result-table th small {{ color: #D3DFEE; font-weight: 400; }}
         .result-table td {{ padding: 0.45rem 0.6rem; border-top: 1px solid #E3EAE7; color: #1B2421; }}
+        .requests-table td {{ vertical-align: top; }}
+        .requests-table td:first-child {{ white-space: nowrap; font-weight: 600; }}
+        .requests-table td:last-child, .requests-table th:last-child {{ width: 11.5rem; }}
+        .status-chip {{ display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }}
+        .status-open {{ background: #FFF1D6; color: #7A4B00; }}
+        .status-done {{ background: #DDF3E8; color: #14532D; }}
+        .status-new {{ background: #E9EEF5; color: #33465F; }}
         .result-table td.best {{ background: #DDF3E8; font-weight: 700; }}
         [data-testid="stMainBlockContainer"]:has(div.st-key-how_page) {{ max-width: 100%; }}
         div.st-key-how_page {{ max-width: 1250px; margin: 0 auto; align-items: center; text-align: center; }}
@@ -795,6 +802,11 @@ def _show_clauses(state: dict[str, Any], pause: dict[str, Any]) -> None:
             st.write(f"- {text}")
 
 
+def _quote_html(quote: Any) -> str:
+    """Escape a code quote and keep its line breaks. A real empty line would end the HTML block early."""
+    return escape_html(str(quote or "").replace("\r\n", "\n")).replace("\n", "&#10;")
+
+
 def _file_card(item: dict[str, Any], project_dir: str) -> str:
     found = quote_found(project_dir, str(item.get("file") or ""), str(item.get("quote") or ""))
     found_text = "Quote found in the file" if found else "Quote not found in the file"
@@ -805,7 +817,7 @@ def _file_card(item: dict[str, Any], project_dir: str) -> str:
         f"<span class='area-label'>{escape_html(item.get('area') or 'Other')}</span>"
         f"<p>{escape_html(item.get('reason'))}</p>"
         f"<div class='code-quote'><span class='code-line'>Line {escape_html(item.get('line'))}:</span> "
-        f"{escape_html(item.get('quote'))}</div>"
+        f"{_quote_html(item.get('quote'))}</div>"
         f"<p>{icon} {escape_html(found_text)}</p></div>"
     )
 
@@ -992,6 +1004,23 @@ def _received_label(row: dict[str, str], runs: list[dict[str, Any]]) -> str:
 
 
 @st.fragment
+def _requests_table(samples: list[dict[str, str]], runs: list[dict[str, Any]]) -> str:
+    """All customer requests in one table: number, title with the full text, and status."""
+    rows = []
+    for row in samples:
+        state = received_request_state(row["id"], runs)
+        klass = "status-open" if state.startswith("needs") else "status-done" if state == "completed" else "status-new"
+        rows.append(
+            f"<tr><td>{escape_html(row['id'])}</td>"
+            f"<td><strong>{escape_html(short_title(row['request'], row['id']))}</strong><br>{escape_html(row['request'])}</td>"
+            f"<td><span class='status-chip {klass}'>{escape_html(state[:1].upper() + state[1:])}</span></td></tr>"
+        )
+    return (
+        "<table class='result-table requests-table'><thead><tr><th>No.</th><th>Customer request</th><th>Status</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+    )
+
+
 def _request_form() -> None:
     samples = _cached_requests()
     snaps = [row["id"] for row in samples if row.get("id")]
@@ -999,6 +1028,10 @@ def _request_form() -> None:
     _cached_contract()
     st.markdown("## Investigate a customer request")
     st.write("Choose a request, check it, and let the agent find out what it would change and whether the contract covers it.")
+    with st.expander(f"See all customer requests ({len(samples)})", expanded=False):
+        st.caption("In a real team, these requests would come from a tool such as Jira. In this demo, they come from a file.")
+        with st.container(height=440, border=False):
+            st.markdown(_requests_table(samples, runs), unsafe_allow_html=True)
     st.markdown("### Step 1. Which customer request?")
     mode = st.radio(
         "Which customer request?",
