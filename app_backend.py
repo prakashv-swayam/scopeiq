@@ -1351,10 +1351,11 @@ def results_summary_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
         ("Predictions that were right", "correct_percent", True, lambda v: f"{v.get('correct_percent')}%"),
         ("Balance of the two rows above (F1, 1 is perfect)", "f1", True, lambda v: str(v.get("f1"))),
         ("Wrong extra files per request", "false_alarms_per_request", False, lambda v: str(v.get("false_alarms_per_request"))),
-        ("Contract verdicts right", "verdicts_right", True, lambda v: f"{v.get('verdicts_right')} of {v.get('verdicts_total')}"),
+        ("Contract answers right", "answers_right", True, lambda v: f"{v.get('answers_right')} of {v.get('answers_total')}"),
+        ("Contract answers right, with the 2 special requests", "verdicts_right", True, lambda v: f"{v.get('verdicts_right')} of {v.get('verdicts_total')}"),
         ("Broken assumptions found", "broken_assumptions_found", True, lambda v: f"{v.get('broken_assumptions_found')} of {v.get('broken_assumptions_total')}"),
         ("Files the developers missed at first", "files_fixed_later_found", True, lambda v: f"{v.get('files_fixed_later_found')} of {v.get('files_fixed_later_total')}"),
-        ("Tokens per run", "tokens_per_run", False, lambda v: format_int(v.get("tokens_per_run"))),
+        ("Tokens per request", "tokens_per_request", False, lambda v: format_int(v.get("tokens_per_request"))),
         ("Seconds per request", "seconds_per_request", False, lambda v: str(v.get("seconds_per_request"))),
     ]
     rows: list[dict[str, Any]] = []

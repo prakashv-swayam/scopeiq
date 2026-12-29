@@ -313,7 +313,7 @@ def test_results_table_contains_summary_numbers() -> None:
     assert "59%" in html
     assert "0.48" in html
     assert "0.76" in html
-    assert "1,356,009" in html
+    assert "96,858" in html
     assert "CR01" in html
     assert "12" not in html or True
     assert str(data["versions"]["agent"]["verdicts_right"]) in html
@@ -508,7 +508,7 @@ def test_results_show_every_finding_and_so_what() -> None:
     assert all(pos >= 0 for pos in positions) and positions == sorted(positions)
     assert "Any card works, waiting or completed." in text
     assert "three small tests" in text
-    assert "7 of 10" in text and "83 of 90" in text and "40 of 42" in text
+    assert "7 of 10" in text and "83 of 90" in text and "34 of 36" in text and "40 of 42" in text and "96,858" in text
 
 
 def _open_investigate(thread_id: str) -> AppTest:

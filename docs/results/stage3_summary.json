@@ -22,6 +22,9 @@
       "files_fixed_later_found": 0,
       "files_fixed_later_total": 18,
       "tokens_per_run": 277439,
+      "tokens_per_request": 19817,
+      "answers_right": 28,
+      "answers_total": 36,
       "seconds_per_request": 13
     },
     "rag": {
@@ -41,6 +44,9 @@
       "files_fixed_later_found": 0,
       "files_fixed_later_total": 18,
       "tokens_per_run": 378522,
+      "tokens_per_request": 27037,
+      "answers_right": 32,
+      "answers_total": 36,
       "seconds_per_request": 18
     },
     "agent": {
@@ -60,6 +66,9 @@
       "files_fixed_later_found": 4,
       "files_fixed_later_total": 18,
       "tokens_per_run": 1356009,
+      "tokens_per_request": 96858,
+      "answers_right": 34,
+      "answers_total": 36,
       "seconds_per_request": 58
     }
   },
@@ -386,7 +395,7 @@
       "so_what": "If you only need a quick list of files, a simple search is enough."
     },
     {
-      "finding": "The agent added the fewest wrong files (0.8 per request) and got 40 of 42 contract verdicts right, against 38 for LLM + search.",
+      "finding": "The agent added the fewest wrong files (0.8 per request) and got 34 of 36 contract answers right, against 32 for LLM + search.",
       "so_what": "The agent is the better choice for the contract decision, but its lead is small."
     },
     {
@@ -465,7 +474,7 @@
         ]
       },
       {
-        "measure": "Contract verdicts right",
+        "measure": "Contract answers right",
         "values": [
           "23 of 24",
           "22 of 24",
@@ -560,7 +569,7 @@
         ]
       },
       {
-        "measure": "Contract verdicts right",
+        "measure": "Contract answers right",
         "values": [
           "83 of 90",
           "83 of 90"
@@ -659,7 +668,7 @@
         ]
       },
       {
-        "measure": "Contract verdicts right",
+        "measure": "Contract answers right",
         "values": [
           "22 of 24",
           "21 of 24",
