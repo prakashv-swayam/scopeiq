@@ -32,7 +32,10 @@ from investigator.schemas import (
     SearchPhrases,
     TriageResult,
 )
+from investigator.checks import norm_path
 from investigator.contract import contract_step, judge_contract
+from investigator.second_opinion import double_check, improved_agent
+from investigator.start_list import START_LIST_PREFIX, UNDECIDED_PREFIX, undecided_files
 from investigator.scope import (
     CLOSE_CALL_TEXT,
     apply_scope_rules,
@@ -72,6 +75,8 @@ class GraphState(TypedDict, total=False):
     critic_loops: str
     second_pass_done: str
     critic_gaps: list[str]
+    suggestions: list[dict]
+    open_items: list[str]
     scope: dict
     application_file_count: str
     close_call: str
@@ -154,6 +159,7 @@ def build_graph(
     checkpointer: Any,
     issue_fn: Any | None = None,
     meter: RunMeter | None = None,
+    suggest_fn: Any | None = None,
 ):
     issue_fn = issue_fn or create_issue
     meter = meter or RunMeter()
@@ -262,6 +268,29 @@ def build_graph(
             ],
         }
 
+    def _full_request(state: GraphState) -> str:
+        request = state.get("request") or ""
+        if state.get("human_answer"):
+            request += f"\nHuman clarification: {state['human_answer']}"
+        if state.get("assumed"):
+            request += f"\nAssumed: {state['assumed']}"
+        return request
+
+    def first_search(state: GraphState) -> GraphState:
+        """Only the improved agent: a quick search suggests files, and the agent has to check each one."""
+        try:
+            found = suggest_fn(
+                model,
+                _full_request(state),
+                Path(state.get("project_dir") or "."),
+                Path(state.get("project_dir") or ".").name,
+                meter,
+            )
+        except Exception as exc:
+            # The agent can also start without a list.
+            return {"suggestions": [], "trail": [_event("first_search", "", "", f"failed: {exc}"[:200])]}
+        return {"suggestions": found, "trail": [_event("first_search", "", "", str(len(found)))]}
+
     def investigate_node(state: GraphState) -> GraphState:
         project_dir = Path(state.get("project_dir") or ".")
         loops = int(state.get("critic_loops") or "0")
@@ -269,11 +298,14 @@ def build_graph(
         extra = []
         extra.append(make_search_docs_tool(project_dir))
         extra.extend(memory_enabled_tools(_use_memory(state), state.get("memory_db") or None))
-        request = state.get("request") or ""
-        if state.get("human_answer"):
-            request += f"\nHuman clarification: {state['human_answer']}"
-        if state.get("assumed"):
-            request += f"\nAssumed: {state['assumed']}"
+        request = _full_request(state)
+        suggestions = list(state.get("suggestions") or [])
+        if suggestions:
+            start_list = [
+                {"file": norm_path(str(item.get("file") or "")), "why": str(item.get("reason") or "")} for item in suggestions
+            ]
+            request += START_LIST_PREFIX + json.dumps(start_list, ensure_ascii=False)
+        open_items = list(state.get("open_items") or [])
         prior_reads = list(state.get("read_ranges") or [])
         if loops:
             request += (
@@ -281,7 +313,8 @@ def build_graph(
                 "Do not read the same part of a file again. "
                 "Keep every confirmed finding from the first pass; you may add more. "
                 "You may change an earlier check_only finding to must_change if you give a reason and a quote.\n"
-                f"Gap files to open first: {json.dumps(state.get('critic_gaps') or [], ensure_ascii=False)}\n"
+                + (UNDECIDED_PREFIX + json.dumps(open_items, ensure_ascii=False) + "\n" if open_items else "")
+                + f"Gap files to open first: {json.dumps(state.get('critic_gaps') or [], ensure_ascii=False)}\n"
                 f"First findings: {json.dumps(state.get('impacts') or [], ensure_ascii=False)}\n"
                 f"Files already read (path:start_line): {json.dumps(prior_reads, ensure_ascii=False)}"
             )
@@ -292,7 +325,8 @@ def build_graph(
             search_budget=budget,
             extra_tools=extra,
             system_prompt=SYSTEM_PROMPT,
-            prior_reads=prior_reads if loops else None,
+            # A file without a decision may be read again, otherwise the agent could not quote it.
+            prior_reads=[r for r in prior_reads if r.rsplit(":", 1)[0] not in set(open_items)] if loops else None,
         )
         meter.add_investigation(result.tokens, result.model_calls)
         new_log = _tool_log_from_messages(result.messages)
@@ -331,6 +365,15 @@ def build_graph(
             kept = merge_impacts(list(state.get("first_impacts") or []), kept)
             kept, removed_again = drop_bad_impacts(kept, project_dir)
             removed.extend(removed_again)
+        suggested = _must_change(list(state.get("suggestions") or []))
+        open_items = undecided_files(list(dict.fromkeys(norm_path(str(i.get("file") or "")) for i in suggested)), kept)
+        if loops and open_items:
+            # Never lose a suggested file in silence: without a decision it stays, but only with a real quote.
+            waiting = [i for i in suggested if norm_path(str(i.get("file") or "")) in set(open_items)]
+            proven, _unproven = drop_bad_impacts(waiting, project_dir)
+            for item in proven:
+                item["reason"] = f"Suggested by the first search, the agent did not decide: {item.get('reason') or ''}".strip()
+            kept = merge_impacts(kept, proven)
         must = _must_change(kept)
         unopened = related_unopened(project_dir, must, list(state.get("opened_files") or []))
         try:
@@ -362,13 +405,14 @@ def build_graph(
             areas = list(review.unchecked_areas)
         except Exception as exc:
             areas = [f"critic LLM failed: {exc}"[:200]]
-        file_gaps = unopened[:8]
+        file_gaps = list(dict.fromkeys((open_items if not loops else []) + unopened))[:8]
         gaps = list(dict.fromkeys(file_gaps + areas + removed))
         not_verified = trim_not_verified(list(state.get("not_verified") or []) + gaps)
         update: GraphState = {
             "impacts": kept,
             "not_verified": not_verified,
             "critic_gaps": file_gaps,
+            "open_items": open_items,
             "trail": [
                 _event("critic", "", "code checks", f"kept {len(kept)}, removed {len(removed)}"),
                 _event("critic", "", "related unopened", ", ".join(unopened)[:300]),
@@ -441,6 +485,17 @@ def build_graph(
             )
             cleaned = set_close_call(cleaned, list(state.get("impacts") or []))
             cleaned["application_file_count"] = str(count)
+            if improved_agent():
+                cleaned = double_check(
+                    _structured,
+                    cleaned,
+                    str(state.get("request") or ""),
+                    str(state.get("assumed") or ""),
+                    list(state.get("impacts") or []),
+                    str(state.get("database_change") or "unsure"),
+                    str(state.get("database_change_reason") or ""),
+                    contract,
+                )
             return {
                 "scope": cleaned,
                 "application_file_count": str(count),
@@ -576,7 +631,7 @@ def build_graph(
             return "answer"
         if kind == "unclear":
             return "clarify"
-        return "investigate"
+        return "first_search" if suggest_fn is not None else "investigate"
 
     def after_critic(state: GraphState) -> str:
         loops = int(state.get("critic_loops") or "0")
@@ -595,6 +650,7 @@ def build_graph(
     g.add_node("triage", triage)
     g.add_node("clarify", clarify)
     g.add_node("answer", answer)
+    g.add_node("first_search", first_search)
     g.add_node("investigate", investigate_node)
     g.add_node("critic", critic)
     g.add_node("scope", scope)
@@ -603,9 +659,10 @@ def build_graph(
     g.add_node("create_issue", create_issue_node)
     g.add_node("save_decision", save_decision_node)
     g.add_edge(START, "triage")
-    g.add_conditional_edges("triage", after_triage, ["answer", "clarify", "investigate"])
+    g.add_conditional_edges("triage", after_triage, ["answer", "clarify", "first_search", "investigate"])
     g.add_edge("clarify", "triage")
     g.add_edge("answer", END)
+    g.add_edge("first_search", "investigate")
     g.add_edge("investigate", "critic")
     g.add_conditional_edges("critic", after_critic, ["investigate", "scope"])
     g.add_edge("scope", "draft")

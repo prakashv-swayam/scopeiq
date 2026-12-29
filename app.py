@@ -28,7 +28,7 @@ from app_backend import (
     format_int,
     friendly_error,
     how_it_works_svg,
-    included_but_new_work,
+    point_to_confirm,
     list_saved_runs,
     load_results_summary,
     load_run,
@@ -703,12 +703,23 @@ def _show_result(row: dict[str, Any]) -> None:
             f'<div class="card"><strong>This request has {len(parts)} parts.</strong>{note}<ol class="use-list">{lines}</ol></div>',
             unsafe_allow_html=True,
         )
-    clause = included_but_new_work(scope)
-    if clause:
+    point = point_to_confirm(scope)
+    if point:
+        likely = (
+            f"<p>The agent expects <strong>{escape_html(point['likely'])}</strong>. {escape_html(point['why'])}</p>"
+            if point["likely"]
+            else f"<p>{escape_html(point['why'])}</p>"
+        )
         st.markdown(
-            f'<div class="warn-box"><strong>Check this answer.</strong> The agent says New work, but it also names '
-            f"{escape_html(clause)}, which lists work that the contract includes. Included work is covered, however many files "
-            f"it needs. Read {escape_html(clause)} in section 2 before you decide.</div>",
+            '<div class="guide-box"><p class="guide-title">One point for you to confirm</p>'
+            f"<p>{escape_html(point['question'])}</p>"
+            f'<ul class="use-list"><li><strong>Yes:</strong> {escape_html(point["yes"])}</li>'
+            f'<li><strong>No:</strong> {escape_html(point["no"])}</li></ul>{likely}</div>',
+            unsafe_allow_html=True,
+        )
+    elif (scope.get("double_check") or {}).get("status") == "agreed":
+        st.markdown(
+            '<p class="read-line">✓ Double-checked: two separate contract checks came to this answer.</p>',
             unsafe_allow_html=True,
         )
     hits = similar_past_decisions(str(row.get("request") or ""), row)

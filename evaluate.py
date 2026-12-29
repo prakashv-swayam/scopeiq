@@ -47,6 +47,8 @@ from investigator.llm import RunMeter, invoke_structured
 from investigator.run_one import model_error_message
 from investigator.schemas import CriticReview, ImpactReport, ScopeResult, TriageResult
 from investigator.contract import contract_step, judge_contract
+from investigator.second_opinion import double_check
+from investigator.start_list import START_LIST_PREFIX, UNDECIDED_PREFIX, undecided_files
 from investigator.scope import (
     apply_scope_rules,
     count_application_files,
@@ -97,22 +99,11 @@ SECOND_PASS_PREFIX = (
     "Keep every confirmed finding from the first pass; you may add more. "
     "You may change an earlier check_only finding to must_change if you give a reason and a quote.\n"
 )
-# Only for the guided version. Added after the first scored run, before the follow-up requests were run.
-START_LIST_PREFIX = (
-    "\n\nStarting list from a first search. It is not checked and may contain wrong files or miss files.\n"
-    "1. Open every file on this list and compare it with the request.\n"
-    "2. Put every file on this list in your report: must_change if it has to be edited, "
-    "check_only if it does not, with the reason.\n"
-    "Use must_change only if the request cannot be met without editing the file, or if the file is a test that must "
-    "cover the new behaviour. An edit that would only be a nice extra is check_only.\n"
-    "3. Then follow the leads from these files and add the files the list missed.\n"
-)
-UNDECIDED_PREFIX = "Files from the starting list without a decision. Open them and decide on each one: "
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python evaluate.py")
-    parser.add_argument("--version", required=True, choices=["llm", "rag", "agent", "guided"])
+    parser.add_argument("--version", required=True, choices=["llm", "rag", "agent", "guided", "improved"])
     parser.add_argument("--set", dest="set_name", required=True, choices=["practice", "scored", "followup"])
     parser.add_argument("--run", type=int, default=1)
     return parser.parse_args(argv)
@@ -566,10 +557,16 @@ def run_agent_impacts(
     return kept, db_change, db_reason, len(tool_log), opened, critic_errors
 
 
-def undecided_files(suggested: list[str], impacts: list[dict[str, Any]]) -> list[str]:
-    """Suggested files the agent left out of its report, neither must_change nor check_only."""
-    decided = {norm_path(str(item.get("file") or "")) for item in impacts}
-    return [rel for rel in suggested if rel not in decided]
+def existing_suggestions(report: ImpactReport, project_dir: Path) -> list[dict[str, Any]]:
+    return [
+        item for item in impacts_from_report(report) if (project_dir / norm_path(str(item.get("file") or ""))).is_file()
+    ]
+
+
+def suggest_files(model: Any, request: str, project_dir: Path, request_id: str, meter: RunMeter) -> list[dict[str, Any]]:
+    """The first search of the improved agent in the app: the same search as in the rag version."""
+    report, _pieces, _seconds = run_rag_impacts(model, request, "", project_dir, request_id, meter)
+    return existing_suggestions(report, project_dir)
 
 
 def run_guided_impacts(
@@ -586,9 +583,7 @@ def run_guided_impacts(
     and a check in plain code that the agent decided on every suggested file.
     """
     report, pieces, indexing_seconds = run_rag_impacts(model, request, assumed, project_dir, request_id, meter)
-    suggestions = [
-        item for item in impacts_from_report(report) if (project_dir / norm_path(str(item.get("file") or ""))).is_file()
-    ]
+    suggestions = existing_suggestions(report, project_dir)
     suggested_must = must_files(suggestions)
     start_list = [
         {
@@ -785,7 +780,7 @@ def evaluate_one(
         impacts = impacts_from_report(report)
         db_change = report.database_change
         db_reason = report.database_change_reason
-    elif version == "guided":
+    elif version in {"guided", "improved"}:
         result = run_guided_impacts(model, request, assumed, project_dir, request_id, meter)
         impacts, db_change, db_reason = result["impacts"], result["db_change"], result["db_reason"]
         tool_calls, opened_files, critic_errors = result["tool_calls"], result["opened"], result["errors"]
@@ -798,6 +793,18 @@ def evaluate_one(
     files = must_files(impacts)
     reported = files + check_only_files(impacts)
     scope = run_scope(model, request, assumed, impacts, db_change, db_reason, meter)
+    if version == "improved":
+        extra_base["first_contract_answer"] = str(scope.get("verdict") or "")
+        scope = double_check(
+            lambda schema, messages: invoke_structured(model, schema, messages, meter=meter),
+            scope,
+            request,
+            assumed,
+            impacts,
+            db_change,
+            db_reason,
+        )
+        extra_base["double_check"] = dict(scope.get("double_check") or {})
     total = time.perf_counter() - started
     seconds = round(max(0.0, total - indexing_seconds), 2)
     pred = prediction_from_scope(files, scope)

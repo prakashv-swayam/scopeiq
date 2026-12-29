@@ -1238,4 +1238,5 @@ def test_warning_when_new_work_names_an_included_clause() -> None:
     assert check({"verdict": "in_scope", "clauses": ["3.1"]}) == ""
     assert check({"verdict": "new_work", "clauses": ["3.5", "4.1"]}) == ""
     row = {"request": "Refuse long tags", "state": {"scope": {"verdict": "new_work", "clauses": ["2.3", "3.1"]}}}
-    assert "The answer may be wrong" in suggested_next_step(row, hits=[])[0]
+    assert "one question" in suggested_next_step(row, hits=[])[0]
+    assert app_backend.point_to_confirm(row["state"]["scope"])["yes"].startswith("Covered")

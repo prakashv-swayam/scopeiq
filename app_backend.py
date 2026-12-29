@@ -23,6 +23,7 @@ from investigator.llm import RunMeter
 from investigator.memory import lookup_decisions
 from investigator.run_graph import make_run_id
 from investigator.run_one import model_error_message
+from investigator.second_opinion import improved_agent
 from investigator.scope import count_application_files, load_contract
 from investigator.tools import make_tools as original_make_tools
 
@@ -213,13 +214,46 @@ def clause_texts(numbers: list[str]) -> list[tuple[str, str]]:
 
 def included_but_new_work(scope: dict[str, Any]) -> str:
     """The clause that speaks against a "New work" answer: rule 2.2 covers work that section 3 lists as included."""
-    if str(scope.get("verdict") or "") != "new_work" or scope.get("parts"):
+    if str(scope.get("verdict") or "") != "new_work" or scope.get("contract_step") == "new" or scope.get("double_check"):
         # The new contract check decides each part in plain code, so it cannot mix these rules up.
         return ""
     for number, text in clause_texts(list(scope.get("clauses") or [])):
         if number.startswith("3.") and "Included:" in text:
             return number
     return ""
+
+
+def point_to_confirm(scope: dict[str, Any]) -> dict[str, str]:
+    """The one open question about the contract answer, with what follows from yes and from no. Empty if none."""
+    words = {"in_scope": "Covered", "new_work": "New work", "defect": "Defect, the fix is covered"}
+    check = scope.get("double_check") or {}
+    verdict = str(scope.get("verdict") or "")
+    if check.get("status") == "question":
+        return {
+            "question": str(check.get("question") or ""),
+            "yes": words.get(str(check.get("if_yes")), ""),
+            "no": words.get(str(check.get("if_no")), ""),
+            "likely": str(check.get("likely") or ""),
+            "why": str(check.get("why") or ""),
+        }
+    if check.get("status") == "open" and check.get("question"):
+        return {
+            "question": str(check["question"]),
+            "yes": words.get(str(check.get("other")), ""),
+            "no": words.get(verdict, ""),
+            "likely": "no",
+            "why": "",
+        }
+    clause = included_but_new_work(scope)
+    if clause:
+        return {
+            "question": f"Is this one of the works that {clause} lists as included?",
+            "yes": "Covered, however many files it needs",
+            "no": "New work",
+            "likely": "",
+            "why": f"The agent names {clause}, but still says New work.",
+        }
+    return {}
 
 
 def deciding_clause(scope: dict[str, Any], state: dict[str, Any] | None = None) -> str:
@@ -787,6 +821,9 @@ class LiveTrail:
             line = plain_saved_event({"step": "triage", "result": result})
             if line:
                 self.add("step", line)
+        if "first_search" in data:
+            for event in (data.get("first_search") or {}).get("trail") or []:
+                self.add("step", plain_saved_event(event) or "")
         if "clarify" in data:
             self.add("step", "Received your answer")
         if "critic" in data:
@@ -831,6 +868,11 @@ def plain_saved_event(event: dict[str, Any]) -> str | None:
         if kind == "unclear":
             return "The request is unclear, so a question will be asked"
         return "This looks like a change or a defect, so the code will be checked"
+    if step == "first_search":
+        if not result.isdigit():
+            return "The first search did not work, so the agent starts without a list"
+        noun = "file" if result == "1" else "files"
+        return f"A first search suggested {result} {noun}. The agent checks each one"
     if step == "clarify":
         return "Received your answer"
     if step == "investigate" and not tool:
@@ -1032,6 +1074,14 @@ def _collect_after_stream(
     return payload
 
 
+def _suggest_fn() -> Any | None:
+    if not improved_agent():
+        return None
+    from evaluate import suggest_files
+
+    return suggest_files
+
+
 def start_run(
     request_id: str,
     request: str,
@@ -1051,7 +1101,7 @@ def start_run(
     started = time.perf_counter()
     trail = LiveTrail()
     with _own_connection() as conn:
-        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
+        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter, suggest_fn=_suggest_fn())
         config = {"configurable": {"thread_id": thread_id}}
         payload_in = {
             "request_id": request_id,
@@ -1111,7 +1161,7 @@ def _resume_run(
     started = time.perf_counter()
     trail = LiveTrail()
     with _own_connection() as conn:
-        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter)
+        graph = build_graph(model, SqliteSaver(conn), issue_fn=issue_fn, meter=meter, suggest_fn=_suggest_fn())
         config = {"configurable": {"thread_id": thread_id}}
         for chunk in graph.stream(
             Command(resume=payload),
@@ -1412,9 +1462,8 @@ def suggested_next_step(row: dict[str, Any], hits: list[dict[str, str]] | None =
     rejected = next((hit for hit in hits if str(hit.get("human") or "") == "reject"), None)
     questions, _reminders = split_open_questions(list(state.get("not_verified") or []))
     verdict = str(scope.get("verdict") or "")
-    clause = included_but_new_work(scope)
-    if clause:
-        return f"Read {clause} in section 2 first. The answer may be wrong.", "The agent names a rule that includes this work."
+    if point_to_confirm(scope):
+        return "Answer the one question in section 1, then decide.", "It is the only open point about the contract."
     if close_call or rejected:
         reasons: list[str] = []
         if close_call:
