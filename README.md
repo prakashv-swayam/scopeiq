@@ -6,6 +6,8 @@ ScopeIQ helps a delivery manager decide on a customer change request. The agent 
 
 ![The first page of ScopeIQ, with the steps from the request to the decision](docs/images/how-it-works.png)
 
+**[Watch the demo video](https://drive.google.com/file/d/1gYVtKVRg_Plga5sRjljw2kbe3KtjsGWY/view?usp=drive_link)** (4 and a half minutes) · **[Read the project report](docs/report/scopeiq-project-report.pdf)** (PDF)
+
 **Built by** Swayam Prakash Vemuri for Week 3 of Mastering Agentic AI (The Gen Academy), December 2026.
 
 ## The problem
@@ -96,7 +98,7 @@ LLM_MODEL=openai/gpt-6-luna
 uv run --no-project python -m streamlit run app.py --server.address localhost
 ```
 
-**Run the automatic tests** (142 tests, no key needed)
+**Run the automatic tests** (144 tests, no key needed)
 
 ```powershell
 uv run --no-project python -m pytest -q
@@ -116,6 +118,7 @@ uv run --no-project python -m pytest -q
 | `predictions/` | The saved answers of all scored runs |
 | `answer_key_DO_NOT_SHOW_AGENT/` | The right answers. The agent never sees this folder. |
 | `PROMPT_HISTORY.md` | The prompts that I used in Cursor, and what changed after each one |
+| `docs/report/` | The full project report as PDF |
 | `docs/screenshots/` | Screenshots from the building process |
 | `docs/ARCHITECTURE.md`, `docs/FRAMEWORK.md`, `docs/BUILD_PROMPT.md`, `docs/STARTER_KIT.md` | The plan from before the build. The final app differs in some points. |
 

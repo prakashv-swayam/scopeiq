@@ -1368,6 +1368,23 @@ def _how_tab() -> None:
         )
 
 
+def _scroll_to_top_on_new_view(page: str) -> None:
+    """A newly opened page or request, or a new decision, starts at the top. Other reruns keep the position."""
+    thread = str(st.session_state.get("open_thread") or "") if page == "Investigate" else ""
+    row = load_run(thread) if thread else None
+    view = f"{page}|{thread}|{(row or {}).get('status_label') or (row or {}).get('status') or ''}"
+    if st.session_state.get("last_view") != view:
+        st.session_state["last_view"] = view
+        st.session_state["view_count"] = int(st.session_state.get("view_count") or 0) + 1
+    # The browser runs the script only when its text changes, so the number makes it run once per view.
+    st.html(
+        f"<script>/* view {st.session_state['view_count']} */"
+        "(() => { const top = () => { const m = document.querySelector('[data-testid=\"stMain\"]');"
+        " if (m) m.scrollTo(0, 0); }; top(); setTimeout(top, 150); setTimeout(top, 400); })();</script>",
+        unsafe_allow_javascript=True,
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="ScopeIQ", layout="wide")
     try:
@@ -1384,6 +1401,7 @@ def main() -> None:
             _investigate_tab()
         else:
             _how_tab()
+        _scroll_to_top_on_new_view(str(page))
     except Exception:
         traceback.print_exc()
         st.error("Something went wrong. Please refresh the page and try again.")

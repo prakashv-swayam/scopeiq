@@ -1481,7 +1481,12 @@ def need_to_do_text(row: dict[str, Any]) -> str:
         return "The request is not clear enough. Answer the question below and the agent will continue."
     if label == "Stopped":
         return "This investigation stopped before it was finished, so there is no result. No GitHub issue was created. Start it again below."
-    if label in {"Approved", "Rejected", "Answered"}:
+    if label == "Rejected":
+        return (
+            "You rejected this draft, and no GitHub issue was created. The customer's request is still open. "
+            "Next: ask a developer to confirm the files, or start a new investigation."
+        )
+    if label in {"Approved", "Answered"}:
         return "This one is finished. Nothing to do."
     return ""
 

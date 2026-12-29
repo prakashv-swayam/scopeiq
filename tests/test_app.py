@@ -627,7 +627,8 @@ def test_each_status_shows_the_right_guidance(tmp_path: Path, monkeypatch: Any) 
     )
     app = _open_investigate(str(rejected["thread_id"]))
     text = _page_text(app) + " ".join(str(item.value) for item in app.markdown)
-    assert "This one is finished. Nothing to do." in text
+    assert "request is still open." in text
+    assert "Nothing to do." not in text
     assert "Not this quarter" in text
 
     ask_dir = tmp_path / "ask"
@@ -1389,3 +1390,22 @@ def test_table_shows_every_customer_request_with_its_status(tmp_path: Path, monk
     app.run()
     table = next(str(m.value) for m in app.markdown if "requests-table" in str(m.value) and "<tbody>" in str(m.value))
     assert table.count("Needs your decision") == 1
+
+
+def test_the_diagram_has_no_tooltip_but_keeps_its_name() -> None:
+    svg = app_backend.how_it_works_svg()
+    assert "<title>" not in svg
+    assert 'aria-label="How ScopeIQ works"' in svg
+
+
+def test_a_new_view_starts_at_the_top_and_a_plain_rerun_does_not(tmp_path: Path, monkeypatch: Any) -> None:
+    app = _form_with_model(tmp_path, monkeypatch)
+    count = lambda: int(app.session_state["view_count"]) if "view_count" in app.session_state else 0
+    app.run()
+    before = count()
+    app.run()
+    assert count() == before
+    app.session_state["page"] = "How reliable is the agent?"
+    app.run()
+    assert not app.exception
+    assert count() == before + 1
