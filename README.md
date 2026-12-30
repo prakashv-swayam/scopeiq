@@ -12,7 +12,13 @@ ScopeIQ helps a delivery manager decide on a customer change request. The agent 
 
 ## The problem
 
-A customer sends a change request in one or two sentences. Before anyone answers, a delivery manager has to know two things: which parts of the software would change, and whether the contract already covers it. If nobody has time to find out, it is a guess. A wrong guess means unpaid work or an unhappy customer.
+A customer sends a change request in one or two sentences. Before anyone answers, a delivery manager has to know two things: which parts of the software would change, and whether the contract already covers it. In my experience, this takes a few hours for a small change and 2 to 3 days for a complex one. If nobody has that time, it is a guess. A wrong guess means unpaid work or an unhappy customer.
+
+## Goal and result
+
+The agent should help the manager find out, as accurately as possible and in a short time, which parts of the software a request would change and whether the contract covers it. In my tests, the contract answer was right in 83 of 90 cases, and the agent found 73% of the files that really had to change.
+
+I tested one product with about 70,000 lines of code, where a run took about 70 seconds on average. A larger one could take longer. The next idea is to give the agent a short map of the whole project before it starts.
 
 ## Results in short
 
